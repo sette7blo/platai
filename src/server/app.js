@@ -10,6 +10,8 @@ import { createIngredientRoutes } from './ingredients/routes.js'
 import { createRecipeService } from './recipes/service.js'
 import { createRecipeRoutes } from './recipes/routes.js'
 import { sweepOrphanedImages } from './recipes/media.js'
+import { createImportService } from './imports/service.js'
+import { createImportRoutes } from './imports/routes.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import { handleStaticClientRoute } from './shared/static-client.js'
 
@@ -22,18 +24,24 @@ export function createApp({ config, db, clientDist }) {
   const ingredientService = createIngredientService(db)
   const dataDir = config.server.dataDir
   const recipeService = createRecipeService(db, { ingredientService, dataDir })
+  const importService = createImportService(db, {
+    recipeService,
+    allowPrivateNetwork: config.imports.allowPrivateNetwork
+  })
 
   // Every feature that keeps image URLs adds a source here, so the sweep never
   // deletes an image something still shows.
   const imageReferenceSources = [
-    () => recipeService.listImageUrls()
+    () => recipeService.listImageUrls(),
+    () => importService.listImageUrls()
   ]
 
   const featureRoutes = [
     authRoutes,
     createProfileRoutes(profileService),
     createIngredientRoutes(ingredientService),
-    createRecipeRoutes(recipeService, { dataDir })
+    createRecipeRoutes(recipeService, { dataDir }),
+    createImportRoutes(importService)
   ]
 
   async function handle(req, res) {
@@ -62,7 +70,10 @@ export function createApp({ config, db, clientDist }) {
       await handle(req, res)
     } catch (error) {
       const status = error.statusCode || 500
-      if (status >= 500) console.error(error)
+      // Errors raised on purpose (a site that cannot be reached is 502) keep
+      // their message; anything unexpected is logged and stays generic.
+      const expected = Boolean(error.statusCode) && status !== 500
+      if (!expected) console.error(error)
 
       // A second response would throw here and take the process down.
       if (res.headersSent) {
@@ -71,10 +82,14 @@ export function createApp({ config, db, clientDist }) {
       }
 
       sendJson(res, status, {
-        error: status >= 500 ? 'Internal server error' : error.message
+        error: expected ? error.message : 'Internal server error'
       })
     }
   })
+
+  // Daily upkeep, run at startup and once a day by index.js: discarded inbox
+  // items go first, so their images are unreferenced for the sweep.
+  server.purgeInbox = () => importService.purgeDiscarded()
 
   // Deletes images no recipe or inbox item uses (after a grace period).
   server.sweepMedia = (options) => sweepOrphanedImages(

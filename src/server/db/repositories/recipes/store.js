@@ -119,6 +119,15 @@ export function createRecipeStore(db) {
     return db.prepare(`SELECT slug FROM recipes ${where} ORDER BY name COLLATE NOCASE, id`).all().map((row) => row.slug)
   }
 
+  // Recipes whose source URL or lowercased, trimmed name matches.
+  function findDuplicates({ sourceUrl, normalizedName }) {
+    return db.prepare(`
+      SELECT slug, name FROM recipes
+      WHERE (? IS NOT NULL AND source_url = ?) OR lower(trim(name)) = ?
+      ORDER BY id
+    `).all(sourceUrl, sourceUrl, normalizedName)
+  }
+
   function listImages() {
     return db.prepare('SELECT image FROM recipes WHERE image IS NOT NULL').all().map((row) => row.image)
   }
@@ -127,5 +136,5 @@ export function createRecipeStore(db) {
     return db.prepare('DELETE FROM recipes WHERE id = ?').run(id).changes > 0
   }
 
-  return { getBySlug, slugExists, listIngredients, listTags, listSlugs, listImages, insert, update, remove }
+  return { getBySlug, slugExists, listIngredients, listTags, listSlugs, listImages, findDuplicates, insert, update, remove }
 }

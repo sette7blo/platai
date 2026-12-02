@@ -2,7 +2,7 @@ import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
 import { httpError } from '../shared/http.js'
 import { toSchemaOrg } from './export.js'
-import { storeImage } from './media.js'
+import { resolveImage, storeImage } from './media.js'
 import { uniqueSlug } from './slug.js'
 import { RECIPE_CATEGORIES, validateRecipe } from './validation.js'
 
@@ -110,9 +110,12 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return { fields, ingredients: ingredients && resolveFoods(ingredients), tags, archived }
   }
 
-  function createRecipe(input) {
+  // `image` is an already stored image (from an import); one that no longer
+  // exists is dropped rather than blocking the recipe.
+  function createRecipe(input, { image } = {}) {
     const data = validateRecipe(input, { partial: false })
     const parts = splitInput(data)
+    if (image && resolveImage(dataDir, image)) parts.fields.image = image
     const slug = uniqueSlug(data.name, store.slugExists)
     store.insert({ slug, ...parts, ingredients: parts.ingredients ?? [], tags: parts.tags ?? [], archived: parts.archived })
     return toRecipe(store.getBySlug(slug))
@@ -157,6 +160,17 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return store.listSlugs({ includeArchived }).map((slug) => exportRecipe(slug, options))
   }
 
+  // Stores an image for a recipe that does not exist yet (an import draft).
+  function storeImageFile(buffer) {
+    return storeImage(dataDir, buffer)
+  }
+
+  // Recipes with the same source URL or the same name, case and spacing aside.
+  function findDuplicates({ sourceUrl, name }) {
+    const normalizedName = String(name ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+    return store.findDuplicates({ sourceUrl: sourceUrl ?? null, normalizedName })
+  }
+
   // Every image URL a recipe uses, for the media sweep.
   function listImageUrls() {
     return store.listImages()
@@ -189,5 +203,18 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return { recipes: rows.map((row) => toSummary(row, tags.get(Number(row.id)))), total }
   }
 
-  return { createRecipe, getRecipe, updateRecipe, deleteRecipe, listRecipes, setImage, removeImage, listImageUrls, exportRecipe, exportLibrary }
+  return {
+    createRecipe,
+    getRecipe,
+    updateRecipe,
+    deleteRecipe,
+    listRecipes,
+    setImage,
+    removeImage,
+    storeImageFile,
+    listImageUrls,
+    findDuplicates,
+    exportRecipe,
+    exportLibrary
+  }
 }
