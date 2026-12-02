@@ -1,0 +1,44 @@
+import { request } from '../shared/http.js'
+
+export interface InboxItem {
+  id: number
+  sourceType: 'url' | 'json' | string
+  sourceUrl: string | null
+  status: 'pending' | 'discarded'
+  draft: Record<string, unknown> & { name?: string }
+  warnings: string[]
+  image: string | null
+  createdAt: string
+}
+
+export async function listInbox(): Promise<InboxItem[]> {
+  return (await request<{ items: InboxItem[] }>('/api/inbox')).items
+}
+
+export async function getInboxItem(id: number): Promise<InboxItem> {
+  return (await request<{ item: InboxItem }>(`/api/inbox/${id}`)).item
+}
+
+export async function saveDraft(id: number, draft: Record<string, unknown>): Promise<InboxItem> {
+  return (await request<{ item: InboxItem }>(`/api/inbox/${id}`, { method: 'PATCH', body: { draft } })).item
+}
+
+export async function approveItem(id: number): Promise<{ slug: string }> {
+  return (await request<{ recipe: { slug: string } }>(`/api/inbox/${id}/approve`, { method: 'POST' })).recipe
+}
+
+export function discardItem(id: number): Promise<void> {
+  return request(`/api/inbox/${id}`, { method: 'DELETE' })
+}
+
+export async function importUrl(url: string): Promise<InboxItem[]> {
+  return (await request<{ items: InboxItem[] }>('/api/imports/url', { method: 'POST', body: { url } })).items
+}
+
+export async function importJson(json: string): Promise<InboxItem[]> {
+  return (await request<{ items: InboxItem[] }>('/api/imports/json', { method: 'POST', body: { json } })).items
+}
+
+export async function countPending(): Promise<number> {
+  return (await listInbox()).length
+}

@@ -1,8 +1,9 @@
 // Slugs are made once from the name and never change on rename.
 
 const MAX_LENGTH = 80
-// Paths under /api/recipes/ that are not recipes.
-const RESERVED = new Set(['export'])
+// Paths that are not recipes: /api/recipes/export, and the web app's
+// /recipes/new and /recipes/inbox.
+const RESERVED = new Set(['export', 'new', 'inbox'])
 
 export function slugify(name) {
   const slug = String(name ?? '')
