@@ -5,6 +5,7 @@ import { createAuthService } from './auth/service.js'
 import { createAuthRoutes } from './auth/routes.js'
 import { createProfileService } from './profile/service.js'
 import { createProfileRoutes } from './profile/routes.js'
+import { createIngredientService } from './ingredients/service.js'
 import { createIngredientRoutes } from './ingredients/routes.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import { handleStaticClientRoute } from './shared/static-client.js'
@@ -15,11 +16,12 @@ import { handleStaticClientRoute } from './shared/static-client.js'
 export function createApp({ config, db, clientDist }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
   const profileService = createProfileService(db)
+  const ingredientService = createIngredientService(db)
 
   const featureRoutes = [
     authRoutes,
     createProfileRoutes(profileService),
-    createIngredientRoutes()
+    createIngredientRoutes(ingredientService)
   ]
 
   async function handle(req, res) {
