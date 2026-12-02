@@ -1,0 +1,13 @@
+[
+  { "key": "breakfast", "label": "Breakfast" },
+  { "key": "main", "label": "Main" },
+  { "key": "side", "label": "Side" },
+  { "key": "soup", "label": "Soup" },
+  { "key": "salad", "label": "Salad" },
+  { "key": "dessert", "label": "Dessert" },
+  { "key": "snack", "label": "Snack" },
+  { "key": "drink", "label": "Drink" },
+  { "key": "sauce", "label": "Sauce" },
+  { "key": "baking", "label": "Baking" },
+  { "key": "other", "label": "Other" }
+]
