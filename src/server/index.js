@@ -6,6 +6,19 @@ const config = loadConfig()
 const db = openDatabase(config.server.dbPath)
 const server = createApp({ config, db })
 
+// Unused images are kept for a 24 hour grace period, so a sweep at startup
+// and once a day is enough.
+function sweepMedia() {
+  try {
+    const removed = server.sweepMedia()
+    if (removed.length) console.log(`Removed ${removed.length} unused image(s)`)
+  } catch (error) {
+    console.error('Media sweep failed:', error)
+  }
+}
+sweepMedia()
+setInterval(sweepMedia, 24 * 60 * 60 * 1000).unref()
+
 server.listen(config.server.port, config.server.host, () => {
   console.log(`Platai listening on http://${config.server.host}:${config.server.port}`)
   console.log(`Database: ${config.server.dbPath}`)
