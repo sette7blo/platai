@@ -48,4 +48,4 @@ Platai does not recommend specific models.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `IMPORT_ALLOW_PRIVATE_NETWORK` | `false` | Allow URL import from private network addresses (a recipe site on your LAN). *(planned with URL import)* |
+| `IMPORT_ALLOW_PRIVATE_NETWORK` | `false` | Allow URL import from private network addresses (a recipe site on your LAN). |

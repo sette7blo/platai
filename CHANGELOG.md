@@ -18,3 +18,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Recipes API with structured ingredients, search, filters, sorting and archiving: `GET|POST /api/recipes`, `GET|PATCH|DELETE /api/recipes/:slug`. Adds database migration 3.
 - Recipe images: upload (JPEG, PNG, WebP up to 10 MB, checked by content), remove, served from `/media/recipes/`; unused images are deleted after 24 hours.
 - Recipe export as schema.org JSON with Platai fields: `GET /api/recipes/:slug/export` and `GET /api/recipes/export` for the whole library.
+- Inbox with schema.org JSON import (including Platai exports) and recipe URL import from JSON-LD; duplicates are flagged and discarded items purged after 30 days. New setting `IMPORT_ALLOW_PRIVATE_NETWORK`. Adds database migration 4.

@@ -113,11 +113,19 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/imports/`. Repository: `inbox`.
 - Depends on: recipes, ingredients, ai.
 - Spec: instruction.md section 7.
-- Endpoints *(planned)*:
-  - `GET /api/inbox`, `GET|PATCH|DELETE /api/inbox/:id`
-  - `POST /api/inbox/:id/approve` -> the new recipe
-  - `POST /api/imports/url`, `POST /api/imports/json`, `POST /api/imports/text`,
-    `POST /api/imports/photo`, `POST /api/imports/feedme`
+- Endpoints:
+  - `GET /api/inbox?status=pending|discarded`, `GET|PATCH /api/inbox/:id`
+    (`draft`, `status`), `DELETE /api/inbox/:id` (discards; purged after 30 days)
+  - `POST /api/inbox/:id/approve` -> `201 { recipe }`
+  - `POST /api/imports/json` `{ json }` (object, list, `@graph`, Platai export,
+    or the same as text; 5 MB), `POST /api/imports/url` `{ url }`
+- Endpoints *(planned)*: `POST /api/imports/text`, `POST /api/imports/photo`,
+  `POST /api/imports/feedme`
+- Modules: `fetch-page.js` (the only code that fetches remote content; follows
+  security.md 6), `json-ld.js`, `schema-org.js` (Recipe node -> draft),
+  `html-text.js`.
+- Uses `recipeService.createRecipe`, `storeImageFile`, `findDuplicates`.
+  Inbox images are registered with the media sweep in `app.js`.
 
 ### meal-plan
 

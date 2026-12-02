@@ -6,10 +6,12 @@ const config = loadConfig()
 const db = openDatabase(config.server.dbPath)
 const server = createApp({ config, db })
 
-// Unused images are kept for a 24 hour grace period, so a sweep at startup
-// and once a day is enough.
+// Discarded inbox items are kept 30 days and unused images 24 hours, so
+// running this at startup and once a day is enough.
 function sweepMedia() {
   try {
+    const purged = server.purgeInbox()
+    if (purged) console.log(`Removed ${purged} discarded inbox item(s)`)
     const removed = server.sweepMedia()
     if (removed.length) console.log(`Removed ${removed.length} unused image(s)`)
   } catch (error) {
