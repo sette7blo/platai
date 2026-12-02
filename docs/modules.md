@@ -70,7 +70,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Depends on: nothing.
 - Spec: instruction.md section 6.
 - Pure modules other features may import: `units.js` (dimensions, conversion,
-  display), `parse.js` (text line -> structured line).
+  display), `parse.js` (text line -> structured line), `food-names.js`
+  (name normalization, display plurals).
 - Unit table: `src/shared/units.json` (also used by the client for display).
 - Shopping categories: `src/shared/shopping-categories.json`.
 - Endpoints: `POST /api/ingredients/parse` `{ lines }` (preview parsing of
@@ -93,14 +94,18 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   - `GET|PATCH|DELETE /api/recipes/:slug` (`PATCH { archived }` archives)
   - `POST /api/recipes/:slug/image` (raw JPEG, PNG or WebP body, 10 MB),
     `DELETE /api/recipes/:slug/image`; files served at `/media/recipes/<name>`
+  - `GET /api/recipes/:slug/export` (schema.org Recipe plus a `platai` object;
+    `?notes=1` adds personal notes), `GET /api/recipes/export` (download of all
+    non-archived recipes, `?archived=1` for all)
 - Media: `media.js` stores images in `<data>/media/recipes/`. Features that keep
   image URLs register them in `imageReferenceSources` in `app.js`; the sweep
   (startup and daily) deletes unreferenced images older than 24 hours.
 - Service contract: `createRecipe`, `getRecipe(slug)`, `updateRecipe(slug, input)`,
   `deleteRecipe(slug)`, `listRecipes(query)`, `setImage(slug, buffer)`,
-  `removeImage(slug)`, `listImageUrls()`.
+  `removeImage(slug)`, `listImageUrls()`, `exportRecipe(slug, options)`,
+  `exportLibrary(options)`.
+- Export format: `export.js`; the JSON import reads it back.
 - Endpoints *(planned)*:
-  - `GET /api/recipes/:slug/export`, `GET /api/recipes/export`
   - `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`
 
 ### imports

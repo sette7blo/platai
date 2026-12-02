@@ -6,7 +6,7 @@ import { Readable } from 'node:stream'
 import test from 'node:test'
 
 import { openDatabase } from '../src/server/db/connection.js'
-import { guessCategory, normalizeFoodName } from '../src/server/ingredients/food-names.js'
+import { guessCategory, normalizeFoodName, pluralFoodName } from '../src/server/ingredients/food-names.js'
 import { createIngredientService } from '../src/server/ingredients/service.js'
 import { createIngredientRoutes } from '../src/server/ingredients/routes.js'
 
@@ -72,6 +72,15 @@ test('food names are trimmed, collapsed and folded to singular', () => {
     '': ''
   }
   for (const [input, expected] of Object.entries(cases)) assert.equal(normalizeFoodName(input), expected, input)
+})
+
+test('food names pluralize for display', () => {
+  const cases = {
+    onion: 'onions', 'red onion': 'red onions', tomato: 'tomatoes', berry: 'berries', peach: 'peaches',
+    'bay leaf': 'bay leaves', egg: 'eggs', hummus: 'hummus', 'rolled oats': 'rolled oats', 'Cherry Tomato': 'Cherry Tomatoes',
+    day: 'days', 'mixed nuts': 'mixed nuts', 'pak choi (baby)': 'pak choi (baby)'
+  }
+  for (const [input, expected] of Object.entries(cases)) assert.equal(pluralFoodName(input), expected, input)
 })
 
 test('a shopping category is guessed from keywords, with the last noun winning', () => {
