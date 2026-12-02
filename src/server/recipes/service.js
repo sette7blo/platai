@@ -1,6 +1,7 @@
 import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
 import { httpError } from '../shared/http.js'
+import { storeImage } from './media.js'
 import { uniqueSlug } from './slug.js'
 import { RECIPE_CATEGORIES, validateRecipe } from './validation.js'
 
@@ -47,7 +48,7 @@ function readFlag(value) {
   return value === '1' || value === 'true'
 }
 
-export function createRecipeService(db, { ingredientService }) {
+export function createRecipeService(db, { ingredientService, dataDir }) {
   const store = createRecipeStore(db)
   const search = createRecipeSearch(db)
 
@@ -131,6 +132,26 @@ export function createRecipeService(db, { ingredientService }) {
     store.remove(Number(requireRow(slug).id))
   }
 
+  // The file is written before the recipe changes; if saving the reference
+  // fails, the unreferenced file is swept later.
+  function setImage(slug, buffer) {
+    const row = requireRow(slug)
+    const image = storeImage(dataDir, buffer)
+    store.update(Number(row.id), { fields: { image } })
+    return toRecipe(store.getBySlug(slug))
+  }
+
+  function removeImage(slug) {
+    const row = requireRow(slug)
+    store.update(Number(row.id), { fields: { image: null } })
+    return toRecipe(store.getBySlug(slug))
+  }
+
+  // Every image URL a recipe uses, for the media sweep.
+  function listImageUrls() {
+    return store.listImages()
+  }
+
   // `query` holds raw query-string values.
   function listRecipes(query = {}) {
     const q = typeof query.q === 'string' ? query.q.replace(/\s+/g, ' ').trim().slice(0, 100) : ''
@@ -158,5 +179,5 @@ export function createRecipeService(db, { ingredientService }) {
     return { recipes: rows.map((row) => toSummary(row, tags.get(Number(row.id)))), total }
   }
 
-  return { createRecipe, getRecipe, updateRecipe, deleteRecipe, listRecipes }
+  return { createRecipe, getRecipe, updateRecipe, deleteRecipe, listRecipes, setImage, removeImage, listImageUrls }
 }
