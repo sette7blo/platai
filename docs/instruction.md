@@ -1,0 +1,457 @@
+# Platai — Product Instructions
+
+This is the authoritative product specification. Code follows it; when a change
+alters product behavior, this file changes in the same pull request.
+
+Section numbers are stable references for issues ("instruction.md section 7").
+
+---
+
+# 1. Product objective
+
+Platai is a self-hosted app for one household's food: the recipes it cooks,
+what it plans to eat this week, what is already in the kitchen, and what to buy.
+
+The product loop:
+
+```text
+source -> inbox -> recipe -> meal plan -> grocery list (minus pantry) -> cooked
+```
+
+Platai replaces Feedme. It keeps Feedme's ideas (staged imports, pantry-aware
+grocery lists, optional AI) and rebuilds them on Setrai's foundation: a
+documented API for everything, structured data, small feature modules, and a
+codebase an agent can work on one feature at a time.
+
+---
+
+# 2. Product identity
+
+- Name: Platai. Written with a capital P in prose, `platai` in code, images and
+  URLs.
+- Tagline: "Recipes, plans and groceries, on your own server."
+- Tone: calm, precise, kitchen-practical. No exclamation marks, no emojis.
+- Accent color: terracotta (see `src/client/app/styles/tokens.css`). Light and
+  dark themes follow the device.
+- Platai is a sibling of Setrai and shares its conventions, but has its own
+  identity; it does not reuse Setrai's name, colors or icons.
+
+---
+
+# 3. Product principles
+
+1. **Works without AI.** Every core flow (adding, importing from a URL, planning,
+   shopping) works with AI disabled. AI only speeds up input.
+2. **API first.** Every action in the web app is a documented REST endpoint.
+   The web app, the Omarchy plugin and agents are all clients of the same API.
+3. **Structured data.** Ingredients are quantity, unit, food and note, not
+   free text, so they can be scaled, merged and compared with the pantry.
+4. **SQLite is the source of truth.** One database file under the data
+   directory. schema.org Recipe JSON is the portable import and export format.
+5. **Nothing enters the library unreviewed.** Imported or generated recipes
+   land in the inbox until the user approves them.
+6. **One household, trusted network.** No accounts, no public multi-user mode.
+   API keys identify other apps; see `docs/security.md`.
+7. **Time zone aware.** "Today" and "this week" follow the profile time zone
+   everywhere: web app, API, plugin and agents.
+8. **Small, boring, durable.** Few dependencies, no frontend framework, no ORM,
+   migrations for every schema change.
+
+---
+
+# 4. Core navigation
+
+Primary destinations, in order:
+
+| Destination | Path | Purpose |
+|---|---|---|
+| Today | `/today` | Today's planned meals, what to cook next, inbox count |
+| Recipes | `/recipes` | The library: search, filter, open, edit |
+| Plan | `/plan` | The week grid of meals |
+| Groceries | `/groceries` | The current shopping list |
+| Pantry | `/pantry` | What is in the kitchen |
+| Settings | `/settings` | Profile, units, API keys, AI status, backup |
+
+The inbox is reached from Today and from Recipes (`/recipes/inbox`) and shows a
+count badge when it holds items.
+
+On narrow screens the navigation is a bottom bar; on wide screens a top bar.
+
+---
+
+# 5. Recipes
+
+## 5.1 Fields
+
+| Field | Notes |
+|---|---|
+| `name` | Required, at most 200 characters |
+| `slug` | Derived from the name, unique, stable once created |
+| `description` | Optional, plain text |
+| `servings` | Positive number; the base for scaling. Default 4 |
+| `yieldText` | Optional free text ("1 loaf", "24 cookies") |
+| `prepMinutes`, `cookMinutes`, `totalMinutes` | Optional integers. Total defaults to prep + cook |
+| `ingredients` | Ordered list; see section 6. Groups allowed ("For the sauce") |
+| `steps` | Ordered list of plain-text steps. Groups allowed |
+| `tags` | Free tags, lowercase, used for filtering |
+| `category` | One of: breakfast, main, side, soup, salad, dessert, snack, drink, sauce, baking, other |
+| `cuisine` | Optional free text |
+| `image` | Optional, stored under the data directory |
+| `sourceUrl`, `sourceName` | Where the recipe came from, if anywhere |
+| `notes` | Personal notes, never exported to other sites |
+| `favourite` | Boolean |
+| `rating` | Optional 1-5 |
+| `createdAt`, `updatedAt` | Server-set |
+
+## 5.2 Library
+
+- Search matches name, tags, cuisine and ingredient foods.
+- Filters: category, tag, favourite, total time (under 20, 40, 60 minutes),
+  "can make now" (every required food is in the pantry; see section 10).
+- Sorts: name, recently added, recently cooked, most cooked.
+- A recipe can be archived (hidden from the library and from planning, kept for
+  history) or deleted. Deleting a recipe that appears in the meal plan or cook
+  log is refused (`409`) until it is archived instead or removed from the plan.
+
+## 5.3 Recipe page
+
+- Shows ingredients scaled to a chosen number of servings. Scaling is display
+  only and never changes the stored recipe.
+- Cook mode: large text, the screen stays awake, steps one at a time, ingredient
+  amounts visible.
+- Actions: add to plan, add ingredients to groceries, mark cooked, edit,
+  duplicate, export as JSON.
+
+## 5.4 Images
+
+- Uploaded images are re-encoded server-side (size and format limited, metadata
+  stripped) and stored under `<data>/media/recipes/`.
+- An image failure never blocks saving a recipe.
+- Images no longer referenced by any recipe or inbox item are swept after a
+  grace period.
+
+---
+
+# 6. Ingredients
+
+## 6.1 Structure
+
+Each ingredient line has:
+
+| Field | Example | Notes |
+|---|---|---|
+| `quantity` | `1.5` | Optional number. Ranges keep `quantityMax` ("2-3 cloves") |
+| `unit` | `cup` | Optional, a known unit key or free text |
+| `food` | `flour` | Required for anything that should reach a grocery list |
+| `note` | `sifted` | Preparation or qualifier, not shopped |
+| `optional` | `false` | Optional lines are not added to groceries by default |
+| `original` | `1 1/2 cups flour, sifted` | The text as imported, kept for review |
+
+A line with no food is a heading or a free note and is never shopped.
+
+## 6.2 Parsing
+
+- Text lines are parsed into the structure above on import and when typed.
+  The parser handles fractions (`1/2`, `½`), mixed numbers, ranges, metric and
+  US units, and common abbreviations.
+- Parsing is deterministic and does not need AI. With AI enabled, lines the
+  parser could not resolve may be sent to the AI for a suggestion, which the user
+  still reviews.
+- The editor shows the parsed fields next to the original text so mistakes can
+  be fixed before saving.
+
+## 6.3 Foods
+
+- A food is a normalized name ("flour", "red onion") with an optional shopping
+  category (produce, dairy, meat, bakery, pantry, frozen, spices, drinks,
+  household, other).
+- Foods are created on first use and can be renamed or merged ("scallion" into
+  "green onion"); merging updates every recipe, pantry item and grocery line.
+- Foods carry no nutrition data in v1.
+
+## 6.4 Units
+
+- Units belong to a dimension: mass, volume, count, or none (pinch, to taste).
+- Within a dimension, quantities convert exactly (g, kg, oz, lb; ml, l, tsp,
+  tbsp, cup, fl oz). Across dimensions they never convert silently.
+- The profile unit system (metric or US) decides how amounts are displayed;
+  stored values keep the unit they were entered in.
+
+---
+
+# 7. Inbox and imports
+
+Every import creates an **inbox item**, never a library recipe directly. The
+two exceptions are restoring a Platai export and the Feedme migration (7.3),
+whose recipes were already reviewed in the app they came from.
+
+## 7.1 Inbox
+
+- An inbox item holds a draft recipe, its source, and any warnings ("3
+  ingredient lines could not be parsed").
+- Actions: open and edit the draft, approve (it becomes a recipe), discard.
+- Approving runs the same validation as creating a recipe by hand.
+- Discarded items are deleted, with their images, after 30 days.
+- Duplicate detection: an import whose source URL or normalized name matches an
+  existing recipe or inbox item is flagged, not blocked.
+
+## 7.2 Sources
+
+| Source | AI needed | Notes |
+|---|---|---|
+| URL | No | Reads schema.org Recipe JSON-LD from the page. If a page has none and AI is enabled, the page text may be sent to the AI |
+| schema.org JSON | No | Pasted or uploaded; one recipe or a list |
+| Platai export | No | The export format of section 13; restores everything except personal notes if the user chooses |
+| Feedme data | No | Feedme's `recipes/*.json` and database: recipes, pantry, meal plan and cook log (see section 7.3) |
+| Text | Yes | Pasted recipe text, structured by the AI |
+| Photo | Yes, with vision | A photo of a recipe card or page |
+| RSS feed | No | Later milestone; feed items become inbox items |
+
+URL fetching follows the remote content rules in `docs/security.md` (timeouts,
+size limits, no private network addresses unless allowed).
+
+## 7.3 Feedme migration
+
+Because Platai replaces Feedme, the Feedme importer is a first-class feature:
+
+- Input: a Feedme data folder or its backup archive.
+- Recipes are imported straight into the library (they were already approved in
+  Feedme), keeping slugs where possible and images.
+- Pantry, meal plan entries, meal plan templates and cook log are imported.
+- The import is idempotent: running it twice does not duplicate anything.
+- A report lists what was imported, skipped and why.
+
+---
+
+# 8. Meal plan
+
+## 8.1 Entries
+
+- A plan entry has a date, a slot, and either a recipe (with servings) or a
+  free-text note ("leftovers", "eating out").
+- Default slots: breakfast, lunch, dinner, snack. Slots are configurable in the
+  profile (rename, reorder, hide), stored as keys so renaming does not break
+  history.
+- Several entries may share a date and slot.
+
+## 8.2 Week view
+
+- The week starts on the profile's week start day (Monday by default).
+- Entries can be moved between days and slots, and copied.
+- A week can be saved as a template and applied to another week.
+- "Clear week" removes a week's entries after confirmation.
+
+## 8.3 Cooked
+
+- Marking an entry cooked records a cook log entry (recipe, date, servings,
+  optional note and rating) and, if the user chooses, removes the used amounts
+  from the pantry.
+- A recipe can also be marked cooked without a plan entry.
+
+---
+
+# 9. Today
+
+Today shows, for the current date in the profile time zone:
+
+- the day's plan entries by slot, each with "open", "cook mode" and "cooked";
+- the next planned day if today is empty;
+- the inbox count, if any;
+- unchecked grocery count, if any.
+
+---
+
+# 10. Pantry
+
+- A pantry item is a food with an optional quantity and unit, an optional note,
+  and an optional "staple" flag.
+- Staples (salt, oil, flour) count as always in stock: they are never added to a
+  grocery list automatically, but can be added by hand.
+- Items without a quantity mean "have some". They cover a recipe's need for that
+  food regardless of amount.
+- Items with a quantity are compared by amount when units share a dimension;
+  otherwise they count as "have some".
+- Checking off a grocery item can add it to the pantry (a profile setting,
+  on by default).
+
+---
+
+# 11. Groceries
+
+## 11.1 Generating
+
+- A list is generated from a date range of the meal plan (default: the rest of
+  the current week).
+- Each planned recipe's ingredients are scaled to the planned servings, then
+  merged by food. Amounts in the same dimension are summed and shown in the
+  profile unit system; amounts that cannot be combined stay as separate lines
+  under the same food.
+- Pantry coverage is subtracted (section 10). Optional ingredients are left out.
+- Each line remembers which recipes and dates it came from.
+
+## 11.2 The list
+
+- Lines are grouped by shopping category, then sorted by food name.
+- Lines can be checked, edited, deleted, or added by hand (free text is parsed
+  like an ingredient line).
+- Regenerating keeps manual lines and checked state for lines that still apply,
+  and never duplicates.
+- "Clear checked" removes checked lines.
+- There is one current list. A list can be exported as plain text for sharing.
+
+---
+
+# 12. Profile and settings
+
+| Setting | Default |
+|---|---|
+| Display name | empty |
+| Time zone | set from the browser on first visit; treated as UTC until then |
+| Unit system | metric |
+| Week start | Monday |
+| Default servings for new plan entries | 2 |
+| Meal slots | breakfast, lunch, dinner, snack |
+| Add checked groceries to pantry | on |
+| Remove used amounts from pantry when cooked | ask |
+
+Settings also shows: API keys (create, name, revoke; the key is shown once), AI
+status (enabled or not, and which capabilities), backup and restore, and the
+running version.
+
+---
+
+# 13. Export, backup and restore
+
+- **Recipe export**: one recipe or the whole library as schema.org Recipe JSON,
+  extended with Platai fields under a `platai` key (structured ingredients,
+  tags, notes). Importing it back is lossless.
+- **Backup**: one archive containing the database and media, streamed, made
+  from a consistent snapshot. Restore replaces the current data after taking an
+  automatic safety backup; the newest 5 safety backups are kept.
+- Backups contain API key hashes, never plain keys, and never `.env` values.
+
+---
+
+# 14. AI
+
+AI is off by default and configured with any OpenAI-compatible endpoint
+(`docs/configuration.md`). Requirements are described by capability, never by
+model name:
+
+- **Text**: chat completions. Enables text import, URL fallback, ingredient
+  parsing suggestions and plan suggestions.
+- **Vision**: image input. Enables photo import.
+
+AI features:
+
+| Feature | Output |
+|---|---|
+| Text import | An inbox item |
+| Photo import | An inbox item |
+| Ingredient suggestions | Proposed fields for lines the parser could not resolve |
+| Plan suggestions | A proposed set of plan entries for a date range, using the library, the pantry and recent cook history; the user accepts or edits them |
+
+Rules:
+
+- AI output is validated like user input and always reviewed before it changes
+  the library, the plan or the pantry.
+- Only the data a feature needs is sent (for plan suggestions: recipe names,
+  tags and times, pantry foods, recent cook dates; never notes or keys).
+- An AI failure shows a clear message and leaves everything as it was.
+- `/api/capabilities` reports `ai` and `aiVision`; the client hides AI actions
+  that are unavailable.
+
+---
+
+# 15. API and integrations
+
+## 15.1 REST API
+
+- JSON over HTTP under `/api/`. Errors are `{ "error": "message" }` with a
+  meaningful status (`400` invalid input, `404` missing, `409` conflict, `413`
+  too large, `415` wrong content type).
+- Dates are `YYYY-MM-DD` in the profile time zone; timestamps are ISO 8601 UTC.
+- List endpoints accept the filters the web app uses, so other clients never
+  need to filter on their side.
+- Every endpoint is listed in `docs/modules.md` under its owning feature.
+
+## 15.2 API keys
+
+- Created in Settings with a name; shown once; stored only as a hash.
+- A request with `Authorization: Bearer <key>` must present a valid key (`401`
+  otherwise). Requests without a key are allowed from the trusted network, as in
+  Setrai.
+- `GET /api/api-keys/current` lets a client check its key.
+
+## 15.3 Omarchy plugin
+
+A separate repository, `platai-omarchy`, built after the core milestones. It uses
+only the public REST API with an API key. Expected views: today's meals, the
+grocery list with check-off, and "mark cooked". It adds nothing to the Omarchy
+menu.
+
+## 15.4 Agent skills
+
+Agent skills are short documents that teach an agent to use the REST API for one
+job: import a recipe, plan a week, add to groceries, find what can be made from
+the pantry. They live in `skills/` and are written once the endpoints they use
+are stable.
+
+---
+
+# 16. Units, numbers and time
+
+- Quantities are stored as numbers (not fractions) and displayed as friendly
+  fractions for US units (`1/3 cup`) and decimals for metric (`250 g`).
+- Scaled amounts are rounded sensibly per unit (no "0.333 tsp").
+- Stored timestamps are UTC. Calendar dates are computed in the profile time
+  zone.
+
+---
+
+# 17. Mobile-first usability
+
+- Every flow works one-handed on a phone: planning, checking groceries in a
+  shop, cook mode in the kitchen.
+- Touch targets at least 44 px. No hover-only actions.
+- The app is installable as a home-screen web app.
+- Grocery check-off works on a flaky connection: a failed request is retried and
+  the checkbox shows when it is not yet saved.
+
+---
+
+# 18. Failure isolation
+
+- A failed image, URL fetch or AI call never corrupts or blocks a recipe.
+- A bad import line produces a warning on the inbox item, not a failed import.
+- A failed migration stops startup with a clear message and leaves the database
+  unchanged (each migration is one transaction).
+
+---
+
+# 19. Scope and milestones
+
+Each milestone is a release. Detail lives in GitHub issues; this is the order.
+
+| Version | Scope |
+|---|---|
+| v0.1.0 | Foundation, recipes, structured ingredients, foods and units, URL and JSON import through the inbox, recipe export, profile, backup and restore |
+| v0.2.0 | Meal plan, templates, cook log, Today |
+| v0.3.0 | Pantry, grocery list generation and check-off |
+| v0.4.0 | Optional AI: text and photo import, ingredient suggestions, plan suggestions |
+| v0.5.0 | Feedme importer; Platai replaces Feedme |
+| v0.6.0 | Agent skills, then the `platai-omarchy` plugin |
+
+---
+
+# 20. Explicit non-goals
+
+- Multiple users, households, or public sign-up.
+- Nutrition tracking or calorie counting.
+- Online grocery ordering or price tracking.
+- Social features, sharing to public sites, comments.
+- A frontend framework, an ORM, or an external database.
+- Hard-coded AI providers or model names.
+
+A feature on this list needs an explicit decision recorded in
+`docs/decisions/` before any work starts.

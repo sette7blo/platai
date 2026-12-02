@@ -1,0 +1,20 @@
+# Development compose: builds the image from this checkout.
+# Self-hosters use deploy/compose.yaml with the published image instead.
+services:
+  platai:
+    build: .
+    image: dockersette/platai:latest
+    container_name: platai
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PLATAI_HOST: 0.0.0.0
+      PLATAI_PORT: "3192"
+      PLATAI_DATA_DIR: /data
+    ports:
+      - "3192:3192"
+    volumes:
+      - ./data:/data

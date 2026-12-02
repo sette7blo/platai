@@ -1,0 +1,12 @@
+{
+  "name": "Platai",
+  "short_name": "Platai",
+  "description": "Recipes, meal planning, pantry and grocery lists.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#f6f3ee",
+  "icons": [
+    { "src": "/icons/platai-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,29 @@
+/* Design tokens. Features use these variables, never raw colors. */
+:root {
+  --color-bg: #f6f3ee;
+  --color-surface: #ffffff;
+  --color-text: #1d1b19;
+  --color-muted: #6b655e;
+  --color-border: #e4ded5;
+  --color-accent: #b4532a;
+  --color-accent-text: #ffffff;
+  --radius: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #121110;
+    --color-surface: #1c1a18;
+    --color-text: #f1ede7;
+    --color-muted: #a39b91;
+    --color-border: #2e2b27;
+    --color-accent: #d9774c;
+    --color-accent-text: #121110;
+  }
+}

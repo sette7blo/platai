@@ -1,0 +1,163 @@
+# Platai Module Map
+
+Who owns which behavior, which files a task should read, and which endpoints
+each feature serves. Update this file in the same pull request that changes
+ownership, dependencies or endpoints.
+
+Endpoints marked *(planned)* are not built yet; their issue defines the exact
+contract. Remove the mark when the endpoint ships.
+
+---
+
+## 1. How to use this file
+
+1. Find the feature that owns the behavior in section 3 or 4.
+2. Read its entry, then only its directory and the services it depends on.
+3. If a task seems to need a feature not listed as a dependency, stop and check
+   `docs/architecture.md` section 6 before widening the change.
+
+A normal task reads:
+
+```text
+AGENTS.md + the issue + its docs/instruction.md section + its entry here
++ the owning directory + the services it depends on
+```
+
+---
+
+## 2. Composition and infrastructure
+
+| Path | Owns |
+|---|---|
+| `src/server/index.js` | Startup, listening, shutdown |
+| `src/server/app.js` | Creating services and routes, request dispatch, error responses |
+| `src/server/config/` | `.env` parsing (`config.js`), capabilities (`capabilities.js`) |
+| `src/server/db/connection.js` | Opening SQLite, pragmas, running migrations |
+| `src/server/db/migrations.js` | The ordered migration list and runner |
+| `src/server/db/repositories/` | All SQL, one file (or folder) per table group |
+| `src/server/shared/http.js` | JSON responses, body reading, same-origin write check |
+| `src/server/shared/static-client.js` | Serving the built web app with cache headers |
+
+Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
+
+---
+
+## 3. Server features
+
+### auth
+
+- Directory: `src/server/auth/`. Repository: `api-keys`.
+- Depends on: nothing.
+- Endpoints:
+  - `GET /api/api-keys` -> `{ apiKeys: [...] }`
+  - `POST /api/api-keys` `{ name }` -> `201 { key, apiKey }` (plain key shown once)
+  - `DELETE /api/api-keys/:id` -> `204`
+  - `GET /api/api-keys/current` (with a key) -> `{ apiKey }`
+- `authenticate(req)` runs in `app.js` before any route.
+
+### profile
+
+- Directory: `src/server/profile/`. Repository: `settings`.
+- Depends on: nothing.
+- Spec: instruction.md section 12.
+- Endpoints *(planned)*: `GET /api/profile`, `PATCH /api/profile`.
+- Service contract: `getProfile()`, `getTimeZone()`, `getUnitSystem()`,
+  `getWeekStart()`, `getMealSlots()`, `today()` (date in the profile time zone).
+
+### ingredients
+
+- Directory: `src/server/ingredients/`. Repository: `foods`.
+- Depends on: nothing.
+- Spec: instruction.md section 6.
+- Pure modules other features may import: `units.js` (dimensions, conversion,
+  display), `parse.js` (text line -> structured line).
+- Endpoints *(planned)*: `GET /api/foods`, `PATCH /api/foods/:id`,
+  `POST /api/foods/:id/merge`, `POST /api/ingredients/parse` (preview parsing of
+  lines, used by the editor and by agents).
+
+### recipes
+
+- Directory: `src/server/recipes/`. Repositories: `recipes`, `cook-log`.
+- Depends on: ingredients.
+- Spec: instruction.md sections 5, 8.3 (cook log), 13 (export).
+- Endpoints *(planned)*:
+  - `GET /api/recipes` (search, filters, sort), `POST /api/recipes`
+  - `GET|PATCH|DELETE /api/recipes/:slug`
+  - `POST /api/recipes/:slug/image`, `DELETE /api/recipes/:slug/image`
+  - `GET /api/recipes/:slug/export`, `GET /api/recipes/export`
+  - `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`
+
+### imports
+
+- Directory: `src/server/imports/`. Repository: `inbox`.
+- Depends on: recipes, ingredients, ai.
+- Spec: instruction.md section 7.
+- Endpoints *(planned)*:
+  - `GET /api/inbox`, `GET|PATCH|DELETE /api/inbox/:id`
+  - `POST /api/inbox/:id/approve` -> the new recipe
+  - `POST /api/imports/url`, `POST /api/imports/json`, `POST /api/imports/text`,
+    `POST /api/imports/photo`, `POST /api/imports/feedme`
+
+### meal-plan
+
+- Directory: `src/server/meal-plan/`. Repository: `meal-plan`.
+- Depends on: recipes, profile.
+- Spec: instruction.md sections 8, 9.
+- Endpoints *(planned)*: `GET /api/plan?from&to`, `POST /api/plan`,
+  `PATCH|DELETE /api/plan/:id`, `POST /api/plan/:id/cooked`,
+  `GET|POST /api/plan/templates`, `POST /api/plan/templates/:id/apply`,
+  `GET /api/today`.
+
+### pantry
+
+- Directory: `src/server/pantry/`. Repository: `pantry`.
+- Depends on: ingredients.
+- Spec: instruction.md section 10.
+- Endpoints *(planned)*: `GET|POST /api/pantry`, `PATCH|DELETE /api/pantry/:id`.
+- Service contract: `coverage(food, quantity, unit)` for groceries and the
+  "can make now" filter.
+
+### groceries
+
+- Directory: `src/server/groceries/`. Repository: `groceries`.
+- Depends on: meal-plan, recipes, pantry, ingredients, profile.
+- Spec: instruction.md section 11.
+- Endpoints *(planned)*: `GET /api/groceries`, `POST /api/groceries/generate`
+  `{ from, to }`, `POST /api/groceries` (manual line), `PATCH|DELETE
+  /api/groceries/:id`, `POST /api/groceries/clear-checked`,
+  `GET /api/groceries/export.txt`.
+
+### backup
+
+- Directory: `src/server/backup/`. No repository: works on a consistent copy of
+  the database file and the media folder.
+- Depends on: nothing.
+- Spec: instruction.md section 13.
+- Endpoints *(planned)*: `GET /api/backup`, `POST /api/backup/restore`.
+
+### ai
+
+- Directory: `src/server/ai/`. No repository.
+- Depends on: profile.
+- Spec: instruction.md section 14.
+- Service contract *(planned)*: `structureRecipeText(text)`,
+  `structureRecipePhoto(image)`, `suggestIngredientLines(lines)`,
+  `suggestPlan(context)`. Each returns validated data or throws a clear error.
+
+---
+
+## 4. Client features
+
+| Directory | Owns | Routes |
+|---|---|---|
+| `src/client/app/` | Shell, navigation, capabilities, tokens | all primary routes |
+| `src/client/recipes/` | Library, recipe page, editor, cook mode | `/recipes`, `/recipes/:slug`, `/recipes/new` |
+| `src/client/inbox/` | Inbox list and review, import forms | `/recipes/inbox` |
+| `src/client/plan/` | Week grid, templates, Today | `/plan`, `/today` |
+| `src/client/groceries/` | Grocery list | `/groceries` |
+| `src/client/pantry/` | Pantry list | `/pantry` |
+| `src/client/settings/` | Profile, API keys, AI status, backup | `/settings` |
+| `src/client/shared/` | UI pieces used by two or more features | none |
+
+Each client feature has its own `api.ts` for the endpoints it calls and its own
+CSS file imported from `app/main.ts`.

@@ -1,0 +1,18 @@
+export interface Capabilities {
+  ai: boolean
+  aiVision: boolean
+}
+
+const NONE: Capabilities = { ai: false, aiVision: false }
+
+// Optional features stay hidden when the server cannot be asked.
+export async function loadCapabilities(): Promise<Capabilities> {
+  try {
+    const response = await fetch('/api/capabilities')
+    if (!response.ok) return NONE
+    const body = await response.json() as Partial<Capabilities>
+    return { ai: body.ai === true, aiVision: body.aiVision === true }
+  } catch {
+    return NONE
+  }
+}
