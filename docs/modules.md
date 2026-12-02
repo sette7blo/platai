@@ -162,7 +162,11 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   the database file and the media folder.
 - Depends on: nothing.
 - Spec: instruction.md section 13.
-- Endpoints *(planned)*: `GET /api/backup`, `POST /api/backup/restore`.
+- Endpoints: `GET /api/backup` (streamed `.platai` archive: gzipped JSON with
+  a manifest, the database and `media/`), `POST /api/backup/restore` (the
+  archive as the body, `Content-Type: application/vnd.platai.backup` and
+  `X-Platai-Restore-Confirm: replace`). Safety backups go to
+  `<data>/backups/`, newest 5 kept.
 
 ### ai
 
