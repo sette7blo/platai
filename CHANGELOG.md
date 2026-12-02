@@ -14,3 +14,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Project foundation: Node.js server with SQLite migrations, API keys, capabilities endpoint, web app shell, Docker image and CI.
 - Profile settings: `GET` and `PATCH /api/profile` for display name, time zone, unit system, week start, default servings, meal slots and pantry behavior.
 - Ingredient units with exact conversion and friendly display, and a deterministic ingredient line parser previewable at `POST /api/ingredients/parse`.
+- Food catalog with singular name matching and a guessed shopping category: `GET /api/foods`, `PATCH /api/foods/:id`. Adds database migration 2.
