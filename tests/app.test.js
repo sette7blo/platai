@@ -34,6 +34,12 @@ test('capabilities are served without a key', async () => {
   })
 })
 
+test('the running version is served', async () => {
+  await withApp(async (base) => {
+    assert.deepEqual(await (await fetch(`${base}/api/version`)).json(), { version: 'dev' })
+  })
+})
+
 test('unknown API routes are a JSON 404', async () => {
   await withApp(async (base) => {
     const response = await fetch(`${base}/api/nothing-here`)

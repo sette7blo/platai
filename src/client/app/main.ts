@@ -2,14 +2,18 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/controls.css'
 import './styles/shell.css'
+import '../settings/styles.css'
 
 import { loadCapabilities } from './capabilities.js'
 import type { Badge, PageRoute } from './pages.js'
 import { mountShell } from './shell.js'
+import { pages as settingsPages } from '../settings/pages.js'
 
 // Each feature exports its pages (and badges) from pages.ts; this is the only
 // place features are mounted.
-const pages: PageRoute[] = []
+const pages: PageRoute[] = [
+  ...settingsPages
+]
 const badges: Badge[] = []
 
 const root = document.querySelector<HTMLElement>('#app')
