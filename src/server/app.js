@@ -3,6 +3,8 @@ import http from 'node:http'
 import { getCapabilities } from './config/capabilities.js'
 import { createAuthService } from './auth/service.js'
 import { createAuthRoutes } from './auth/routes.js'
+import { createProfileService } from './profile/service.js'
+import { createProfileRoutes } from './profile/routes.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import { handleStaticClientRoute } from './shared/static-client.js'
 
@@ -11,9 +13,11 @@ import { handleStaticClientRoute } from './shared/static-client.js'
 // creating its service and routes here, and nowhere else.
 export function createApp({ config, db, clientDist }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
+  const profileService = createProfileService(db)
 
   const featureRoutes = [
-    authRoutes
+    authRoutes,
+    createProfileRoutes(profileService)
   ]
 
   async function handle(req, res) {
