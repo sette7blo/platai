@@ -3,6 +3,17 @@ import { MAX_IMAGE_BYTES, MEDIA_PREFIX, resolveImage, sendImage } from './media.
 
 const RECIPE_PATH = /^\/api\/recipes\/([a-z0-9-]+)$/
 const IMAGE_PATH = /^\/api\/recipes\/([a-z0-9-]+)\/image$/
+const EXPORT_PATH = /^\/api\/recipes\/([a-z0-9-]+)\/export$/
+
+// Image URLs in an export are absolute, on the address the client used.
+function exportOptions(req, url) {
+  const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'
+  const host = req.headers.host
+  return {
+    notes: url.searchParams.get('notes') === '1',
+    baseUrl: host && /^[\w.:[\]-]+$/.test(host) ? `${proto}://${host}` : undefined
+  }
+}
 
 function methodNotAllowed(res) {
   sendJson(res, 405, { error: 'Method not allowed' })
@@ -47,6 +58,29 @@ export function createRecipeRoutes(recipeService, { dataDir } = {}) {
         return true
       }
       return methodNotAllowed(res)
+    }
+
+    if (url.pathname === '/api/recipes/export') {
+      if (req.method !== 'GET') return methodNotAllowed(res)
+      const recipes = recipeService.exportLibrary({
+        ...exportOptions(req, url),
+        includeArchived: url.searchParams.get('archived') === '1'
+      })
+      const date = new Date().toISOString().slice(0, 10)
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Content-Disposition': `attachment; filename="platai-recipes-${date}.json"`,
+        'Cache-Control': 'no-store'
+      })
+      res.end(JSON.stringify(recipes, null, 2))
+      return true
+    }
+
+    const exported = EXPORT_PATH.exec(url.pathname)
+    if (exported) {
+      if (req.method !== 'GET') return methodNotAllowed(res)
+      sendJson(res, 200, recipeService.exportRecipe(exported[1], exportOptions(req, url)))
+      return true
     }
 
     const image = IMAGE_PATH.exec(url.pathname)
