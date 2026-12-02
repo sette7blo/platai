@@ -15,3 +15,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Profile settings: `GET` and `PATCH /api/profile` for display name, time zone, unit system, week start, default servings, meal slots and pantry behavior.
 - Ingredient units with exact conversion and friendly display, and a deterministic ingredient line parser previewable at `POST /api/ingredients/parse`.
 - Food catalog with singular name matching and a guessed shopping category: `GET /api/foods`, `PATCH /api/foods/:id`. Adds database migration 2.
+- Recipes API with structured ingredients, search, filters, sorting and archiving: `GET|POST /api/recipes`, `GET|PATCH|DELETE /api/recipes/:slug`. Adds database migration 3.

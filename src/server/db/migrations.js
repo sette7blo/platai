@@ -41,6 +41,68 @@ export const MIGRATIONS = [
         CREATE INDEX foods_category ON foods (category);
       `)
     }
+  },
+  {
+    version: 3,
+    name: 'recipes',
+    up(db) {
+      db.exec(`
+        CREATE TABLE recipes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          slug TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
+          description TEXT,
+          servings REAL NOT NULL DEFAULT 4,
+          yield_text TEXT,
+          prep_minutes INTEGER,
+          cook_minutes INTEGER,
+          total_minutes INTEGER,
+          steps TEXT NOT NULL DEFAULT '[]',
+          category TEXT NOT NULL DEFAULT 'other',
+          cuisine TEXT,
+          image TEXT,
+          source_url TEXT,
+          source_name TEXT,
+          notes TEXT,
+          favourite INTEGER NOT NULL DEFAULT 0,
+          rating INTEGER,
+          archived_at TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          CHECK (rating IS NULL OR rating BETWEEN 1 AND 5),
+          CHECK (favourite IN (0, 1))
+        );
+
+        CREATE INDEX recipes_name ON recipes (name COLLATE NOCASE);
+        CREATE INDEX recipes_category ON recipes (category);
+        CREATE INDEX recipes_created ON recipes (created_at);
+
+        CREATE TABLE recipe_ingredients (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
+          position INTEGER NOT NULL,
+          group_name TEXT,
+          quantity REAL,
+          quantity_max REAL,
+          unit TEXT,
+          food_id INTEGER REFERENCES foods (id),
+          note TEXT,
+          optional INTEGER NOT NULL DEFAULT 0,
+          original TEXT
+        );
+
+        CREATE INDEX recipe_ingredients_recipe ON recipe_ingredients (recipe_id, position);
+        CREATE INDEX recipe_ingredients_food ON recipe_ingredients (food_id);
+
+        CREATE TABLE recipe_tags (
+          recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE CASCADE,
+          tag TEXT NOT NULL,
+          PRIMARY KEY (recipe_id, tag)
+        );
+
+        CREATE INDEX recipe_tags_tag ON recipe_tags (tag);
+      `)
+    }
   }
 ]
 
