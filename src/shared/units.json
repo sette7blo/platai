@@ -1,0 +1,41 @@
+{
+  "dimensions": ["mass", "volume", "count", "none"],
+  "baseUnits": { "mass": "g", "volume": "ml" },
+  "displayUnits": {
+    "metric": { "mass": ["g", "kg"], "volume": ["ml", "l"] },
+    "us": { "mass": ["oz", "lb"], "volume": ["tsp", "tbsp", "cup"] }
+  },
+  "units": [
+    { "key": "g", "dimension": "mass", "system": "metric", "factor": 1, "label": ["g", "g"], "aliases": ["g", "gr", "gram", "grams", "gramme", "grammes"] },
+    { "key": "kg", "dimension": "mass", "system": "metric", "factor": 1000, "min": 1, "label": ["kg", "kg"], "aliases": ["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"] },
+    { "key": "oz", "dimension": "mass", "system": "us", "factor": 28.349523125, "label": ["oz", "oz"], "aliases": ["oz", "ozs", "ounce", "ounces"] },
+    { "key": "lb", "dimension": "mass", "system": "us", "factor": 453.59237, "min": 1, "label": ["lb", "lb"], "aliases": ["lb", "lbs", "pound", "pounds"] },
+
+    { "key": "ml", "dimension": "volume", "system": "metric", "factor": 1, "label": ["ml", "ml"], "aliases": ["ml", "mls", "milliliter", "milliliters", "millilitre", "millilitres"] },
+    { "key": "cl", "dimension": "volume", "system": "metric", "factor": 10, "label": ["cl", "cl"], "aliases": ["cl", "centiliter", "centiliters", "centilitre", "centilitres"] },
+    { "key": "dl", "dimension": "volume", "system": "metric", "factor": 100, "label": ["dl", "dl"], "aliases": ["dl", "deciliter", "deciliters", "decilitre", "decilitres"] },
+    { "key": "l", "dimension": "volume", "system": "metric", "factor": 1000, "min": 1, "label": ["l", "l"], "aliases": ["l", "liter", "liters", "litre", "litres", "ltr"] },
+    { "key": "tsp", "dimension": "volume", "system": "us", "factor": 4.92892159375, "label": ["tsp", "tsp"], "aliases": ["tsp", "tsps", "teaspoon", "teaspoons"], "caseSensitiveAliases": ["t"] },
+    { "key": "tbsp", "dimension": "volume", "system": "us", "factor": 14.78676478125, "min": 1, "label": ["tbsp", "tbsp"], "aliases": ["tbsp", "tbsps", "tbs", "tbl", "tablespoon", "tablespoons"], "caseSensitiveAliases": ["T", "Tb"] },
+    { "key": "fl-oz", "dimension": "volume", "system": "us", "factor": 29.5735295625, "label": ["fl oz", "fl oz"], "aliases": ["fl oz", "fl ozs", "floz", "fluid ounce", "fluid ounces", "fl ounce", "fl ounces"] },
+    { "key": "cup", "dimension": "volume", "system": "us", "factor": 236.5882365, "min": 0.25, "label": ["cup", "cups"], "aliases": ["cup", "cups", "c"] },
+    { "key": "pint", "dimension": "volume", "system": "us", "factor": 473.176473, "label": ["pint", "pints"], "aliases": ["pint", "pints", "pt", "pts"] },
+    { "key": "quart", "dimension": "volume", "system": "us", "factor": 946.352946, "label": ["quart", "quarts"], "aliases": ["quart", "quarts", "qt", "qts"] },
+
+    { "key": "piece", "dimension": "count", "system": "both", "label": ["piece", "pieces"], "aliases": ["piece", "pieces", "pc", "pcs"] },
+    { "key": "clove", "dimension": "count", "system": "both", "label": ["clove", "cloves"], "aliases": ["clove", "cloves"] },
+    { "key": "can", "dimension": "count", "system": "both", "label": ["can", "cans"], "aliases": ["can", "cans", "tin", "tins"] },
+    { "key": "slice", "dimension": "count", "system": "both", "label": ["slice", "slices"], "aliases": ["slice", "slices"] },
+    { "key": "bunch", "dimension": "count", "system": "both", "label": ["bunch", "bunches"], "aliases": ["bunch", "bunches"] },
+    { "key": "package", "dimension": "count", "system": "both", "label": ["package", "packages"], "aliases": ["package", "packages", "pkg", "pkgs", "packet", "packets", "pack", "packs"] },
+    { "key": "jar", "dimension": "count", "system": "both", "label": ["jar", "jars"], "aliases": ["jar", "jars"] },
+    { "key": "sprig", "dimension": "count", "system": "both", "label": ["sprig", "sprigs"], "aliases": ["sprig", "sprigs"] },
+    { "key": "head", "dimension": "count", "system": "both", "label": ["head", "heads"], "aliases": ["head", "heads"] },
+    { "key": "stick", "dimension": "count", "system": "both", "label": ["stick", "sticks"], "aliases": ["stick", "sticks"] },
+    { "key": "handful", "dimension": "count", "system": "both", "label": ["handful", "handfuls"], "aliases": ["handful", "handfuls"] },
+
+    { "key": "pinch", "dimension": "none", "system": "both", "label": ["pinch", "pinches"], "aliases": ["pinch", "pinches"] },
+    { "key": "dash", "dimension": "none", "system": "both", "label": ["dash", "dashes"], "aliases": ["dash", "dashes"] },
+    { "key": "to-taste", "dimension": "none", "system": "both", "label": ["to taste", "to taste"], "aliases": ["to taste"] }
+  ]
+}

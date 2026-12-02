@@ -71,9 +71,11 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Spec: instruction.md section 6.
 - Pure modules other features may import: `units.js` (dimensions, conversion,
   display), `parse.js` (text line -> structured line).
-- Endpoints *(planned)*: `GET /api/foods`, `PATCH /api/foods/:id`,
-  `POST /api/foods/:id/merge`, `POST /api/ingredients/parse` (preview parsing of
+- Unit table: `src/shared/units.json` (also used by the client for display).
+- Endpoints: `POST /api/ingredients/parse` `{ lines }` (preview parsing of
   lines, used by the editor and by agents).
+- Endpoints *(planned)*: `GET /api/foods`, `PATCH /api/foods/:id`,
+  `POST /api/foods/:id/merge`.
 
 ### recipes
 
