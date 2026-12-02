@@ -85,9 +85,15 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/recipes/`. Repositories: `recipes`, `cook-log`.
 - Depends on: ingredients.
 - Spec: instruction.md sections 5, 8.3 (cook log), 13 (export).
+- Categories: `src/shared/recipe-categories.json`.
+- Endpoints:
+  - `GET /api/recipes` (`q`, `category`, `tag`, `favourite=1`, `maxMinutes`,
+    `archived=1` for archived only, `sort=name|newest`, `limit`, `offset`;
+    returns `{ recipes, total }` summaries), `POST /api/recipes`
+  - `GET|PATCH|DELETE /api/recipes/:slug` (`PATCH { archived }` archives)
+- Service contract: `createRecipe`, `getRecipe(slug)`, `updateRecipe(slug, input)`,
+  `deleteRecipe(slug)`, `listRecipes(query)`.
 - Endpoints *(planned)*:
-  - `GET /api/recipes` (search, filters, sort), `POST /api/recipes`
-  - `GET|PATCH|DELETE /api/recipes/:slug`
   - `POST /api/recipes/:slug/image`, `DELETE /api/recipes/:slug/image`
   - `GET /api/recipes/:slug/export`, `GET /api/recipes/export`
   - `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`

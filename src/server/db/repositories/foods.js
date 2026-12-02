@@ -15,12 +15,13 @@ export function createFoodRepository(db) {
     return getById(Number(result.lastInsertRowid))
   }
 
-  function list({ q, category } = {}) {
+  // A food matches when its name contains any of `terms`.
+  function list({ terms = [], category } = {}) {
     const where = []
     const params = []
-    if (q) {
-      where.push("name LIKE ? ESCAPE '\\'")
-      params.push(`%${q.replace(/[\\%_]/g, '\\$&')}%`)
+    if (terms.length) {
+      where.push(`(${terms.map(() => "name LIKE ? ESCAPE '\\'").join(' OR ')})`)
+      params.push(...terms.map((term) => `%${term.replace(/[\\%_]/g, '\\$&')}%`))
     }
     if (category) {
       where.push('category = ?')

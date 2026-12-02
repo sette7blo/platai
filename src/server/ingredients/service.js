@@ -55,7 +55,9 @@ export function createIngredientService(db) {
 
   function listFoods({ q, category } = {}) {
     const query = typeof q === 'string' ? q.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_LENGTH) : ''
-    return foods.list({ q: query, category: category ? readCategory(category) : undefined }).map(toFood)
+    // "onions" also finds "onion".
+    const terms = query ? [...new Set([query, normalizeFoodName(query)])] : []
+    return foods.list({ terms, category: category ? readCategory(category) : undefined }).map(toFood)
   }
 
   function updateFood(id, changes) {
