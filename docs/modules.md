@@ -205,6 +205,10 @@ gives `params`, `query`, `capabilities`, `navigate`, `setTitle`,
 `{ path, count() }` and shows a count on that primary destination. Primary
 destinations without a mounted page show a placeholder.
 
+Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
+recipe page. Amounts are formatted client side from `src/shared/units.json`
+with the same rules as the server; scaling is display only.
+
 Settings (`src/client/settings/`): profile form (each change saved on its
 own; the time zone is filled from the browser when empty), meal slots, API
 keys, AI status, backup and restore, version (`GET /api/version`).

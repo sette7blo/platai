@@ -1,6 +1,7 @@
 import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
 import { httpError } from '../shared/http.js'
+import { pluralFoodName } from '../ingredients/food-names.js'
 import { toSchemaOrg } from './export.js'
 import { resolveImage, storeImage } from './media.js'
 import { uniqueSlug } from './slug.js'
@@ -75,17 +76,22 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return {
       ...toSummary(row, tagsById([id]).get(id)),
       yieldText: row.yield_text,
-      ingredients: store.listIngredients(id).map((line) => ({
-        group: line.group_name,
-        quantity: line.quantity,
-        quantityMax: line.quantity_max,
-        unit: line.unit,
-        foodId: line.food_id === null ? null : Number(line.food_id),
-        food: line.food_id === null ? null : foodName(Number(line.food_id)),
-        note: line.note,
-        optional: line.optional === 1,
-        original: line.original
-      })),
+      ingredients: store.listIngredients(id).map((line) => {
+        const food = line.food_id === null ? null : foodName(Number(line.food_id))
+        return {
+          group: line.group_name,
+          quantity: line.quantity,
+          quantityMax: line.quantity_max,
+          unit: line.unit,
+          foodId: line.food_id === null ? null : Number(line.food_id),
+          food,
+          // For counted lines ("3 eggs"), which scaling can turn plural.
+          foodPlural: food === null ? null : pluralFoodName(food),
+          note: line.note,
+          optional: line.optional === 1,
+          original: line.original
+        }
+      }),
       steps: JSON.parse(row.steps),
       sourceUrl: row.source_url,
       sourceName: row.source_name,
