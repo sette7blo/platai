@@ -114,9 +114,13 @@ export function createRecipeStore(db) {
     })
   }
 
+  function listImages() {
+    return db.prepare('SELECT image FROM recipes WHERE image IS NOT NULL').all().map((row) => row.image)
+  }
+
   function remove(id) {
     return db.prepare('DELETE FROM recipes WHERE id = ?').run(id).changes > 0
   }
 
-  return { getBySlug, slugExists, listIngredients, listTags, insert, update, remove }
+  return { getBySlug, slugExists, listIngredients, listTags, listImages, insert, update, remove }
 }

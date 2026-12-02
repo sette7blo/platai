@@ -9,6 +9,7 @@ import { createIngredientService } from './ingredients/service.js'
 import { createIngredientRoutes } from './ingredients/routes.js'
 import { createRecipeService } from './recipes/service.js'
 import { createRecipeRoutes } from './recipes/routes.js'
+import { sweepOrphanedImages } from './recipes/media.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import { handleStaticClientRoute } from './shared/static-client.js'
 
@@ -19,13 +20,20 @@ export function createApp({ config, db, clientDist }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
   const profileService = createProfileService(db)
   const ingredientService = createIngredientService(db)
-  const recipeService = createRecipeService(db, { ingredientService })
+  const dataDir = config.server.dataDir
+  const recipeService = createRecipeService(db, { ingredientService, dataDir })
+
+  // Every feature that keeps image URLs adds a source here, so the sweep never
+  // deletes an image something still shows.
+  const imageReferenceSources = [
+    () => recipeService.listImageUrls()
+  ]
 
   const featureRoutes = [
     authRoutes,
     createProfileRoutes(profileService),
     createIngredientRoutes(ingredientService),
-    createRecipeRoutes(recipeService)
+    createRecipeRoutes(recipeService, { dataDir })
   ]
 
   async function handle(req, res) {
@@ -49,7 +57,7 @@ export function createApp({ config, db, clientDist }) {
     sendJson(res, 404, { error: 'Not found' })
   }
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     try {
       await handle(req, res)
     } catch (error) {
@@ -67,4 +75,13 @@ export function createApp({ config, db, clientDist }) {
       })
     }
   })
+
+  // Deletes images no recipe or inbox item uses (after a grace period).
+  server.sweepMedia = (options) => sweepOrphanedImages(
+    dataDir,
+    imageReferenceSources.flatMap((source) => source()),
+    options
+  )
+
+  return server
 }

@@ -91,10 +91,15 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
     `archived=1` for archived only, `sort=name|newest`, `limit`, `offset`;
     returns `{ recipes, total }` summaries), `POST /api/recipes`
   - `GET|PATCH|DELETE /api/recipes/:slug` (`PATCH { archived }` archives)
+  - `POST /api/recipes/:slug/image` (raw JPEG, PNG or WebP body, 10 MB),
+    `DELETE /api/recipes/:slug/image`; files served at `/media/recipes/<name>`
+- Media: `media.js` stores images in `<data>/media/recipes/`. Features that keep
+  image URLs register them in `imageReferenceSources` in `app.js`; the sweep
+  (startup and daily) deletes unreferenced images older than 24 hours.
 - Service contract: `createRecipe`, `getRecipe(slug)`, `updateRecipe(slug, input)`,
-  `deleteRecipe(slug)`, `listRecipes(query)`.
+  `deleteRecipe(slug)`, `listRecipes(query)`, `setImage(slug, buffer)`,
+  `removeImage(slug)`, `listImageUrls()`.
 - Endpoints *(planned)*:
-  - `POST /api/recipes/:slug/image`, `DELETE /api/recipes/:slug/image`
   - `GET /api/recipes/:slug/export`, `GET /api/recipes/export`
   - `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`
 

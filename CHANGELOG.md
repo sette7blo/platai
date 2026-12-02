@@ -16,3 +16,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Ingredient units with exact conversion and friendly display, and a deterministic ingredient line parser previewable at `POST /api/ingredients/parse`.
 - Food catalog with singular name matching and a guessed shopping category: `GET /api/foods`, `PATCH /api/foods/:id`. Adds database migration 2.
 - Recipes API with structured ingredients, search, filters, sorting and archiving: `GET|POST /api/recipes`, `GET|PATCH|DELETE /api/recipes/:slug`. Adds database migration 3.
+- Recipe images: upload (JPEG, PNG, WebP up to 10 MB, checked by content), remove, served from `/media/recipes/`; unused images are deleted after 24 hours.
