@@ -149,6 +149,26 @@ export function draftFromRecipe(recipe: Recipe): Draft {
   }
 }
 
+// An inbox draft has the shape of a recipe input, with fields possibly left
+// out; missing fields take the defaults of a new recipe.
+export function draftFromImport(input: Record<string, unknown>): Draft {
+  const base: Recipe = {
+    id: 0, slug: '', name: '', description: null, servings: 4, prepMinutes: null, cookMinutes: null, totalMinutes: null,
+    category: 'other', cuisine: null, tags: [], image: null, favourite: false, rating: null, archived: false,
+    createdAt: '', updatedAt: '', yieldText: null, ingredients: [], steps: [], sourceUrl: null, sourceName: null, notes: null
+  }
+  const recipe = { ...base, ...input } as Recipe
+  const ingredients = (Array.isArray(input.ingredients) ? input.ingredients : []) as Array<Partial<IngredientLine>>
+  recipe.ingredients = ingredients.map((line) => ({
+    group: line.group ?? null, quantity: line.quantity ?? null, quantityMax: line.quantityMax ?? null, unit: line.unit ?? null,
+    foodId: null, food: line.food ?? null, foodPlural: null, note: line.note ?? null, optional: Boolean(line.optional), original: line.original ?? null
+  }))
+  recipe.steps = (Array.isArray(input.steps) ? input.steps : []).map((step: unknown) =>
+    typeof step === 'string' ? { group: null, text: step } : { group: (step as EditableStep).group ?? null, text: String((step as EditableStep).text ?? '') })
+  if (!Array.isArray(recipe.tags)) recipe.tags = []
+  return draftFromRecipe(recipe)
+}
+
 function minutes(value: string, field: string, problems: Problems): number | null {
   if (!value.trim()) return null
   const number = Number(value)

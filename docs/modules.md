@@ -212,6 +212,13 @@ with the same rules as the server; scaling is display only. The editor
 `recipe-form.ts`, reused by the inbox review; its state and payload logic is
 in `editor-model.ts`, group moves in `groups.ts`.
 
+Inbox (`src/client/inbox/`): `/recipes/inbox` (import by URL or JSON, the
+pending list with warnings and duplicate flags) and `/recipes/inbox/:id`
+(review in `mountRecipeForm`; approve saves the edited draft on the item, then
+approves it). Exports the pending count badge for Recipes. The manifest's
+`share_target` opens the inbox with a shared page's address filled in; it is
+never fetched without a tap. Recipe slugs `new` and `inbox` are reserved.
+
 Settings (`src/client/settings/`): profile form (each change saved on its
 own; the time zone is filled from the browser when empty), meal slots, API
 keys, AI status, backup and restore, version (`GET /api/version`).

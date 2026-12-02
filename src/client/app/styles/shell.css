@@ -103,3 +103,8 @@
 @media (min-width: 720px) and (max-width: 959px) {
   .shell-nav-link .shell-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+
+/* With labels shown, a badge needs room so it does not cover the label. */
+@media (min-width: 960px) {
+  .shell-nav-icon:has(.shell-nav-badge:not([hidden])) { margin-right: 10px; }
+}
