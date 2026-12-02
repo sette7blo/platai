@@ -1,12 +1,17 @@
 {
   "name": "Platai",
   "short_name": "Platai",
-  "description": "Recipes, meal planning, pantry and grocery lists.",
-  "start_url": "/",
+  "description": "Recipes, plans and groceries, on your own server.",
+  "id": "/",
+  "start_url": "/today",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f6f3ee",
-  "theme_color": "#f6f3ee",
+  "theme_color": "#ffffff",
   "icons": [
+    { "src": "/icons/platai-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/platai-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/platai-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/platai-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
