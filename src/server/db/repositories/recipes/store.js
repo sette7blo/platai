@@ -114,6 +114,11 @@ export function createRecipeStore(db) {
     })
   }
 
+  function listSlugs({ includeArchived = false } = {}) {
+    const where = includeArchived ? '' : 'WHERE archived_at IS NULL'
+    return db.prepare(`SELECT slug FROM recipes ${where} ORDER BY name COLLATE NOCASE, id`).all().map((row) => row.slug)
+  }
+
   function listImages() {
     return db.prepare('SELECT image FROM recipes WHERE image IS NOT NULL').all().map((row) => row.image)
   }
@@ -122,5 +127,5 @@ export function createRecipeStore(db) {
     return db.prepare('DELETE FROM recipes WHERE id = ?').run(id).changes > 0
   }
 
-  return { getBySlug, slugExists, listIngredients, listTags, listImages, insert, update, remove }
+  return { getBySlug, slugExists, listIngredients, listTags, listSlugs, listImages, insert, update, remove }
 }

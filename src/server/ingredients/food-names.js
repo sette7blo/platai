@@ -102,3 +102,22 @@ export function guessCategory(name) {
   }
   return best.category
 }
+
+const PLURAL_IRREGULAR = Object.fromEntries(Object.entries(IRREGULAR).map(([plural, singular]) => [singular, plural]))
+const ADD_ES = new Set(['tomato', 'potato', 'mango', 'avocado', 'echo', 'hero'])
+
+// "onion" -> "onions" for display next to a count ("4 onions"). Only the last
+// word changes; names that are not plain nouns are left alone.
+export function pluralFoodName(name) {
+  const words = String(name ?? '').split(' ')
+  const last = words.at(-1)
+  const lower = last.toLowerCase()
+  let plural = last
+  if (!/^[a-z]+$/i.test(last) || lower.length < 3 || INVARIANT.has(lower) || /(?:s|us|is)$/.test(lower)) return name
+  if (PLURAL_IRREGULAR[lower]) plural = matchCase(last, PLURAL_IRREGULAR[lower])
+  else if (ADD_ES.has(lower) || /(?:ch|sh|x|z)$/.test(lower)) plural = `${last}es`
+  else if (/[^aeiou]y$/.test(lower)) plural = `${last.slice(0, -1)}ies`
+  else plural = `${last}s`
+  words[words.length - 1] = plural
+  return words.join(' ')
+}

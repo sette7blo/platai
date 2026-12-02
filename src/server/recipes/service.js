@@ -1,6 +1,7 @@
 import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
 import { httpError } from '../shared/http.js'
+import { toSchemaOrg } from './export.js'
 import { storeImage } from './media.js'
 import { uniqueSlug } from './slug.js'
 import { RECIPE_CATEGORIES, validateRecipe } from './validation.js'
@@ -147,6 +148,15 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return toRecipe(store.getBySlug(slug))
   }
 
+  // schema.org JSON; personal notes only when asked for.
+  function exportRecipe(slug, options) {
+    return toSchemaOrg(getRecipe(slug), options)
+  }
+
+  function exportLibrary({ includeArchived = false, ...options } = {}) {
+    return store.listSlugs({ includeArchived }).map((slug) => exportRecipe(slug, options))
+  }
+
   // Every image URL a recipe uses, for the media sweep.
   function listImageUrls() {
     return store.listImages()
@@ -179,5 +189,5 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return { recipes: rows.map((row) => toSummary(row, tags.get(Number(row.id)))), total }
   }
 
-  return { createRecipe, getRecipe, updateRecipe, deleteRecipe, listRecipes, setImage, removeImage, listImageUrls }
+  return { createRecipe, getRecipe, updateRecipe, deleteRecipe, listRecipes, setImage, removeImage, listImageUrls, exportRecipe, exportLibrary }
 }
