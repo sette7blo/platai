@@ -72,3 +72,15 @@ test('cross-site browser writes are refused', async () => {
     assert.equal(response.status, 403)
   })
 })
+
+test('deliberate upstream errors keep their message', async () => {
+  await withApp(async (base) => {
+    const response = await fetch(`${base}/api/imports/url`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'http://platai-test.invalid/recipe' })
+    })
+    assert.equal(response.status, 502)
+    assert.deepEqual(await response.json(), { error: 'The site could not be reached' })
+  })
+})

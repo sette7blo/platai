@@ -103,6 +103,31 @@ export const MIGRATIONS = [
         CREATE INDEX recipe_tags_tag ON recipe_tags (tag);
       `)
     }
+  },
+  {
+    version: 4,
+    name: 'inbox',
+    up(db) {
+      db.exec(`
+        CREATE TABLE inbox (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          source_type TEXT NOT NULL,
+          source_url TEXT,
+          name TEXT NOT NULL,
+          draft TEXT NOT NULL,
+          warnings TEXT NOT NULL DEFAULT '[]',
+          image TEXT,
+          status TEXT NOT NULL DEFAULT 'pending',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          discarded_at TEXT,
+          CHECK (status IN ('pending', 'discarded'))
+        );
+
+        CREATE INDEX inbox_status ON inbox (status, created_at);
+        CREATE INDEX inbox_source_url ON inbox (source_url);
+      `)
+    }
   }
 ]
 

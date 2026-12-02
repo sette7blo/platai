@@ -24,6 +24,10 @@ export function loadConfig(env = process.env) {
       dbPath: env.PLATAI_DB_PATH || `${dataDir}/platai.db`
     },
 
+    imports: {
+      allowPrivateNetwork: parseBoolean(env.IMPORT_ALLOW_PRIVATE_NETWORK, false)
+    },
+
     ai: {
       enabled: parseBoolean(env.AI_ENABLED, false),
       baseUrl: env.AI_BASE_URL || '',
