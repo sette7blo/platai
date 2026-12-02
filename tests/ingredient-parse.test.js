@@ -131,7 +131,7 @@ function response() {
 const url = new URL('http://platai.test/api/ingredients/parse')
 
 test('POST /api/ingredients/parse returns one parsed line per input line', async () => {
-  const routes = createIngredientRoutes()
+  const routes = createIngredientRoutes(null)
   const res = response()
   await routes.handle(request('POST', { lines: ['1 1/2 cups flour, sifted', '2-3 cloves garlic', 'salt to taste'] }), res, url)
   assert.equal(res.statusCode, 200)
@@ -142,7 +142,7 @@ test('POST /api/ingredients/parse returns one parsed line per input line', async
 })
 
 test('POST /api/ingredients/parse validates its input', async () => {
-  const routes = createIngredientRoutes()
+  const routes = createIngredientRoutes(null)
   const bad = [{}, { lines: 'flour' }, { lines: [1] }, { lines: Array(201).fill('x') }, { lines: ['x'.repeat(301)] }]
   for (const body of bad) {
     await assert.rejects(routes.handle(request('POST', body), response(), url), (error) => {

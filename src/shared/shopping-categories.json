@@ -1,0 +1,12 @@
+[
+  { "key": "produce", "label": "Produce" },
+  { "key": "dairy", "label": "Dairy" },
+  { "key": "meat", "label": "Meat" },
+  { "key": "bakery", "label": "Bakery" },
+  { "key": "pantry", "label": "Pantry" },
+  { "key": "frozen", "label": "Frozen" },
+  { "key": "spices", "label": "Spices" },
+  { "key": "drinks", "label": "Drinks" },
+  { "key": "household", "label": "Household" },
+  { "key": "other", "label": "Other" }
+]

@@ -24,6 +24,23 @@ export const MIGRATIONS = [
         );
       `)
     }
+  },
+  {
+    version: 2,
+    name: 'foods',
+    up(db) {
+      db.exec(`
+        CREATE TABLE foods (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          category TEXT NOT NULL DEFAULT 'other',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX foods_category ON foods (category);
+      `)
+    }
   }
 ]
 

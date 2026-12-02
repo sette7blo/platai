@@ -72,10 +72,13 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Pure modules other features may import: `units.js` (dimensions, conversion,
   display), `parse.js` (text line -> structured line).
 - Unit table: `src/shared/units.json` (also used by the client for display).
+- Shopping categories: `src/shared/shopping-categories.json`.
 - Endpoints: `POST /api/ingredients/parse` `{ lines }` (preview parsing of
-  lines, used by the editor and by agents).
-- Endpoints *(planned)*: `GET /api/foods`, `PATCH /api/foods/:id`,
-  `POST /api/foods/:id/merge`.
+  lines, used by the editor and by agents), `GET /api/foods?q&category`,
+  `PATCH /api/foods/:id` (`name`, `category`; `409` on a name clash).
+- Endpoints *(planned)*: `POST /api/foods/:id/merge`.
+- Service contract: `findOrCreateFood(name)`, `getFood(id)`,
+  `listFoods({ q, category })`, `updateFood(id, { name, category })`.
 
 ### recipes
 
