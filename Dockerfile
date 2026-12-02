@@ -11,7 +11,10 @@ COPY public ./public
 RUN npm run build
 
 FROM ${NODE_IMAGE} AS runtime
+# Set by CI from the release tag; shown in Settings.
+ARG PLATAI_VERSION=dev
 ENV NODE_ENV=production \
+    PLATAI_VERSION=${PLATAI_VERSION} \
     PLATAI_HOST=0.0.0.0 \
     PLATAI_PORT=3192 \
     PLATAI_DATA_DIR=/data

@@ -59,6 +59,11 @@ export function createApp({ config, db, clientDist }) {
       return
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/version') {
+      sendJson(res, 200, { version: config.version })
+      return
+    }
+
     for (const routes of featureRoutes) {
       if (await routes.handle(req, res, url, apiKey)) return
     }
