@@ -12,6 +12,8 @@ import { createRecipeRoutes } from './recipes/routes.js'
 import { sweepOrphanedImages } from './recipes/media.js'
 import { createImportService } from './imports/service.js'
 import { createImportRoutes } from './imports/routes.js'
+import { createBackupService } from './backup/service.js'
+import { createBackupRoutes } from './backup/routes.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import { handleStaticClientRoute } from './shared/static-client.js'
 
@@ -41,7 +43,8 @@ export function createApp({ config, db, clientDist }) {
     createProfileRoutes(profileService),
     createIngredientRoutes(ingredientService),
     createRecipeRoutes(recipeService, { dataDir }),
-    createImportRoutes(importService)
+    createImportRoutes(importService),
+    createBackupRoutes(createBackupService(db, { dataDir }))
   ]
 
   async function handle(req, res) {
