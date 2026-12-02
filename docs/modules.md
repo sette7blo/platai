@@ -205,6 +205,10 @@ gives `params`, `query`, `capabilities`, `navigate`, `setTitle`,
 `{ path, count() }` and shows a count on that primary destination. Primary
 destinations without a mounted page show a placeholder.
 
+Settings (`src/client/settings/`): profile form (each change saved on its
+own; the time zone is filled from the browser when empty), meal slots, API
+keys, AI status, backup and restore, version (`GET /api/version`).
+
 Shared client modules: `shared/dom.ts` (`el`, `append`, `icon`; text only
 through `textContent`) and `shared/http.ts` (`request`, `ApiError`), which every
 feature's `api.ts` uses. Base controls (`.button`, `.input`, `.field`, `.card`,

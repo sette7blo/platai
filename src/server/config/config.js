@@ -17,6 +17,8 @@ export function loadConfig(env = process.env) {
   const dataDir = env.PLATAI_DATA_DIR || './data'
 
   return {
+    version: env.PLATAI_VERSION || 'dev',
+
     server: {
       host: env.PLATAI_HOST || '0.0.0.0',
       port: parsePort(env.PLATAI_PORT, 3192),
