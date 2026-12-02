@@ -3,6 +3,7 @@ import './styles/base.css'
 import './styles/controls.css'
 import './styles/shell.css'
 import '../recipes/styles.css'
+import '../recipes/editor.css'
 import '../settings/styles.css'
 
 import { loadCapabilities } from './capabilities.js'

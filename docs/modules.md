@@ -207,7 +207,10 @@ destinations without a mounted page show a placeholder.
 
 Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
 recipe page. Amounts are formatted client side from `src/shared/units.json`
-with the same rules as the server; scaling is display only.
+with the same rules as the server; scaling is display only. The editor
+(`/recipes/new`, `/recipes/:slug/edit`) is `mountRecipeForm` in
+`recipe-form.ts`, reused by the inbox review; its state and payload logic is
+in `editor-model.ts`, group moves in `groups.ts`.
 
 Settings (`src/client/settings/`): profile form (each change saved on its
 own; the time zone is filled from the browser when empty), meal slots, API

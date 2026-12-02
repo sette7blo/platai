@@ -22,4 +22,5 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Backup and restore: `GET /api/backup` downloads the database and media as one archive; `POST /api/backup/restore` validates an archive, migrates older ones, and keeps the newest 5 safety backups.
 - Web app shell: bottom navigation on phones, top navigation on wide screens, PNG icons and an installable home-screen app.
 - Recipe library with search, category, time, favourite and tag filters kept in the URL, and a recipe page with servings scaling, amounts in the profile's unit system, favourite, archive, delete and JSON export. Recipe ingredient lines now include `foodPlural`.
+- Recipe editor: paste an ingredient list to parse it, then edit each line's amount, unit, food, note and optional flag; reorder lines and steps, group them, upload or remove the image. Unrecognized lines are highlighted, errors show at the field and leaving with unsaved changes asks first.
 - Settings page: household profile, meal slots, pantry behavior, API keys, AI status, backup and restore, and the running version (`GET /api/version`, baked into the image from the release tag).
