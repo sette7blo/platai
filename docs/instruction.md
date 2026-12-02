@@ -124,8 +124,9 @@ On narrow screens the navigation is a bottom bar; on wide screens a top bar.
 
 ## 5.4 Images
 
-- Uploaded images are re-encoded server-side (size and format limited, metadata
-  stripped) and stored under `<data>/media/recipes/`.
+- Uploaded images are checked by content (JPEG, PNG, WebP), size-limited and
+  stored under server-generated names in `<data>/media/recipes/`. Resizing and
+  metadata stripping need an image library and wait for a decision record.
 - An image failure never blocks saving a recipe.
 - Images no longer referenced by any recipe or inbox item are swept after a
   grace period.
