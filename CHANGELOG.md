@@ -21,4 +21,5 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Inbox with schema.org JSON import (including Platai exports) and recipe URL import from JSON-LD; duplicates are flagged and discarded items purged after 30 days. New setting `IMPORT_ALLOW_PRIVATE_NETWORK`. Adds database migration 4.
 - Backup and restore: `GET /api/backup` downloads the database and media as one archive; `POST /api/backup/restore` validates an archive, migrates older ones, and keeps the newest 5 safety backups.
 - Web app shell: bottom navigation on phones, top navigation on wide screens, PNG icons and an installable home-screen app.
+- Recipe library with search, category, time, favourite and tag filters kept in the URL, and a recipe page with servings scaling, amounts in the profile's unit system, favourite, archive, delete and JSON export. Recipe ingredient lines now include `foodPlural`.
 - Settings page: household profile, meal slots, pantry behavior, API keys, AI status, backup and restore, and the running version (`GET /api/version`, baked into the image from the release tag).
