@@ -1,0 +1,81 @@
+import { request } from '../shared/http.js'
+import type { UnitSystem } from './units-table.js'
+
+export interface RecipeSummary {
+  id: number
+  slug: string
+  name: string
+  description: string | null
+  servings: number
+  prepMinutes: number | null
+  cookMinutes: number | null
+  totalMinutes: number | null
+  category: string
+  cuisine: string | null
+  tags: string[]
+  image: string | null
+  favourite: boolean
+  rating: number | null
+  archived: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface IngredientLine {
+  group: string | null
+  quantity: number | null
+  quantityMax: number | null
+  unit: string | null
+  foodId: number | null
+  food: string | null
+  foodPlural: string | null
+  note: string | null
+  optional: boolean
+  original: string | null
+}
+
+export interface Step {
+  group: string | null
+  text: string
+}
+
+export interface Recipe extends RecipeSummary {
+  yieldText: string | null
+  ingredients: IngredientLine[]
+  steps: Step[]
+  sourceUrl: string | null
+  sourceName: string | null
+  notes: string | null
+}
+
+export interface RecipeList {
+  recipes: RecipeSummary[]
+  total: number
+}
+
+export function listRecipes(query: URLSearchParams): Promise<RecipeList> {
+  const search = query.toString()
+  return request(`/api/recipes${search ? `?${search}` : ''}`)
+}
+
+export async function getRecipe(slug: string): Promise<Recipe> {
+  return (await request<{ recipe: Recipe }>(`/api/recipes/${encodeURIComponent(slug)}`)).recipe
+}
+
+export async function updateRecipe(slug: string, changes: Record<string, unknown>): Promise<Recipe> {
+  return (await request<{ recipe: Recipe }>(`/api/recipes/${encodeURIComponent(slug)}`, { method: 'PATCH', body: changes })).recipe
+}
+
+export function deleteRecipe(slug: string): Promise<void> {
+  return request(`/api/recipes/${encodeURIComponent(slug)}`, { method: 'DELETE' })
+}
+
+// The profile decides how amounts are shown; metric when it cannot be read.
+export async function getUnitSystem(): Promise<UnitSystem> {
+  try {
+    const { profile } = await request<{ profile: { unitSystem: UnitSystem } }>('/api/profile')
+    return profile.unitSystem === 'us' ? 'us' : 'metric'
+  } catch {
+    return 'metric'
+  }
+}

@@ -127,6 +127,7 @@ test('an update is partial, and replaces lists whole', () => withRecipes(({ serv
 
   recipe = service.updateRecipe('salad', { ingredients: ['2 tomatoes'], steps: [], tags: ['summer', 'raw'] })
   assert.deepEqual(recipe.ingredients.map((line) => line.food), ['tomato'])
+  assert.deepEqual(recipe.ingredients.map((line) => line.foodPlural), ['tomatoes'])
   assert.deepEqual(recipe.steps, [])
   assert.deepEqual(recipe.tags, ['raw', 'summer'])
   assert.equal(recipe.description, null)
