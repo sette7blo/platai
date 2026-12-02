@@ -3,23 +3,13 @@ import { append, el, icon } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, type IngredientLine, type Recipe, type Step } from './api.js'
 import { categoryLabel } from './library-page.js'
+import { groupItems } from './groups.js'
 import { formatMinutes } from './library-filters.js'
 import { formatAmount } from './quantity-format.js'
 import { scaleFactor, scaleLine, stepServings } from './scaling.js'
 import type { UnitSystem } from './units-table.js'
 
 const STAR = ['M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z']
-
-// Consecutive items with the same group are shown under one heading.
-export function groupItems<T extends { group: string | null }>(items: T[]): Array<{ group: string | null, items: T[] }> {
-  const groups: Array<{ group: string | null, items: T[] }> = []
-  for (const item of items) {
-    const last = groups.at(-1)
-    if (last && last.group === item.group) last.items.push(item)
-    else groups.push({ group: item.group, items: [item] })
-  }
-  return groups
-}
 
 // "2 cups  flour, sifted  optional"; a line without a food is a free note.
 function ingredientItem(line: IngredientLine, system: UnitSystem): HTMLElement {

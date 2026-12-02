@@ -79,3 +79,17 @@ export async function getUnitSystem(): Promise<UnitSystem> {
     return 'metric'
   }
 }
+
+export async function createRecipe(recipe: Record<string, unknown>): Promise<Recipe> {
+  return (await request<{ recipe: Recipe }>('/api/recipes', { method: 'POST', body: recipe })).recipe
+}
+
+export async function uploadImage(slug: string, file: File): Promise<Recipe> {
+  return (await request<{ recipe: Recipe }>(`/api/recipes/${encodeURIComponent(slug)}/image`, {
+    method: 'POST', raw: file, headers: { 'Content-Type': file.type }
+  })).recipe
+}
+
+export async function removeImage(slug: string): Promise<Recipe> {
+  return (await request<{ recipe: Recipe }>(`/api/recipes/${encodeURIComponent(slug)}/image`, { method: 'DELETE' })).recipe
+}
