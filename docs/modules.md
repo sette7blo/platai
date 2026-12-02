@@ -194,3 +194,21 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 
 Each client feature has its own `api.ts` for the endpoints it calls and its own
 CSS file imported from `app/main.ts`.
+
+Mounting a page: a feature exports `pages: PageRoute[]` (and optionally
+`badges: Badge[]`) from its `pages.ts`; `app/main.ts` adds them to the lists it
+passes to `mountShell`. A route is `{ pattern, render(main, context) }` with
+`:name` segments (`/recipes/:slug`); literal segments win over parameters.
+`render` may return a cleanup function. The `PageContext` (`app/pages.ts`)
+gives `params`, `query`, `capabilities`, `navigate`, `setTitle`,
+`setLeaveGuard` (unsaved-changes prompt) and `refreshBadges`. A badge is
+`{ path, count() }` and shows a count on that primary destination. Primary
+destinations without a mounted page show a placeholder.
+
+Shared client modules: `shared/dom.ts` (`el`, `append`, `icon`; text only
+through `textContent`) and `shared/http.ts` (`request`, `ApiError`), which every
+feature's `api.ts` uses. Base controls (`.button`, `.input`, `.field`, `.card`,
+`.message`, `.chip`) are in `app/styles/controls.css`.
+
+Icons: `public/icons/platai-icon.svg` is the mark; the PNG sizes are drawn by
+`node scripts/render-icons.mjs`.
