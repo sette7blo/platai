@@ -60,7 +60,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/profile/`. Repository: `settings`.
 - Depends on: nothing.
 - Spec: instruction.md section 12.
-- Endpoints *(planned)*: `GET /api/profile`, `PATCH /api/profile`.
+- Endpoints: `GET /api/profile`, `PATCH /api/profile`.
 - Service contract: `getProfile()`, `getTimeZone()`, `getUnitSystem()`,
   `getWeekStart()`, `getMealSlots()`, `today()` (date in the profile time zone).
 
