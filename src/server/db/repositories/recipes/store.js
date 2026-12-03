@@ -70,12 +70,12 @@ export function createRecipeStore(db) {
     db.prepare('DELETE FROM recipe_ingredients WHERE recipe_id = ?').run(recipeId)
     const insert = db.prepare(`
       INSERT INTO recipe_ingredients
-        (recipe_id, position, group_name, quantity, quantity_max, unit, food_id, note, optional, original)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (recipe_id, position, group_name, quantity, quantity_max, unit, food_id, food_text, note, optional, original)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     lines.forEach((line, position) => insert.run(
       recipeId, position, line.group, line.quantity, line.quantityMax, line.unit,
-      line.foodId, line.note, line.optional ? 1 : 0, line.original
+      line.foodId, line.foodText ?? null, line.note, line.optional ? 1 : 0, line.original
     ))
   }
 
