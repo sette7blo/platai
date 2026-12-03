@@ -89,7 +89,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Categories: `src/shared/recipe-categories.json`.
 - Endpoints:
   - `GET /api/recipes` (`q`, `category`, `tag`, `favourite=1`, `maxMinutes`,
-    `archived=1` for archived only, `sort=name|newest`, `limit`, `offset`;
+    `archived=1` for archived only, `sort=name|newest|recent|most`, `limit`, `offset`;
     returns `{ recipes, total }` summaries), `POST /api/recipes`
   - `GET|PATCH|DELETE /api/recipes/:slug` (`PATCH { archived }` archives)
   - `POST /api/recipes/:slug/image` (raw JPEG, PNG or WebP body, 10 MB),
@@ -103,12 +103,21 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Service contract: `createRecipe`, `getRecipe(slug)`, `updateRecipe(slug, input)`,
   `deleteRecipe(slug)`, `listRecipes(query)`, `setImage(slug, buffer)`,
   `removeImage(slug)`, `listImageUrls()`, `exportRecipe(slug, options)`,
-  `exportLibrary(options)`, `getRecipeRef(slug)` and `getRecipeRefs(ids)` (the
+  `exportLibrary(options)`, `logCooked(slug, { date?, servings?, note?,
+  rating? })`, `listCookLog(query)`, `deleteCookLogEntry(id)`, `getRecipeRef(slug)` and `getRecipeRefs(ids)` (the
   short form other features show: `{ id, slug, name, image, totalMinutes,
   servings, archived }`; `getRecipeRefs` returns a map by id).
 - Export format: `export.js`; the JSON import reads it back.
-- Endpoints *(planned)*:
-  - `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`
+- Cook log (`cook-log.js`, repository `cook-log`):
+  - `POST /api/recipes/:slug/cooked` `{ date?, servings?, note?, rating? }` ->
+    `201 { entry }`. The date defaults to today in the profile time zone
+    (`app.js` passes the profile's `today` in; recipes does not depend on
+    profile); a future date is `400`. A rating also becomes the recipe's rating.
+  - `GET /api/cook-log?recipe&from&to&limit&offset` -> `{ entries, total }`,
+    newest first; `DELETE /api/cook-log/:id`.
+  - Summaries carry `lastCooked` and `cookCount`; `GET /api/recipes` also sorts
+    by `recent` (never cooked last) and `most`.
+  - A recipe with cook log entries cannot be deleted (`409`).
 
 ### imports
 
@@ -163,7 +172,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   as one).
 - Recipes referenced by plan entries cannot be deleted (`ON DELETE RESTRICT`;
   the recipes service answers `409`).
-- Endpoints *(planned)*: `POST /api/plan/:id/cooked`.
+  - `POST /api/plan/:id/cooked` `{ note?, rating? }` -> `201 { entry, cookLog }`
+    (logs the entry's recipe and servings on its date, or today if the entry
+    is ahead; `400` for a note entry, `409` when already cooked). Entries
+    carry `cooked`; deleting the log entry unlinks it.
 
 ### pantry
 

@@ -4,6 +4,8 @@ import { MAX_IMAGE_BYTES, MEDIA_PREFIX, resolveImage, sendImage } from './media.
 const RECIPE_PATH = /^\/api\/recipes\/([a-z0-9-]+)$/
 const IMAGE_PATH = /^\/api\/recipes\/([a-z0-9-]+)\/image$/
 const EXPORT_PATH = /^\/api\/recipes\/([a-z0-9-]+)\/export$/
+const COOKED_PATH = /^\/api\/recipes\/([a-z0-9-]+)\/cooked$/
+const COOK_LOG_ENTRY_PATH = /^\/api\/cook-log\/(\d+)$/
 
 // Image URLs in an export are absolute, on the address the client used.
 function exportOptions(req, url) {
@@ -80,6 +82,28 @@ export function createRecipeRoutes(recipeService, { dataDir } = {}) {
     if (exported) {
       if (req.method !== 'GET') return methodNotAllowed(res)
       sendJson(res, 200, recipeService.exportRecipe(exported[1], exportOptions(req, url)))
+      return true
+    }
+
+    if (url.pathname === '/api/cook-log') {
+      if (req.method !== 'GET') return methodNotAllowed(res)
+      sendJson(res, 200, recipeService.listCookLog(Object.fromEntries(url.searchParams)))
+      return true
+    }
+
+    const logEntry = COOK_LOG_ENTRY_PATH.exec(url.pathname)
+    if (logEntry) {
+      if (req.method !== 'DELETE') return methodNotAllowed(res)
+      recipeService.deleteCookLogEntry(Number(logEntry[1]))
+      res.writeHead(204)
+      res.end()
+      return true
+    }
+
+    const cooked = COOKED_PATH.exec(url.pathname)
+    if (cooked) {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 201, { entry: recipeService.logCooked(cooked[1], await readJsonBody(req)) })
       return true
     }
 

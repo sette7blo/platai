@@ -55,6 +55,10 @@ export function createPlanEntryRepository(db) {
     })
   }
 
+  function setCookLog(id, cookLogId) {
+    db.prepare("UPDATE plan_entries SET cook_log_id = ?, updated_at = datetime('now') WHERE id = ?").run(cookLogId, id)
+  }
+
   function remove(id) {
     return db.prepare('DELETE FROM plan_entries WHERE id = ?').run(id).changes > 0
   }
@@ -68,5 +72,5 @@ export function createPlanEntryRepository(db) {
     return row.date ?? null
   }
 
-  return { get, listRange, insert, update, remove, removeRange, firstDateWithEntries }
+  return { get, listRange, setCookLog, insert, update, remove, removeRange, firstDateWithEntries }
 }

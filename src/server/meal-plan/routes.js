@@ -3,6 +3,7 @@ import { handleTemplateRoute } from './template-routes.js'
 
 const ENTRY_PATH = /^\/api\/plan\/(\d+)$/
 const COPY_PATH = /^\/api\/plan\/(\d+)\/copy$/
+const COOKED_PATH = /^\/api\/plan\/(\d+)\/cooked$/
 
 function methodNotAllowed(res) {
   sendJson(res, 405, { error: 'Method not allowed' })
@@ -45,6 +46,13 @@ export function createMealPlanRoutes(mealPlanService) {
     if (copy) {
       if (req.method !== 'POST') return methodNotAllowed(res)
       sendJson(res, 201, { entry: mealPlanService.copyEntry(Number(copy[1]), await readJsonBody(req)) })
+      return true
+    }
+
+    const cooked = COOKED_PATH.exec(url.pathname)
+    if (cooked) {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 201, mealPlanService.markCooked(Number(cooked[1]), await readJsonBody(req)))
       return true
     }
 

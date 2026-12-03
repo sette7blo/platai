@@ -1,4 +1,5 @@
 import { createPlanEntryRepository } from '../db/repositories/meal-plan/entries.js'
+import { inTransaction } from '../db/repositories/meal-plan/transaction.js'
 import { httpError } from '../shared/http.js'
 import { toPlanRecipe } from './recipe-view.js'
 import { createPlanTemplates } from './templates.js'
@@ -35,7 +36,8 @@ export function createMealPlanService(db, { recipeService, profileService }) {
           position: Number(row.position),
           servings: row.servings,
           note: row.note,
-          recipe
+          recipe,
+          cooked: row.cook_log_id !== null && row.cook_log_id !== undefined
         }
       })
   }
@@ -108,6 +110,26 @@ export function createMealPlanService(db, { recipeService, profileService }) {
     return getEntry(repository.insert({ date, slot, recipeId: row.recipe_id, servings: row.servings, note: row.note }))
   }
 
+  // Logs the entry's recipe as cooked on the entry's date (today, if the entry
+  // is still ahead) and links the log entry. Both writes commit together.
+  function markCooked(id, input) {
+    const row = requireRow(id)
+    if (row.recipe_id === null) throw httpError('A note entry cannot be marked cooked', 400)
+    if (row.cook_log_id !== null) throw httpError('This entry is already marked cooked', 409)
+    const ref = recipeService.getRecipeRefs([row.recipe_id]).get(Number(row.recipe_id))
+    const today = profileService.today()
+    return inTransaction(db, () => {
+      const log = recipeService.logCooked(ref.slug, {
+        date: row.date > today ? today : row.date,
+        servings: row.servings,
+        note: input.note,
+        rating: input.rating
+      })
+      repository.setCookLog(id, log.id)
+      return { entry: getEntry(id), cookLog: log }
+    })
+  }
+
   function deleteEntry(id) {
     requireRow(id)
     repository.remove(id)
@@ -130,5 +152,5 @@ export function createMealPlanService(db, { recipeService, profileService }) {
     return { date, entries, next }
   }
 
-  return { listEntries, getEntry, createEntry, updateEntry, copyEntry, deleteEntry, clearRange, getToday, ...templates }
+  return { listEntries, getEntry, createEntry, updateEntry, copyEntry, deleteEntry, clearRange, getToday, markCooked, ...templates }
 }

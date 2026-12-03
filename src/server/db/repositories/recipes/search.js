@@ -5,9 +5,16 @@ export const TOTAL_MINUTES = `COALESCE(r.total_minutes, CASE
   WHEN r.prep_minutes IS NULL AND r.cook_minutes IS NULL THEN NULL
   ELSE COALESCE(r.prep_minutes, 0) + COALESCE(r.cook_minutes, 0) END)`
 
+// How often and when last each recipe was cooked, as extra result columns.
+export const COOK_STATS = `
+  (SELECT MAX(c.date) FROM cook_log c WHERE c.recipe_id = r.id) AS last_cooked,
+  (SELECT COUNT(*) FROM cook_log c WHERE c.recipe_id = r.id) AS cook_count`
+
 const SORTS = {
   name: 'r.name COLLATE NOCASE, r.id',
-  newest: 'r.created_at DESC, r.id DESC'
+  newest: 'r.created_at DESC, r.id DESC',
+  recent: 'last_cooked IS NULL, last_cooked DESC, r.name COLLATE NOCASE, r.id',
+  most: 'cook_count DESC, last_cooked DESC, r.name COLLATE NOCASE, r.id'
 }
 
 function like(text) {
@@ -49,7 +56,7 @@ export function createRecipeSearch(db) {
     const clause = `WHERE ${where.join(' AND ')}`
     const total = Number(db.prepare(`SELECT COUNT(*) AS n FROM recipes r ${clause}`).get(...params).n)
     const rows = db.prepare(`
-      SELECT r.* FROM recipes r ${clause}
+      SELECT r.*, ${COOK_STATS} FROM recipes r ${clause}
       ORDER BY ${SORTS[sort] || SORTS.name}
       LIMIT ? OFFSET ?
     `).all(...params, limit, offset)
