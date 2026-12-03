@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Cook mode now keeps an iPhone screen on over plain HTTP, including the home-screen app: the silent video plays with its (silent) sound track and is looped by hand, as iOS ignores muted or looping videos. It may pause music playing on the phone. Opened from Today, it asks for a tap if the phone needs one.
 - Ingredient amounts now show as each recipe wrote them (cups, tsp, oz), only scaled, instead of being converted to metric. New unit setting "As written", the default; Metric and US still convert. A household that chose Metric or US in Settings keeps it.
 - Cook mode is now a switch on the recipe page that keeps the screen on, with the whole recipe in view, instead of a full-screen view with one step at a time. It also works over plain HTTP, where browsers have no wake lock, by playing a tiny silent video. Today's Cook opens the recipe with cook mode on and the planned servings.
 
