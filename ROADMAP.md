@@ -30,20 +30,21 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 **Released:** nothing yet.
 
-**On `main`:** the whole `v0.1.0` milestone (profile, ingredients, recipes and
-images, inbox imports, export, backup and restore, and the web app pages for
-them). It is not tagged yet: the release workflow needs the Docker Hub secrets
-in the repository before a tag can produce an image and a GitHub Release.
+**On `main`:** the `v0.1.0` and `v0.2.0` milestones: recipes, imports, backup,
+and now the meal plan with templates, the cook log, cook mode, and the Plan
+and Today pages. Neither is tagged yet: the release workflow needs the Docker
+Hub secrets in the repository before a tag can produce an image and a GitHub
+Release.
 
-**Next:** `v0.2.0`. Its issues are being briefed from `needs-spec` to `ready`.
+**Next:** `v0.3.0` (pantry and groceries). Its issues are `needs-spec`.
 
 ## Sequence
 
 | Milestone | Scope | Status |
 |---|---|---|
 | `v0.1.0` | Profile, ingredients (units, parser, foods), recipes and images, inbox with URL and JSON import, export, backup and restore, web app pages for all of it | done, awaiting release |
-| `v0.2.0` | Meal plan, templates, cook log, Today | next |
-| `v0.3.0` | Pantry, grocery generation and check-off | planned |
+| `v0.2.0` | Meal plan, templates, cook log, Today | done, awaiting release |
+| `v0.3.0` | Pantry, grocery generation and check-off | next |
 | `v0.4.0` | Optional AI: text and photo import, ingredient suggestions, plan suggestions | planned |
 | `v0.5.0` | Feedme importer; Platai replaces Feedme | planned |
 | `v0.6.0` | Agent skills, then the `platai-omarchy` plugin (separate repo) | planned |
