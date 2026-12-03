@@ -29,14 +29,14 @@ export function append(parent: Node, ...children: Child[]): void {
 const SVG = 'http://www.w3.org/2000/svg'
 
 // A 24-unit line icon from path data (drawn with currentColor).
-export function icon(paths: string[], size = 24): SVGSVGElement {
+export function icon(paths: readonly string[], size = 24): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg')
   svg.setAttribute('viewBox', '0 0 24 24')
   svg.setAttribute('width', String(size))
   svg.setAttribute('height', String(size))
   svg.setAttribute('fill', 'none')
   svg.setAttribute('stroke', 'currentColor')
-  svg.setAttribute('stroke-width', '1.8')
+  svg.setAttribute('stroke-width', '1.9')
   svg.setAttribute('stroke-linecap', 'round')
   svg.setAttribute('stroke-linejoin', 'round')
   svg.setAttribute('aria-hidden', 'true')

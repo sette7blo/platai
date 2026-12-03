@@ -1,32 +1,59 @@
 *, *::before, *::after { box-sizing: border-box; }
 
-html, body {
+html { min-height: 100%; background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100vh;
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
   line-height: 1.5;
-  -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-a { color: inherit; }
-
-h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 var(--space-4); }
-h2 { font-size: 1.15rem; margin: 0 0 var(--space-3); }
-h3 { font-size: 1rem; margin: 0 0 var(--space-2); }
-
+a { color: inherit; text-decoration: none; }
+button, a { -webkit-tap-highlight-color: transparent; }
 img { max-width: 100%; }
-
 [hidden] { display: none !important; }
 
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* Titles are condensed; body text keeps the normal width. */
+h1 {
+  margin: 0;
+  font-size: var(--font-page-title);
+  font-weight: var(--weight-bold);
+  font-stretch: var(--font-display-stretch);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h2 { margin: 0; font-size: var(--text-title); font-weight: var(--weight-bold); letter-spacing: -0.01em; line-height: 1.25; }
+h3 { margin: 0; font-size: var(--text-body); font-weight: var(--weight-medium); }
+p { margin: 0; }
+
+:is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--color-text); outline-offset: 3px; }
 
 .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Press feedback, the same on every control. `scale` leaves `transform` free. */
+:is(button, .button, .chip):active:not(:disabled) { animation: press var(--duration-fast) var(--ease-out) forwards; }
+@keyframes press { to { scale: 0.97; } }
+
+@media (max-width: 719px) {
+  /* iOS zooms into fields under 16px. */
+  :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { font-size: 16px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

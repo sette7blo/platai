@@ -17,6 +17,9 @@ async function withStaticServer(run) {
     fs.writeFileSync(path.join(clientDist, 'assets', name), 'x')
   }
   fs.writeFileSync(path.join(clientDist, 'manifest.webmanifest'), '{}')
+  fs.mkdirSync(path.join(clientDist, 'fonts'))
+  fs.writeFileSync(path.join(clientDist, 'fonts', 'archivo-latin.woff2'), 'font')
+  fs.writeFileSync(path.join(clientDist, 'fonts', 'OFL.txt'), 'licence')
   fs.writeFileSync(path.join(clientDist, 'app-DgTG7xN6.js'), 'x')
   fs.writeFileSync(path.join(directory, 'secret.txt'), 'outside')
   const server = http.createServer((req, res) => {
@@ -80,5 +83,15 @@ test('hashed build assets are cached for good, everything else revalidates', asy
       await response.arrayBuffer()
       assert.equal(response.headers.get('cache-control'), expected, pathname)
     }
+  })
+})
+
+test('self-hosted fonts and their licence are served with their types', async () => {
+  await withStaticServer(async (base) => {
+    const font = await fetch(`${base}/fonts/archivo-latin.woff2`)
+    assert.equal(font.status, 200)
+    assert.equal(font.headers.get('content-type'), 'font/woff2')
+    const licence = await fetch(`${base}/fonts/OFL.txt`)
+    assert.match(licence.headers.get('content-type'), /^text\/plain/)
   })
 })

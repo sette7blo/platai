@@ -1,4 +1,5 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
 import { ApiError } from '../shared/http.js'
 import { updateProfile, type MealSlot, type Profile } from './api.js'
 import { moveSlot, renameSlot, slotProblem, timeZones, toggleSlot } from './meal-slots.js'
@@ -18,13 +19,22 @@ function statusLine(): { element: HTMLElement, show: (text: string, error?: bool
   }
 }
 
-export function profileForm(initial: Profile): HTMLElement {
+export interface ProfileSections {
+  household: HTMLElement
+  slots: HTMLElement
+  pantry: HTMLElement
+}
+
+// The profile settings, as the bodies of three Settings rows. `onSaved`
+// gets each saved profile so the rows can update their summaries.
+export function profileForm(initial: Profile, onSaved: (profile: Profile) => void): ProfileSections {
   let profile = initial
 
   async function save(changes: Partial<Profile>, status: ReturnType<typeof statusLine>): Promise<boolean> {
     status.show('Saving')
     try {
       profile = await updateProfile(changes)
+      onSaved(profile)
       status.show('Saved')
       return true
     } catch (error) {
@@ -84,24 +94,23 @@ export function profileForm(initial: Profile): HTMLElement {
   const pantryField = field('Remove used amounts from the pantry when cooked', pantry)
   pantry.addEventListener('change', () => void save({ removeUsedFromPantry: pantry.value as Profile['removeUsedFromPantry'] }, pantryField.status))
 
-  return el('div', { class: 'stack' },
-    el('section', { class: 'card stack', 'aria-labelledby': 'settings-household' },
-      el('h2', { id: 'settings-household', text: 'Household' }),
-      nameField.element, zoneField.element, unitsField.element, weekField.element, servingsField.element),
-    el('section', { class: 'card stack', 'aria-labelledby': 'settings-slots' },
-      el('h2', { id: 'settings-slots', text: 'Meal slots' }),
-      el('p', { class: 'muted', text: 'The meals of a day in the plan. Rename, reorder or hide them.' }),
+  return {
+    household: el('div', { class: 'settings-fields' },
+      nameField.element, zoneField.element,
+      el('div', { class: 'settings-pair' }, unitsField.element, weekField.element),
+      servingsField.element),
+    slots: el('div', { class: 'settings-fields' },
+      el('p', { class: 'field-hint', text: 'The meals of a day in the plan. Rename, reorder or hide them.' }),
       mealSlotEditor(profile.mealSlots, async (slots, status) => {
         const ok = await save({ mealSlots: slots }, status)
         return ok ? profile.mealSlots : null
       })),
-    el('section', { class: 'card stack', 'aria-labelledby': 'settings-pantry' },
-      el('h2', { id: 'settings-pantry', text: 'Pantry' }),
+    pantry: el('div', { class: 'settings-fields' },
       el('div', { class: 'field' },
         el('label', { class: 'check' }, groceries, el('span', { text: 'Add checked groceries to the pantry' })),
         groceriesStatus.element),
       pantryField.element)
-  )
+  }
 }
 
 type SaveSlots = (slots: MealSlot[], status: ReturnType<typeof statusLine>) => Promise<MealSlot[] | null>
@@ -131,9 +140,9 @@ function mealSlotEditor(initial: MealSlot[], saveSlots: SaveSlots): HTMLElement 
       label.addEventListener('change', () => void commit(renameSlot(slots, index, label.value)))
       const visible = el('input', { type: 'checkbox', checked: !slot.hidden })
       visible.addEventListener('change', () => void commit(toggleSlot(slots, index, !visible.checked)))
-      const up = el('button', { type: 'button', class: 'button button--icon button--quiet', 'aria-label': `Move ${slot.label} up`, disabled: index === 0, text: '↑' })
+      const up = el('button', { type: 'button', class: 'row-action', 'aria-label': `Move ${slot.label} up`, disabled: index === 0 }, icon(ICONS.arrowUp, 16))
       up.addEventListener('click', () => void commit(moveSlot(slots, index, -1)))
-      const down = el('button', { type: 'button', class: 'button button--icon button--quiet', 'aria-label': `Move ${slot.label} down`, disabled: index === slots.length - 1, text: '↓' })
+      const down = el('button', { type: 'button', class: 'row-action', 'aria-label': `Move ${slot.label} down`, disabled: index === slots.length - 1 }, icon(ICONS.arrowDown, 16))
       down.addEventListener('click', () => void commit(moveSlot(slots, index, 1)))
       return el('li', { class: 'settings-slot' },
         label,
