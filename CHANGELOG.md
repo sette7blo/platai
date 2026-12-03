@@ -11,6 +11,16 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-03
+
+- Meal plan API: plan a recipe (with servings) or a note by date and meal slot, move, copy, remove and clear a range: `GET|POST /api/plan`, `GET|PATCH|DELETE /api/plan/:id`, `POST /api/plan/:id/copy`, `POST /api/plan/clear`, and `GET /api/today`. A recipe in the plan can no longer be deleted (`409`), only archived. Adds database migration 5.
+- Meal plan templates: save a week as a named template and apply it to any week, added to what is there or replacing it; archived recipes and removed meal slots are skipped and reported. `GET|POST /api/plan/templates`, `GET|PATCH|DELETE /api/plan/templates/:id`, `POST /api/plan/templates/:id/apply`. Adds database migration 6.
+- Cook log: mark a recipe cooked from its page (date, servings, note, rating) or a plan entry with `POST /api/plan/:id/cooked`; `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`, `DELETE /api/cook-log/:id`. The library sorts by recently and most cooked, and a recipe with cook log entries can no longer be deleted (`409`), only archived. Adds database migration 7.
+- Cook mode: open a recipe full screen with one large step at a time (tap, swipe or arrow keys), the ingredients scaled to the chosen servings with tick-off, and the screen kept awake while it is open.
+- Plan and Today pages: plan the week by tapping a meal slot to add a recipe or a note, move, copy, change servings, mark cooked or remove from each entry's menu, save and apply week templates and clear a week. Today, now the start page, shows today's meals with Open, Cook and Cooked, or the next planned day. Recipe pages gain Add to plan.
+
+## [v0.1.0] - 2026-12-03
+
 - Project foundation: Node.js server with SQLite migrations, API keys, capabilities endpoint, web app shell, Docker image and CI.
 - Profile settings: `GET` and `PATCH /api/profile` for display name, time zone, unit system, week start, default servings, meal slots and pantry behavior.
 - Ingredient units with exact conversion and friendly display, and a deterministic ingredient line parser previewable at `POST /api/ingredients/parse`.
@@ -28,8 +38,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - New look: warm paper palette with dark mode, self-hosted Archivo font, sidebar on wide screens, recipe cards with images, a filter sheet, loading skeletons, and Settings as expandable rows with a one-line summary each.
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
-- Meal plan API: plan a recipe (with servings) or a note by date and meal slot, move, copy, remove and clear a range: `GET|POST /api/plan`, `GET|PATCH|DELETE /api/plan/:id`, `POST /api/plan/:id/copy`, `POST /api/plan/clear`, and `GET /api/today`. A recipe in the plan can no longer be deleted (`409`), only archived. Adds database migration 5.
-- Meal plan templates: save a week as a named template and apply it to any week, added to what is there or replacing it; archived recipes and removed meal slots are skipped and reported. `GET|POST /api/plan/templates`, `GET|PATCH|DELETE /api/plan/templates/:id`, `POST /api/plan/templates/:id/apply`. Adds database migration 6.
-- Cook log: mark a recipe cooked from its page (date, servings, note, rating) or a plan entry with `POST /api/plan/:id/cooked`; `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`, `DELETE /api/cook-log/:id`. The library sorts by recently and most cooked, and a recipe with cook log entries can no longer be deleted (`409`), only archived. Adds database migration 7.
-- Cook mode: open a recipe full screen with one large step at a time (tap, swipe or arrow keys), the ingredients scaled to the chosen servings with tick-off, and the screen kept awake while it is open.
-- Plan and Today pages: plan the week by tapping a meal slot to add a recipe or a note, move, copy, change servings, mark cooked or remove from each entry's menu, save and apply week templates and clear a week. Today, now the start page, shows today's meals with Open, Cook and Cooked, or the next planned day. Recipe pages gain Add to plan.
+
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.2.0...HEAD
+[v0.2.0]: https://github.com/sette7blo/platai/compare/v0.1.0...v0.2.0
+[v0.1.0]: https://github.com/sette7blo/platai/releases/tag/v0.1.0
