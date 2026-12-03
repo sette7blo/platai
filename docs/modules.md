@@ -267,8 +267,9 @@ in `editor-model.ts`, group moves in `groups.ts`.
 Cook mode is a switch on the recipe page that keeps the screen on while
 pressed and the page is open (`keep-awake.ts`, as Setrai's live session: NoSleep.js,
 bundled into the client, with the Wake Lock API or its silent video where the
-API is missing, as on plain HTTP; every tap while on retries a refused or
-paused play, as does coming back to the page). `?cook=1&servings=` opens a recipe with it on and the servings
+API is missing, as on plain HTTP; every tap while on retries a refused play,
+as does coming back to the page; the video is unloaded when cook mode ends
+or the page is hidden, so iOS does not list it on the lock screen). `?cook=1&servings=` opens a recipe with it on and the servings
 set (`cook-query.ts`); Today's Cook uses it, and the old
 `/recipes/:slug/cook` address redirects there. Ingredient lines are drawn by
 `ingredient-item.ts`.

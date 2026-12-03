@@ -74,3 +74,56 @@ test('nothing is tried while the page is hidden', async () => {
   assert.equal(controller.enables, 1)
   awake.stop()
 })
+
+// A stand-in for the NoSleep video: counts unloads.
+class FakeVideoNoSleep extends FakeNoSleep {
+  unloads = 0
+  readonly noSleepVideo = {
+    replaceChildren: () => undefined,
+    removeAttribute: () => undefined,
+    load: () => { this.unloads++ }
+  } as unknown as HTMLVideoElement
+}
+
+test('the video is unloaded when cook mode ends, so iOS drops it from the lock screen', async () => {
+  fakeDocument()
+  const made: FakeVideoNoSleep[] = []
+  const awake = createKeepAwake(() => { made.push(new FakeVideoNoSleep()); return made[made.length - 1] })
+  await awake.start()
+  awake.stop()
+  assert.equal(made[0].unloads, 1)
+  assert.equal(made[0].disables, 1)
+  assert.equal(made.length, 2)
+})
+
+test('hiding the page unloads the video and the next tap plays a fresh one', async () => {
+  const doc = fakeDocument()
+  const made: FakeVideoNoSleep[] = []
+  const awake = createKeepAwake(() => { made.push(new FakeVideoNoSleep()); return made[made.length - 1] })
+  assert.equal(await awake.start(), true)
+  doc.hidden = true
+  doc.fire('visibilitychange')
+  assert.equal(made[0].unloads, 1)
+  assert.equal(made.length, 2)
+  doc.hidden = false
+  made[1].failure = new Error('user activation required')
+  doc.fire('visibilitychange')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(made[1].isEnabled, false)
+  made[1].failure = null
+  doc.fire('touchend')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(made[1].isEnabled, true)
+  awake.stop()
+})
+
+test('with the Wake Lock API there is no video to unload', async () => {
+  const doc = fakeDocument()
+  let made = 0
+  const awake = createKeepAwake(() => { made++; return new FakeNoSleep() })
+  await awake.start()
+  doc.hidden = true
+  doc.fire('visibilitychange')
+  awake.stop()
+  assert.equal(made, 1)
+})
