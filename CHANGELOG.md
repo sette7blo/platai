@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Ingredient amounts now show as each recipe wrote them (cups, tsp, oz), only scaled, instead of being converted to metric. New unit setting "As written", the default; Metric and US still convert. A household that chose Metric or US in Settings keeps it.
 - Cook mode is now a switch on the recipe page that keeps the screen on, with the whole recipe in view, instead of a full-screen view with one step at a time. It also works over plain HTTP, where browsers have no wake lock, by playing a tiny silent video. Today's Cook opens the recipe with cook mode on and the planned servings.
 
 ## [v0.2.0] - 2026-12-03

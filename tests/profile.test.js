@@ -56,7 +56,7 @@ test('a fresh profile returns every default', () => withProfile(({ service }) =>
     'removeUsedFromPantry', 'timeZone', 'unitSystem', 'weekStart'
   ])
   assert.equal(service.getTimeZone(), 'UTC')
-  assert.equal(service.getUnitSystem(), 'metric')
+  assert.equal(service.getUnitSystem(), 'original')
   assert.equal(service.getWeekStart(), 'monday')
   assert.deepEqual(service.getMealSlots().map((slot) => slot.key), ['breakfast', 'lunch', 'dinner', 'snack'])
 }))
@@ -74,7 +74,9 @@ test('a partial update changes only the fields it names', () => withProfile(({ s
 
 test('an invalid field rejects the whole update', () => withProfile(({ service }) => {
   rejects(service, { unitSystem: 'us', weekStart: 'friday' }, 'weekStart')
-  assert.equal(service.getUnitSystem(), 'metric')
+  assert.equal(service.getUnitSystem(), 'original')
+  assert.equal(service.updateProfile({ unitSystem: 'metric' }).unitSystem, 'metric')
+  assert.equal(service.updateProfile({ unitSystem: 'original' }).unitSystem, 'original')
 }))
 
 test('each field is validated', () => withProfile(({ service }) => {
@@ -125,7 +127,7 @@ test('valid values are stored', () => withProfile(({ service }) => {
 test('a stored value that no longer validates falls back to its default', () => withProfile(({ db, service }) => {
   db.prepare("INSERT INTO settings (key, value) VALUES ('profile.unitSystem', '\"furlongs\"')").run()
   db.prepare("INSERT INTO settings (key, value) VALUES ('profile.weekStart', 'not json')").run()
-  assert.equal(service.getUnitSystem(), 'metric')
+  assert.equal(service.getUnitSystem(), 'original')
   assert.equal(service.getWeekStart(), 'monday')
 }))
 

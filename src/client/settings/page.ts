@@ -26,7 +26,7 @@ async function loadProfile(): Promise<Profile> {
 }
 
 export function householdSummary(profile: Profile): string {
-  const units = profile.unitSystem === 'us' ? 'US units' : 'Metric'
+  const units = { original: 'Units as written', metric: 'Metric', us: 'US units' }[profile.unitSystem]
   const week = profile.weekStart === 'sunday' ? 'weeks start Sunday' : 'weeks start Monday'
   return `${profile.displayName ? `${profile.displayName} \u00b7 ` : ''}${units} \u00b7 ${week} \u00b7 ${profile.defaultServings} servings`
 }

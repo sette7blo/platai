@@ -71,8 +71,8 @@ export function profileForm(initial: Profile, onSaved: (profile: Profile) => voi
   const zoneField = field('Time zone', zone, 'Decides which day a meal belongs to.')
   zone.addEventListener('change', () => void save({ timeZone: zone.value }, zoneField.status))
 
-  const units = select([['metric', 'Metric (g, ml)'], ['us', 'US (cups, oz)']], profile.unitSystem)
-  const unitsField = field('Units', units, 'How amounts are shown. Recipes keep the units they were written in.')
+  const units = select([['original', 'As written'], ['metric', 'Metric (g, ml)'], ['us', 'US (cups, oz)']], profile.unitSystem)
+  const unitsField = field('Units', units, 'How amounts are shown: as each recipe wrote them, or converted. Recipes keep their own units either way.')
   units.addEventListener('change', () => void save({ unitSystem: units.value as Profile['unitSystem'] }, unitsField.status))
 
   const week = select([['monday', 'Monday'], ['sunday', 'Sunday']], profile.weekStart)

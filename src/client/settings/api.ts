@@ -9,7 +9,7 @@ export interface MealSlot {
 export interface Profile {
   displayName: string
   timeZone: string
-  unitSystem: 'metric' | 'us'
+  unitSystem: 'original' | 'metric' | 'us'
   weekStart: 'monday' | 'sunday'
   defaultServings: number
   mealSlots: MealSlot[]
