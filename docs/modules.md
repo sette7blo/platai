@@ -265,9 +265,10 @@ with the same rules as the server; scaling is display only. The editor
 `recipe-form.ts`, reused by the inbox review; its state and payload logic is
 in `editor-model.ts`, group moves in `groups.ts`.
 Cook mode is a switch on the recipe page that keeps the screen on while
-pressed and the page is open (`keep-awake.ts`: the Wake Lock API, or the NoSleep.js
-silent video from `public/nosleep.*` where the API is missing, as on plain
-HTTP: unmuted and looped by hand, which iOS needs to keep the display awake). `?cook=1&servings=` opens a recipe with it on and the servings
+pressed and the page is open (`keep-awake.ts`, as Setrai's live session: NoSleep.js,
+bundled into the client, with the Wake Lock API or its silent video where the
+API is missing, as on plain HTTP; every tap while on retries a refused or
+paused play, as does coming back to the page). `?cook=1&servings=` opens a recipe with it on and the servings
 set (`cook-query.ts`); Today's Cook uses it, and the old
 `/recipes/:slug/cook` address redirects there. Ingredient lines are drawn by
 `ingredient-item.ts`.
