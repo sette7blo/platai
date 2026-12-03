@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.2.1] - 2026-12-03
+
 - Cook mode keeps an iPhone screen on over plain HTTP, including the home-screen app, using NoSleep.js as Setrai does; any tap on the page restarts it after the phone was locked or another app was opened. Opened from Today, it starts on the first tap. It no longer leaves a "No Sleep" clip on the iPhone lock screen.
 - Ingredient amounts now show as each recipe wrote them (cups, tsp, oz), only scaled, instead of being converted to metric. New unit setting "As written", the default; Metric and US still convert. A household that chose Metric or US in Settings keeps it.
 - Cook mode is now a switch on the recipe page that keeps the screen on, with the whole recipe in view, instead of a full-screen view with one step at a time. It also works over plain HTTP, where browsers have no wake lock, by playing a tiny silent video. Today's Cook opens the recipe with cook mode on and the planned servings.
@@ -43,6 +45,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.2.1...HEAD
+[v0.2.1]: https://github.com/sette7blo/platai/compare/v0.2.0...v0.2.1
 [v0.2.0]: https://github.com/sette7blo/platai/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/sette7blo/platai/releases/tag/v0.1.0
