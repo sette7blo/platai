@@ -1,3 +1,5 @@
+import { inTransaction } from './transaction.js'
+
 // Meal plan entries. Dates are 'YYYY-MM-DD' strings, so ranges compare as text.
 
 const COLUMNS = {
@@ -8,18 +10,8 @@ const COLUMNS = {
   note: 'note'
 }
 
-export function createMealPlanRepository(db) {
-  function transaction(run) {
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const result = run()
-      db.exec('COMMIT')
-      return result
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
-  }
+export function createPlanEntryRepository(db) {
+  const transaction = (run) => inTransaction(db, run)
 
   function get(id) {
     return db.prepare('SELECT * FROM plan_entries WHERE id = ?').get(id) ?? null

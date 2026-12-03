@@ -148,11 +148,22 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   `{ slug, name, image, totalMinutes, servings, archived }` or `null` for a note.
   Sorted by date, the profile's slot order (unknown slots last), then position;
   a new or moved entry goes last in its slot.
-- Modules: `week.js` (date arithmetic on `YYYY-MM-DD`), `validation.js`.
+  - `GET|POST /api/plan/templates` (`POST { name, from }` saves the 7 days from
+    `from`), `GET|PATCH|DELETE /api/plan/templates/:id` (`PATCH { name }`)
+  - `POST /api/plan/templates/:id/apply` `{ from, replace? }` -> `{ added,
+    skipped }` (entries go after existing ones; `replace` clears the 7 days
+    first; archived recipes and slots no longer in the profile are skipped)
+- Templates: names unique ignoring case (`409`), at most 100. A template entry
+  is `{ day (0-6 from the week's first day), slot, position, servings, note,
+  recipe }`. Deleting a recipe removes it from templates.
+- Modules: `week.js` (date arithmetic on `YYYY-MM-DD`), `validation.js`,
+  `templates.js` and `template-routes.js`, `recipe-view.js`.
+- Repository folder `db/repositories/meal-plan/`: `entries.js`, `templates.js`,
+  `transaction.js` (a transaction that nests, so applying a template commits
+  as one).
 - Recipes referenced by plan entries cannot be deleted (`ON DELETE RESTRICT`;
   the recipes service answers `409`).
-- Endpoints *(planned)*: `POST /api/plan/:id/cooked`,
-  `GET|POST /api/plan/templates`, `POST /api/plan/templates/:id/apply`.
+- Endpoints *(planned)*: `POST /api/plan/:id/cooked`.
 
 ### pantry
 
