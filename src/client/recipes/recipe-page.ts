@@ -9,10 +9,12 @@ import { getPlanProfile } from '../plan/api.js'
 import { openAddEntrySheet } from '../plan/entry-sheet.js'
 import { todayIn } from '../plan/week.js'
 import { categoryLabel } from './categories.js'
+import { readServings } from './cook-query.js'
 import { openCookedSheet } from './cooked-sheet.js'
 import { groupItems } from './groups.js'
 import { formatMinutes } from './library-filters.js'
 import { ingredientItem } from './ingredient-item.js'
+import { createKeepAwake, type KeepAwake } from './keep-awake.js'
 import { scaleFactor, scaleLine, stepServings } from './scaling.js'
 import type { UnitSystem } from './units-table.js'
 
@@ -67,9 +69,42 @@ function facts(recipe: Recipe): HTMLElement | null {
   return items.length ? el('div', { class: 'recipe-facts' }, ...items) : null
 }
 
-function render(main: HTMLElement, context: PageContext, initial: Recipe, system: UnitSystem): void {
+// Cook mode keeps the screen on; it belongs to the page, so it survives the
+// page redrawing itself and ends when the reader leaves.
+function cookSwitch(awake: KeepAwake, state: { on: boolean }, showError: (problem: unknown) => void): HTMLButtonElement {
+  const button = el('button', { type: 'button', class: 'button cook-switch', 'aria-pressed': 'false' })
+  const show = (): void => {
+    button.setAttribute('aria-pressed', String(state.on))
+    button.title = state.on ? 'The screen stays on. Tap to turn off.' : 'Keep the screen on while cooking'
+    button.replaceChildren(icon(state.on ? ICONS.check : ICONS.plate, 18), state.on ? 'Cook mode on' : 'Cook mode')
+  }
+  const turnOn = async (): Promise<void> => {
+    button.disabled = true
+    state.on = await awake.start()
+    button.disabled = false
+    show()
+    if (!state.on) showError(new ApiError('This browser cannot keep the screen on.', 0))
+  }
+  button.addEventListener('click', () => {
+    if (state.on) {
+      awake.stop()
+      state.on = false
+      show()
+    } else {
+      void turnOn()
+    }
+  })
+  show()
+  if (state.on) {
+    state.on = false
+    void turnOn()
+  }
+  return button
+}
+
+function render(main: HTMLElement, context: PageContext, initial: Recipe, system: UnitSystem, awake: KeepAwake, cooking: { on: boolean }, startServings?: number): void {
   let recipe = initial
-  let servings = recipe.servings
+  let servings = startServings ?? recipe.servings
   const error = el('div', { role: 'status' })
   const showError = (problem: unknown): void => {
     error.replaceChildren(el('p', { class: 'message message--error', text: problem instanceof ApiError ? problem.message : 'Something went wrong.' }))
@@ -106,7 +141,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     try {
       recipe = await updateRecipe(recipe.slug, { archived: !recipe.archived })
       main.replaceChildren()
-      render(main, context, recipe, system)
+      render(main, context, recipe, system, awake, cooking, servings)
     } catch (problem) {
       showError(problem)
     }
@@ -122,12 +157,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
 
-  // Cook mode opens with the servings chosen here.
-  const cook = el('button', { type: 'button', class: 'button button--accent' }, icon(ICONS.plate, 18), 'Cook')
-  cook.addEventListener('click', () => {
-    const query = servings === recipe.servings ? '' : `?servings=${Number(servings.toFixed(2))}`
-    context.navigate(`/recipes/${recipe.slug}/cook${query}`)
-  })
+  const cook = cookSwitch(awake, cooking, showError)
   const cooked = el('button', { type: 'button', class: 'button' }, icon(ICONS.check, 18), 'Mark cooked')
   cooked.addEventListener('click', () => openCookedSheet(recipe, servings, async (entry) => {
     try {
@@ -136,7 +166,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       // The entry is saved; the page only misses the new count until reloaded.
     }
     main.replaceChildren()
-    render(main, context, recipe, system)
+    render(main, context, recipe, system, awake, cooking, servings)
     main.querySelector('.recipe-intro [role="status"]')?.replaceChildren(
       el('p', { class: 'message message--success', text: `Marked cooked on ${entry.date}.` }))
   }))
@@ -203,13 +233,19 @@ function pageSkeleton(): HTMLElement {
     el('div', { class: 'recipe-columns' }, skeleton({ height: 260 }), skeleton({ height: 260 })))
 }
 
-export function renderRecipePage(main: HTMLElement, context: PageContext): void {
+export function renderRecipePage(main: HTMLElement, context: PageContext): () => void {
   context.setBack({ href: '/recipes', label: 'Recipes' })
   main.append(pageSkeleton())
+  const awake = createKeepAwake()
+  // Today's Cook opens the page with ?cook=1 and the planned servings.
+  const cooking = { on: context.query.get('cook') === '1' }
+  let left = false
   Promise.all([getRecipe(context.params.slug), getUnitSystem()]).then(([recipe, system]) => {
+    if (left) return
     main.replaceChildren()
-    render(main, context, recipe, system)
+    render(main, context, recipe, system, awake, cooking, readServings(context.query.get('servings'), recipe.servings))
   }, (error) => {
+    if (left) return
     const missing = error instanceof ApiError && error.status === 404
     main.replaceChildren(
       pageHeading(context, { title: missing ? 'Recipe not found' : 'Recipe', back: { href: '/recipes', label: 'Recipes' } }),
@@ -217,4 +253,8 @@ export function renderRecipePage(main: HTMLElement, context: PageContext): void 
         ? pageEmpty({ title: 'This recipe is not here', description: 'It may have been deleted.', action: { label: 'Back to recipes', href: '/recipes' } })
         : pageError(error instanceof ApiError ? error.message : 'The recipe could not be loaded.', () => context.navigate(context.path, { replace: true })))
   })
+  return () => {
+    left = true
+    awake.stop()
+  }
 }

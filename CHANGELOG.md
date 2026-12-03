@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Cook mode is now a switch on the recipe page that keeps the screen on, with the whole recipe in view, instead of a full-screen view with one step at a time. It also works over plain HTTP, where browsers have no wake lock, by playing a tiny silent video. Today's Cook opens the recipe with cook mode on and the planned servings.
+
 ## [v0.2.0] - 2026-12-03
 
 - Meal plan API: plan a recipe (with servings) or a note by date and meal slot, move, copy, remove and clear a range: `GET|POST /api/plan`, `GET|PATCH|DELETE /api/plan/:id`, `POST /api/plan/:id/copy`, `POST /api/plan/clear`, and `GET /api/today`. A recipe in the plan can no longer be deleted (`409`), only archived. Adds database migration 5.
