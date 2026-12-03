@@ -14,8 +14,6 @@ export interface ShellOptions {
 
 // Shown for primary destinations whose feature is not built yet.
 const COMING: Record<string, string> = {
-  '/today': 'What to cook today, from your plan, arrives in version 0.2.',
-  '/plan': 'Planning the week, with templates, arrives in version 0.2.',
   '/groceries': 'Grocery lists made from your plan arrive in version 0.3.',
   '/pantry': 'Keeping track of what you have arrives in version 0.3.'
 }

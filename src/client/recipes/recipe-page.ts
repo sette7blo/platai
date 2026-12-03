@@ -5,6 +5,9 @@ import { ICONS } from '../shared/icons.js'
 import { iconButton, pageHeading, sectionTitle } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, type Recipe, type Step } from './api.js'
+import { getPlanProfile } from '../plan/api.js'
+import { openAddEntrySheet } from '../plan/entry-sheet.js'
+import { todayIn } from '../plan/week.js'
 import { categoryLabel } from './categories.js'
 import { openCookedSheet } from './cooked-sheet.js'
 import { groupItems } from './groups.js'
@@ -138,6 +141,28 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       el('p', { class: 'message message--success', text: `Marked cooked on ${entry.date}.` }))
   }))
 
+  // Planned for today in the profile's time zone and first visible slot;
+  // both can be changed in the sheet.
+  const plan = el('button', { type: 'button', class: 'button', disabled: recipe.archived }, icon(ICONS.plan, 18), 'Add to plan')
+  plan.addEventListener('click', async () => {
+    try {
+      const profile = await getPlanProfile()
+      const slot = profile.mealSlots.find((item) => item.key === 'dinner' && !item.hidden) ?? profile.mealSlots.find((item) => !item.hidden)
+      openAddEntrySheet({
+        date: todayIn(profile.timeZone),
+        slot: slot?.key ?? profile.mealSlots[0].key,
+        slots: profile.mealSlots,
+        defaultServings: profile.defaultServings,
+        recipe: { slug: recipe.slug, name: recipe.name, image: recipe.image, servings: recipe.servings },
+        onSaved: (entry) => {
+          error.replaceChildren(el('p', { class: 'message message--success' }, `Planned for ${entry.date}. `, el('a', { href: `/plan?week=${entry.date}`, text: 'Open the plan' })))
+        }
+      })
+    } catch (problem) {
+      showError(problem)
+    }
+  })
+
   const eyebrow = [categoryLabel(recipe.category), recipe.cuisine].filter(Boolean).join(' \u00b7 ')
   const tags = recipe.tags.length ? el('div', { class: 'row' }, ...recipe.tags.map((tag) => el('a', { class: 'chip', href: `/recipes?tag=${encodeURIComponent(tag)}`, text: `#${tag}` }))) : null
 
@@ -147,7 +172,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       recipe.archived ? el('p', { class: 'message message--warning', text: 'Archived: hidden from the library and from planning.' }) : '',
       facts(recipe) ?? '',
       recipe.description ? el('p', { class: 'recipe-description', text: recipe.description }) : '',
-      el('div', { class: 'recipe-main-actions' }, cook, cooked),
+      el('div', { class: 'recipe-main-actions' }, cook, plan, cooked),
       error),
     recipe.image ? el('img', { class: 'recipe-hero', src: recipe.image, alt: '' }) : '',
     el('div', { class: 'recipe-columns' },

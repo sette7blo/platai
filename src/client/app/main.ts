@@ -8,18 +8,21 @@ import '../recipes/editor.css'
 import '../recipes/cook-mode.css'
 import '../inbox/styles.css'
 import '../settings/styles.css'
+import '../plan/styles.css'
 
 import { loadCapabilities } from './capabilities.js'
 import type { Badge, PageRoute } from './pages.js'
 import { mountShell } from './shell.js'
 import { startTheme } from './theme.js'
 import { badges as inboxBadges, pages as inboxPages } from '../inbox/pages.js'
+import { pages as planPages } from '../plan/pages.js'
 import { pages as recipePages } from '../recipes/pages.js'
 import { pages as settingsPages } from '../settings/pages.js'
 
 // Each feature exports its pages (and badges) from pages.ts; this is the only
 // place features are mounted.
 const pages: PageRoute[] = [
+  ...planPages,
   ...recipePages,
   ...inboxPages,
   ...settingsPages
