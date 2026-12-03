@@ -1,8 +1,8 @@
-import categories from '../../shared/recipe-categories.json' with { type: 'json' }
-
 import type { PageContext } from '../app/pages.js'
 import { append, el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
+import { pageHeading, sectionTitle } from '../shared/page-chrome.js'
+import { CATEGORIES } from './categories.js'
 import { draftToPayload, type Draft, type Problems } from './editor-model.js'
 import { imageField, type ImageChange } from './image-field.js'
 import { ingredientEditor } from './ingredient-editor.js'
@@ -16,6 +16,7 @@ export interface RecipeFormOptions {
   image: string | null | undefined
   saveLabel: string
   cancelHref: string
+  back: { href: string, label: string }
   intro?: HTMLElement | null
   // Saves the payload and returns where to go next.
   save(payload: Record<string, unknown>, image: ImageChange): Promise<string>
@@ -80,7 +81,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
   const minutes = { inputmode: 'numeric', maxlength: 5, placeholder: 'min' }
 
   function section(id: string, title: string, ...children: Array<HTMLElement | null>): HTMLElement {
-    return el('section', { class: 'card stack', 'aria-labelledby': id }, el('h2', { id, text: title }), ...children)
+    return el('section', { class: 'card', 'aria-labelledby': id }, sectionTitle(title, id), ...children)
   }
 
   function showProblems(problems: Problems): void {
@@ -94,7 +95,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
     first?.closest('.field, section')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
-  const saveButton = el('button', { type: 'submit', class: 'button button--primary', text: options.saveLabel })
+  const saveButton = el('button', { type: 'submit', class: 'button button--accent', text: options.saveLabel })
   const form = el('form', { class: 'recipe-form stack', novalidate: true })
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
@@ -126,7 +127,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
       field('Name', text('name', { maxlength: 200, autocomplete: 'off', required: true }), 'name'),
       field('Description', area('description', 3, 2000), 'description'),
       el('div', { class: 'editor-grid' },
-        field('Category', select('category', categories.map((item) => [item.key, item.label])), 'category'),
+        field('Category', select('category', CATEGORIES.map((item): [string, string] => [item.key, item.label])), 'category'),
         field('Cuisine', text('cuisine', { maxlength: 60, placeholder: 'Italian' }), 'cuisine'),
         field('Servings', text('servings', { inputmode: 'decimal', maxlength: 6 }), 'servings', 'The base for scaling.'),
         field('Yield', text('yieldText', { maxlength: 100, placeholder: '1 loaf, 24 cookies' }), 'yieldText')),
@@ -151,8 +152,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
       el('a', { class: 'button button--quiet', href: options.cancelHref, text: 'Cancel' }),
       saveButton))
 
-  append(main, el('h1', { text: options.title }), options.intro, form)
-  context.setTitle(options.title)
+  append(main, pageHeading(context, { title: options.title, back: options.back }), options.intro, form)
   snapshot = current()
   context.setLeaveGuard(() => (!saved && current() !== snapshot ? 'Leave without saving? Your changes to this recipe will be lost.' : null))
 }

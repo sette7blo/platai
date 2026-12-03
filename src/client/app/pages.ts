@@ -9,11 +9,16 @@ export interface PageContext {
   // Moves to another page inside the app.
   navigate: (path: string, options?: { replace?: boolean }) => void
   setTitle: (title: string) => void
+  // The way back for a page reached through another one; the phone top bar
+  // shows it instead of the logo.
+  setBack: (back: { href: string, label: string } | null) => void
   // Asked before leaving the page: return a message to ask the user to
   // confirm (unsaved changes), or null to leave freely.
   setLeaveGuard: (guard: (() => string | null) | null) => void
   // Recounts navigation badges (after an import, an approval, ...).
   refreshBadges: () => void
+  // The latest count of each badge, for pages that show it too.
+  badgeCount: (path: string) => number
 }
 
 // A page a feature mounts. `pattern` uses :name for path segments

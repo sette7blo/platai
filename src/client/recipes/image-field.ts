@@ -1,4 +1,5 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -35,7 +36,7 @@ export function imageField(current: string | null, onChange: () => void): ImageF
     const src = pending.kind === 'upload' ? previewUrl : pending.kind === 'remove' ? null : image
     preview.replaceChildren(src
       ? el('img', { src, alt: 'Recipe image preview' })
-      : el('div', { class: 'recipe-card-image--empty editor-image-empty', 'aria-hidden': 'true' }))
+      : el('div', { class: 'recipe-image-empty editor-image-empty', 'aria-hidden': 'true' }, icon(ICONS.plate, 30)))
     choose.textContent = src ? 'Replace image' : 'Choose image'
     remove.hidden = !src
   }

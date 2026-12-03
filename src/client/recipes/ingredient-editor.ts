@@ -1,4 +1,5 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS, type IconName } from '../shared/icons.js'
 import { ApiError, request } from '../shared/http.js'
 import { isUnresolved, linesFromParsed, type EditableLine, type ParsedLine } from './editor-model.js'
 import { groupItems, moveInGroups, renameGroup } from './groups.js'
@@ -26,15 +27,15 @@ function unitSelect(value: string, label: string): HTMLSelectElement {
 
 // Buttons shared by ingredient and step rows: move up, move down, remove.
 export function rowActions(label: string, index: number, count: number, act: (action: 'up' | 'down' | 'remove') => void): HTMLElement {
-  const button = (action: 'up' | 'down' | 'remove', text: string, name: string, disabled = false): HTMLButtonElement => {
-    const element = el('button', { type: 'button', class: 'button button--icon button--quiet', 'aria-label': `${name} ${label}`, text, disabled })
+  const button = (action: 'up' | 'down' | 'remove', name: IconName, text: string, disabled = false): HTMLButtonElement => {
+    const element = el('button', { type: 'button', class: 'row-action', 'aria-label': `${text} ${label}`, title: text, disabled }, icon(ICONS[name], 16))
     element.addEventListener('click', () => act(action))
     return element
   }
   return el('span', { class: 'editor-row-actions' },
-    button('up', '↑', 'Move up', index === 0),
-    button('down', '↓', 'Move down', index === count - 1),
-    button('remove', '×', 'Remove'))
+    button('up', 'arrowUp', 'Move up', index === 0),
+    button('down', 'arrowDown', 'Move down', index === count - 1),
+    button('remove', 'close', 'Remove'))
 }
 
 // The heading of a group: rename it, or remove it (its items stay, ungrouped).
@@ -109,19 +110,19 @@ export function ingredientEditor(initial: EditableLine[], onChange: () => void):
   const lastGroup = (): string | null => lines.at(-1)?.group ?? null
   const blank = (group: string | null): EditableLine => ({ group, amount: '', unit: '', food: '', note: '', optional: false, original: null })
 
-  const addLine = el('button', { type: 'button', class: 'button', text: 'Add line' })
+  const addLine = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.plus, 16), 'Line')
   addLine.addEventListener('click', () => {
     set([...lines, blank(lastGroup())])
     list.querySelectorAll<HTMLInputElement>('.editor-amount').item(lines.length - 1)?.focus()
   })
-  const addGroup = el('button', { type: 'button', class: 'button', text: 'Add group' })
+  const addGroup = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.plus, 16), 'Group')
   addGroup.addEventListener('click', () => {
     set([...lines, blank(`Group ${new Set(lines.map((line) => line.group)).size + 1}`)])
     list.querySelector<HTMLInputElement>('.editor-run:last-child .editor-group-name')?.select()
   })
 
   const paste = el('textarea', { class: 'textarea', rows: 4, 'aria-label': 'Paste ingredients', placeholder: 'Paste ingredients, one per line.\n2 cups flour\n3 eggs\nFor the sauce:' })
-  const parse = el('button', { type: 'button', class: 'button button--primary', text: 'Add pasted lines' })
+  const parse = el('button', { type: 'button', class: 'button button--primary button--small', text: 'Add these lines' })
   parse.addEventListener('click', async () => {
     const texts = paste.value.split('\n').map((text) => text.trim()).filter(Boolean)
     if (!texts.length) return
@@ -151,7 +152,7 @@ export function ingredientEditor(initial: EditableLine[], onChange: () => void):
       error,
       list,
       el('div', { class: 'row' }, addLine, addGroup),
-      el('div', { class: 'editor-paste stack' }, paste, el('div', { class: 'row' }, parse))),
+      el('div', { class: 'editor-paste' }, el('p', { class: 'field-label', text: 'Paste a list' }), paste, el('div', { class: 'row' }, parse))),
     value: () => lines,
     showError
   }

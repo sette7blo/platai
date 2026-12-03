@@ -201,9 +201,20 @@ passes to `mountShell`. A route is `{ pattern, render(main, context) }` with
 `:name` segments (`/recipes/:slug`); literal segments win over parameters.
 `render` may return a cleanup function. The `PageContext` (`app/pages.ts`)
 gives `params`, `query`, `capabilities`, `navigate`, `setTitle`,
-`setLeaveGuard` (unsaved-changes prompt) and `refreshBadges`. A badge is
-`{ path, count() }` and shows a count on that primary destination. Primary
-destinations without a mounted page show a placeholder.
+`setLeaveGuard` (unsaved-changes prompt), `refreshBadges`, `badgeCount(path)`
+and `setBack` (the back link the phone top bar shows in place of the brand).
+A badge is `{ path, count() }` and shows a count on that primary destination.
+Primary destinations without a mounted page show a placeholder.
+
+Page kit (`src/client/shared/`): build pages from these rather than ad hoc
+markup, so every page has the same look. `page-chrome.ts` has `pageHeading`
+(title, eyebrow, back link, tabs, actions; it calls `setTitle` and `setBack`),
+`iconButton` and `sectionTitle`; `page-states.ts` has `pageEmpty`,
+`pageError` and skeletons; `disclosure.ts` the expandable settings row;
+`sheet.ts` the bottom sheet and chip choice groups; `icons.ts` the stroke icon
+set. Styles are in `shared/page.css`, design tokens and the Archivo font in
+`app/styles/tokens.css`. Ink-black is the primary button; the tomato accent is
+kept for the one main action on a page (Save, Approve, Import).
 
 Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
 recipe page. Amounts are formatted client side from `src/shared/units.json`

@@ -1,11 +1,12 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
 import { ApiError } from '../shared/http.js'
 import { BACKUP_URL, restoreBackup } from './api.js'
 
 export function backupSection(): HTMLElement {
   const result = el('div', { role: 'status' })
   const file = el('input', { type: 'file', accept: '.platai,application/vnd.platai.backup,application/gzip', class: 'visually-hidden', id: 'settings-restore-file' })
-  const choose = el('label', { class: 'button', for: 'settings-restore-file', text: 'Restore from a backup...' })
+  const choose = el('label', { class: 'button', for: 'settings-restore-file' }, icon(ICONS.upload, 16), 'Restore from a file')
 
   file.addEventListener('change', async () => {
     const selected = file.files?.[0]
@@ -27,11 +28,10 @@ export function backupSection(): HTMLElement {
     }
   })
 
-  return el('section', { class: 'card stack', 'aria-labelledby': 'settings-backup' },
-    el('h2', { id: 'settings-backup', text: 'Backup and restore' }),
-    el('p', { class: 'muted', text: 'One file with every recipe, plan, setting and image. Keep it somewhere private: it is your personal data.' }),
+  return el('div', { class: 'settings-fields' },
+    el('p', { class: 'field-hint', text: 'One file with every recipe, plan, setting and image. Keep it somewhere private: it is your personal data.' }),
     el('div', { class: 'row' },
-      el('a', { class: 'button button--primary', href: BACKUP_URL, download: true, text: 'Download a backup' }),
+      el('a', { class: 'button button--primary', href: BACKUP_URL, download: true }, icon(ICONS.download, 16), 'Download a backup'),
       choose, file),
     result)
 }
