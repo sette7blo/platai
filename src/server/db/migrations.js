@@ -205,6 +205,26 @@ export const MIGRATIONS = [
         ALTER TABLE plan_entries ADD COLUMN cook_log_id INTEGER REFERENCES cook_log (id) ON DELETE SET NULL;
       `)
     }
+  },
+  {
+    version: 8,
+    name: 'ingredient food as written',
+    up(db) {
+      db.exec('ALTER TABLE recipe_ingredients ADD COLUMN food_text TEXT')
+      // Existing lines: the catalog name as it appears in the original line,
+      // with a plural ending if it had one ("red pepper flakes").
+      const rows = db.prepare(`
+        SELECT recipe_ingredients.id, recipe_ingredients.original, foods.name
+        FROM recipe_ingredients JOIN foods ON foods.id = recipe_ingredients.food_id
+        WHERE recipe_ingredients.original IS NOT NULL
+      `).all()
+      const update = db.prepare('UPDATE recipe_ingredients SET food_text = ? WHERE id = ?')
+      for (const row of rows) {
+        const name = row.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const match = new RegExp(`(?<![\\p{L}\\p{N}])${name}(?:es|s)?(?![\\p{L}\\p{N}])`, 'iu').exec(row.original)
+        if (match) update.run(match[0], row.id)
+      }
+    }
   }
 ]
 

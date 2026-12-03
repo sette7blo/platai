@@ -168,6 +168,10 @@ A line with no food is a heading or a free note and is never shopped.
   household, other).
 - Foods are created on first use and can be renamed or merged ("scallion" into
   "green onion"); merging updates every recipe, pantry item and grocery line.
+- A recipe line keeps the food as the recipe wrote it ("red pepper flakes") next
+  to its link to the food ("red pepper flake"), and shows it that way while it
+  still names that food; a renamed or merged food shows its new name. Counted
+  lines ("2 onions") show the food name made plural by their count.
 - Foods carry no nutrition data in v1.
 
 ## 6.4 Units

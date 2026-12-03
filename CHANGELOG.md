@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Recipe lines show the food as the recipe wrote it ("red pepper flakes", "Coconut Aminos") instead of the food catalog's singular name. Existing recipes are updated from their original lines. Adds database migration 8.
+
 ## [v0.2.1] - 2026-12-03
 
 - Cook mode keeps an iPhone screen on over plain HTTP, including the home-screen app, using NoSleep.js as Setrai does; any tap on the page restarts it after the phone was locked or another app was opened. Opened from Today, it starts on the first tap. It no longer leaves a "No Sleep" clip on the iPhone lock screen.

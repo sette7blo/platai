@@ -38,3 +38,21 @@ test('a database from a newer version is refused', () => {
   db.prepare('INSERT INTO schema_migrations (version, name) VALUES (?, ?)').run(9999, 'future')
   assert.throws(() => runMigrations(db), /migration 9999/)
 })
+
+test('migration 8 keeps existing food names as the original line wrote them', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  quiet(() => runMigrations(db, MIGRATIONS.filter((migration) => migration.version < 8)))
+  db.exec(`
+    INSERT INTO foods (id, name) VALUES (1, 'red pepper flake'), (2, 'green cabbage'), (3, 'cherry'), (4, 'rice');
+    INSERT INTO recipes (id, slug, name, servings, steps) VALUES (1, 'soup', 'Soup', 4, '[]');
+    INSERT INTO recipe_ingredients (recipe_id, position, unit, food_id, original) VALUES
+      (1, 0, 'tsp', 1, '1 tsp Red Pepper Flakes'),
+      (1, 1, 'cup', 2, '3 cups green cabbage (chopped)'),
+      (1, 2, 'cup', 3, '1 cup cherries'),
+      (1, 3, 'cup', 4, NULL);
+  `)
+  quiet(() => runMigrations(db))
+  const rows = db.prepare('SELECT food_text FROM recipe_ingredients ORDER BY position').all()
+  assert.deepEqual(rows.map((row) => row.food_text), ['Red Pepper Flakes', 'green cabbage', null, null])
+})

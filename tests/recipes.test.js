@@ -79,6 +79,30 @@ test('a recipe created from text lines parses ingredients and links foods', () =
   assert.deepEqual(service.getRecipe('tomato-soup'), recipe)
 }))
 
+test('food names show as the recipe wrote them, and counted lines follow their count', () => withRecipes(({ service, ingredientService }) => {
+  const recipe = service.createRecipe({
+    name: 'Cabbage Soup',
+    servings: 4,
+    ingredients: ['1 tsp red pepper flakes', '2 tsp Coconut Aminos', '3 cups green cabbage', '2 onions', 'fresh herbs']
+  })
+  assert.deepEqual(recipe.ingredients.map((line) => [line.food, line.foodPlural]), [
+    ['red pepper flakes', 'red pepper flakes'],
+    ['Coconut Aminos', 'Coconut Aminos'],
+    ['green cabbage', 'green cabbages'],
+    ['onion', 'onions'],
+    ['fresh herbs', 'fresh herbs']
+  ])
+  assert.equal(recipe.ingredients[0].foodId, ingredientService.findOrCreateFood('red pepper flake').id)
+
+  // The editor sends the names back as shown; saving keeps them.
+  const saved = service.updateRecipe('cabbage-soup', { ingredients: recipe.ingredients })
+  assert.deepEqual(saved.ingredients.map((line) => line.food), ['red pepper flakes', 'Coconut Aminos', 'green cabbage', 'onion', 'fresh herbs'])
+
+  // A renamed catalog food shows its new name in place of the old text.
+  ingredientService.updateFood(recipe.ingredients[0].foodId, { name: 'chili flake' })
+  assert.equal(service.getRecipe('cabbage-soup').ingredients[0].food, 'chili flake')
+}))
+
 test('a recipe accepts structured ingredient lines', () => withRecipes(({ service, ingredientService }) => {
   const flour = ingredientService.findOrCreateFood('flour')
   const recipe = service.createRecipe({

@@ -1,7 +1,7 @@
 import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
 import { httpError } from '../shared/http.js'
-import { pluralFoodName } from '../ingredients/food-names.js'
+import { normalizeFoodName, pluralFoodName } from '../ingredients/food-names.js'
 import { createCookLog } from './cook-log.js'
 import { toSchemaOrg } from './export.js'
 import { resolveImage, storeImage } from './media.js'
@@ -83,7 +83,13 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
       ...toSummary(row, tagsById([id]).get(id)),
       yieldText: row.yield_text,
       ingredients: store.listIngredients(id).map((line) => {
-        const food = line.food_id === null ? null : foodName(Number(line.food_id))
+        const name = line.food_id === null ? null : foodName(Number(line.food_id))
+        // The food as the recipe wrote it ("red pepper flakes") while it still
+        // names the catalog food, so renaming a food shows everywhere; a
+        // counted line ("3 eggs") shows the catalog name, made plural by its count.
+        const counted = line.unit === null && line.quantity !== null
+        const written = line.food_text && normalizeFoodName(line.food_text).toLowerCase() === name?.toLowerCase() ? line.food_text : null
+        const food = name === null ? null : counted ? name : written ?? name
         return {
           group: line.group_name,
           quantity: line.quantity,
@@ -92,7 +98,7 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
           foodId: line.food_id === null ? null : Number(line.food_id),
           food,
           // For counted lines ("3 eggs"), which scaling can turn plural.
-          foodPlural: food === null ? null : pluralFoodName(food),
+          foodPlural: name === null ? null : pluralFoodName(name),
           note: line.note,
           optional: line.optional === 1,
           original: line.original
@@ -109,11 +115,13 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
   // unused by a failed save is harmless and reused next time.
   function resolveFoods(lines) {
     return lines.map((line) => {
+      // The food text is kept as written next to the catalog link.
+      const foodText = line.food ? line.food.replace(/\s+/g, ' ').trim() : null
       if (line.foodId !== null) {
         if (!ingredientService.getFood(line.foodId)) throw httpError(`ingredients foodId ${line.foodId} does not exist`, 400)
-        return line
+        return { ...line, foodText }
       }
-      return { ...line, foodId: line.food ? ingredientService.findOrCreateFood(line.food).id : null }
+      return { ...line, foodText, foodId: line.food ? ingredientService.findOrCreateFood(line.food).id : null }
     })
   }
 
