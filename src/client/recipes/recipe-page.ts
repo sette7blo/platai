@@ -4,30 +4,14 @@ import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
 import { iconButton, pageHeading, sectionTitle } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, type IngredientLine, type Recipe, type Step } from './api.js'
+import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, type Recipe, type Step } from './api.js'
 import { categoryLabel } from './categories.js'
 import { openCookedSheet } from './cooked-sheet.js'
 import { groupItems } from './groups.js'
 import { formatMinutes } from './library-filters.js'
-import { formatAmount } from './quantity-format.js'
+import { ingredientItem } from './ingredient-item.js'
 import { scaleFactor, scaleLine, stepServings } from './scaling.js'
 import type { UnitSystem } from './units-table.js'
-
-
-// "2 cups  flour, sifted  optional"; a line without a food is a free note.
-function ingredientItem(line: IngredientLine, system: UnitSystem): HTMLElement {
-  const amount = formatAmount(line.quantity, line.quantityMax, line.unit, system)
-  const counted = !line.unit && (line.quantityMax ?? line.quantity ?? 0) > 1
-  const food = counted ? line.foodPlural ?? line.food : line.food
-  const text = food
-    ? [food, line.note ? el('span', { class: 'muted', text: `, ${line.note}` }) : null]
-    : [line.note ?? line.original ?? '']
-  return el('li', { class: 'ingredient' },
-    el('span', { class: 'ingredient-amount', text: amount }),
-    el('span', { class: 'ingredient-food' },
-      ...text,
-      line.optional ? el('span', { class: 'pill ingredient-optional', text: 'optional' }) : null))
-}
 
 function ingredientsList(recipe: Recipe, servings: number, system: UnitSystem): HTMLElement {
   const factor = scaleFactor(recipe.servings, servings)
@@ -135,7 +119,13 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
 
-  const cooked = el('button', { type: 'button', class: 'button button--small button--primary' }, icon(ICONS.check, 16), 'Mark cooked')
+  // Cook mode opens with the servings chosen here.
+  const cook = el('button', { type: 'button', class: 'button button--accent' }, icon(ICONS.plate, 18), 'Cook')
+  cook.addEventListener('click', () => {
+    const query = servings === recipe.servings ? '' : `?servings=${Number(servings.toFixed(2))}`
+    context.navigate(`/recipes/${recipe.slug}/cook${query}`)
+  })
+  const cooked = el('button', { type: 'button', class: 'button' }, icon(ICONS.check, 18), 'Mark cooked')
   cooked.addEventListener('click', () => openCookedSheet(recipe, servings, async (entry) => {
     try {
       recipe = await getRecipe(recipe.slug)
@@ -157,6 +147,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       recipe.archived ? el('p', { class: 'message message--warning', text: 'Archived: hidden from the library and from planning.' }) : '',
       facts(recipe) ?? '',
       recipe.description ? el('p', { class: 'recipe-description', text: recipe.description }) : '',
+      el('div', { class: 'recipe-main-actions' }, cook, cooked),
       error),
     recipe.image ? el('img', { class: 'recipe-hero', src: recipe.image, alt: '' }) : '',
     el('div', { class: 'recipe-columns' },
@@ -173,7 +164,6 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       tags ?? '',
       sourceLink(recipe) ?? '') : '',
     el('div', { class: 'recipe-actions' },
-      cooked,
       el('a', { class: 'button button--small button--quiet', href: `/api/recipes/${recipe.slug}/export`, download: `${recipe.slug}.json` }, icon(ICONS.download, 16), 'Export JSON'),
       archive,
       remove))
