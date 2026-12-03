@@ -26,3 +26,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Inbox page: import a recipe from a web page or JSON, review it in the editor, approve or discard it. Pending imports show as a count on Recipes, and the installed app accepts pages shared from other apps. Recipes named "New" or "Inbox" get the slugs `new-2` and `inbox-2`.
 - Settings page: household profile, meal slots, pantry behavior, API keys, AI status, backup and restore, and the running version (`GET /api/version`, baked into the image from the release tag).
 - New look: warm paper palette with dark mode, self-hosted Archivo font, sidebar on wide screens, recipe cards with images, a filter sheet, loading skeletons, and Settings as expandable rows with a one-line summary each.
+- Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
