@@ -12,6 +12,8 @@ import { createRecipeRoutes } from './recipes/routes.js'
 import { sweepOrphanedImages } from './recipes/media.js'
 import { createMealPlanService } from './meal-plan/service.js'
 import { createMealPlanRoutes } from './meal-plan/routes.js'
+import { createPantryService } from './pantry/service.js'
+import { createPantryRoutes } from './pantry/routes.js'
 import { createImportService } from './imports/service.js'
 import { createImportRoutes } from './imports/routes.js'
 import { createBackupService } from './backup/service.js'
@@ -30,6 +32,7 @@ export function createApp({ config, db, clientDist }) {
   // Recipes do not depend on the profile; they get its clock for the cook log.
   const recipeService = createRecipeService(db, { ingredientService, dataDir, today: () => profileService.today() })
   const mealPlanService = createMealPlanService(db, { recipeService, profileService })
+  const pantryService = createPantryService(db, { ingredientService })
   const importService = createImportService(db, {
     recipeService,
     allowPrivateNetwork: config.imports.allowPrivateNetwork
@@ -49,6 +52,7 @@ export function createApp({ config, db, clientDist }) {
     createRecipeRoutes(recipeService, { dataDir }),
     createImportRoutes(importService),
     createMealPlanRoutes(mealPlanService),
+    createPantryRoutes(pantryService),
     createBackupRoutes(createBackupService(db, { dataDir }))
   ]
 
