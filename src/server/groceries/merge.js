@@ -73,3 +73,10 @@ export function formatAmount(quantity, unit, unitSystem) {
   if (quantity === null) return ''
   return formatQuantity(quantity, unit, unitSystem)
 }
+
+// Two amounts with the same merge key added up, in the first one's unit.
+export function addAmounts(a, b) {
+  if (a.quantity === null || b.quantity === null) return { quantity: null, unit: null }
+  const added = a.unit === null || b.unit === a.unit ? b.quantity : convert(b.quantity, b.unit, a.unit)
+  return { quantity: round(a.quantity + added), unit: a.unit }
+}

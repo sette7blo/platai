@@ -1,17 +1,10 @@
+import { inTransaction } from '../transaction.js'
+
 const COLUMNS = 'id, food_id, quantity, unit, text, category, checked, manual, merge_key, sources, updated_at'
 
 export function createGroceryRepository(db) {
-  function transaction(run) {
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const result = run()
-      db.exec('COMMIT')
-      return result
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
-  }
+  // Nests inside a transaction already open (merging foods).
+  const transaction = (run) => inTransaction(db, run)
 
   function getById(id) {
     return db.prepare(`SELECT ${COLUMNS} FROM grocery_lines WHERE id = ?`).get(id) ?? null
@@ -44,6 +37,19 @@ export function createGroceryRepository(db) {
     return getById(id)
   }
 
+  function listByFood(foodId) {
+    return db.prepare(`SELECT ${COLUMNS} FROM grocery_lines WHERE food_id = ? ORDER BY id`).all(foodId)
+  }
+
+  // Merging foods: the line's food, merge key, amount, sources and check.
+  function relink(id, { foodId, mergeKey, quantity, unit, sources, checked }) {
+    db.prepare(`
+      UPDATE grocery_lines
+      SET food_id = ?, merge_key = ?, quantity = ?, unit = ?, sources = ?, checked = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `).run(foodId, mergeKey, quantity, unit, JSON.stringify(sources), checked ? 1 : 0, id)
+  }
+
   function remove(id) {
     return Number(db.prepare('DELETE FROM grocery_lines WHERE id = ?').run(id).changes) > 0
   }
@@ -69,5 +75,5 @@ export function createGroceryRepository(db) {
     `).run(from, to)
   }
 
-  return { transaction, getById, list, count, insert, update, remove, removeChecked, removeGenerated, getRange, setRange }
+  return { transaction, getById, list, listByFood, count, insert, update, relink, remove, removeChecked, removeGenerated, getRange, setRange }
 }

@@ -9,6 +9,7 @@ import { ApiError } from '../shared/http.js'
 import { getProfile, getVersion, updateProfile, type Profile } from './api.js'
 import { apiKeysSection } from './api-keys.js'
 import { backupSection } from './backup.js'
+import { foodsSection } from './foods.js'
 import { browserTimeZone } from './meal-slots.js'
 import { profileForm } from './profile-form.js'
 
@@ -91,6 +92,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       const household = disclosure('home', 'Household', householdSummary(profile))
       const slots = disclosure('slots', 'Meal slots', slotsSummary(profile))
       const pantry = disclosure('pantry', 'Pantry', pantrySummary(profile))
+      const foods = disclosure('plate', 'Foods', 'Rename foods, or merge two names of one thing')
       const appearance = disclosure('contrast', 'Appearance', appearanceSummary(themePreference()))
       const keys = disclosure('key', 'API keys', 'Loading...')
       const ai = disclosure('sparkle', 'AI', context.capabilities.ai ? 'Available' : 'Off. Platai works fully without it.')
@@ -105,12 +107,13 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       slots.body.append(sections.slots)
       pantry.body.append(sections.pantry)
       keys.body.append(apiKeysSection((count) => keys.setSummary(count ? `${count} key${count === 1 ? '' : 's'}` : 'No keys yet')))
+      foods.body.append(foodsSection((count) => foods.setSummary(`${count} food${count === 1 ? '' : 's'}: rename, or merge two names of one thing`)))
       appearance.body.append(appearanceBody((preference) => appearance.setSummary(appearanceSummary(preference))))
       ai.body.append(aiBody(context))
       backup.body.append(backupSection())
       about.body.append(aboutBody((version) => about.setSummary(`Version ${version}`)))
       body.replaceChildren(el('div', { class: 'disclosure-list' },
-        household.element, slots.element, pantry.element, appearance.element, keys.element, ai.element, backup.element, about.element))
+        household.element, slots.element, pantry.element, foods.element, appearance.element, keys.element, ai.element, backup.element, about.element))
     }, (error) => {
       body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Settings could not be loaded.', load))
     })

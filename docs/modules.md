@@ -76,10 +76,17 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Shopping categories: `src/shared/shopping-categories.json`.
 - Endpoints: `POST /api/ingredients/parse` `{ lines }` (preview parsing of
   lines, used by the editor and by agents), `GET /api/foods?q&category`,
-  `PATCH /api/foods/:id` (`name`, `category`; `409` on a name clash).
-- Endpoints *(planned)*: `POST /api/foods/:id/merge`.
+  `PATCH /api/foods/:id` (`name`, `category`; `409` on a name clash),
+  `POST /api/foods/:id/merge` `{ into }` (moves every recipe line, pantry
+  item and grocery line to `into` and deletes the food, in one transaction).
+  Listed foods carry `recipes`, how many recipes use them.
 - Service contract: `findOrCreateFood(name)`, `getFood(id)`,
-  `listFoods({ q, category })`, `updateFood(id, { name, category })`.
+  `listFoods({ q, category })`, `updateFood(id, { name, category })`,
+  `mergeFood(id, { into })`.
+- Merging needs the features that reference foods, which depend on this one:
+  `app.js` passes `reassignFood(fromId, intoId)` (calling `reassignFood` on
+  recipes, pantry and groceries) and `recipeCounts()` into
+  `createIngredientService`, so ingredients imports none of them.
 
 ### recipes
 
@@ -170,9 +177,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   recipe }`. Deleting a recipe removes it from templates.
 - Modules: `week.js` (date arithmetic on `YYYY-MM-DD`), `validation.js`,
   `templates.js` and `template-routes.js`, `recipe-view.js`.
-- Repository folder `db/repositories/meal-plan/`: `entries.js`, `templates.js`,
-  `transaction.js` (a transaction that nests, so applying a template commits
-  as one).
+- Repository folder `db/repositories/meal-plan/`: `entries.js`, `templates.js`.
+  Writes made of several calls use `db/transaction.js` (`inTransaction`, a
+  transaction that nests), shared with the recipe and grocery repositories so
+  a food merge commits as one.
 - Recipes referenced by plan entries cannot be deleted (`ON DELETE RESTRICT`;
   the recipes service answers `409`).
   - `POST /api/plan/:id/cooked` `{ note?, rating? }` -> `201 { entry, cookLog }`
@@ -295,6 +303,10 @@ kept for the one main action on a page (Save, Approve, Import).
 Pantry (`src/client/pantry/`): items by shopping category, an add field
 that takes a line ("2 kg flour"), search and a staples filter, and a sheet
 per item for amount, unit, note and staple.
+
+Settings has a Foods row (`settings/foods.ts`): search the catalog, open a
+food to rename it or change its category, or merge it into another food
+(confirmed by name). A rename that clashes offers to merge instead.
 
 Groceries (`src/client/groceries/`): the list by category with checked
 lines last in their group (`groups.ts`, pure), each line's recipes from the

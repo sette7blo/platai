@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 
 import { createFoodRepository } from '../db/repositories/foods.js'
+import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import { foodCoreName, guessCategory, normalizeFoodName } from './food-names.js'
 
@@ -31,7 +32,10 @@ function readCategory(value) {
   return value
 }
 
-export function createIngredientService(db) {
+// Foods are referenced by features that depend on this one (recipes, pantry,
+// groceries). app.js passes in how to move their references to another food
+// and how many recipes use each food, so this feature imports none of them.
+export function createIngredientService(db, { reassignFood = () => {}, recipeCounts = () => new Map() } = {}) {
   const foods = createFoodRepository(db)
 
   function requireFood(id) {
@@ -57,7 +61,24 @@ export function createIngredientService(db) {
     const query = typeof q === 'string' ? q.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_LENGTH) : ''
     // "onions" also finds "onion".
     const terms = query ? [...new Set([query, normalizeFoodName(query)])] : []
-    return foods.list({ terms, category: category ? readCategory(category) : undefined }).map(toFood)
+    const counts = recipeCounts()
+    return foods.list({ terms, category: category ? readCategory(category) : undefined })
+      .map((row) => ({ ...toFood(row), recipes: counts.get(Number(row.id)) ?? 0 }))
+  }
+
+  // Moves every recipe line, pantry item and grocery line from one food to
+  // another and deletes the first, all or nothing.
+  function mergeFood(id, input) {
+    const from = requireFood(id)
+    const intoId = input?.into
+    if (!Number.isSafeInteger(intoId)) throw httpError('into must be a food id', 400)
+    if (intoId === id) throw httpError('A food cannot be merged into itself', 400)
+    const into = requireFood(intoId)
+    inTransaction(db, () => {
+      reassignFood(Number(from.id), Number(into.id))
+      foods.remove(Number(from.id))
+    })
+    return toFood(foods.getById(Number(into.id)))
   }
 
   function updateFood(id, changes) {
@@ -69,5 +90,5 @@ export function createIngredientService(db) {
     return toFood(foods.update(id, { name, category }))
   }
 
-  return { findOrCreateFood, getFood, listFoods, updateFood, categories: () => [...CATEGORIES] }
+  return { findOrCreateFood, getFood, listFoods, updateFood, mergeFood, categories: () => [...CATEGORIES] }
 }

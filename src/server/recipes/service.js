@@ -289,6 +289,9 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
     getRecipeRef,
     getRecipeRefs,
     getIngredientLines,
+    // Merging foods (ingredients asks through app.js).
+    reassignFood: (fromId, intoId) => store.reassignFood(fromId, intoId),
+    countRecipesByFood: () => store.countRecipesByFood(),
     listRecipes,
     setImage,
     removeImage,

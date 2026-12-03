@@ -7,7 +7,7 @@ import { foodCoreName, pluralFoodName } from '../ingredients/food-names.js'
 import { parseIngredientLine } from '../ingredients/parse.js'
 import { addDays, startOfWeek } from '../meal-plan/week.js'
 import { httpError } from '../shared/http.js'
-import { formatAmount, mergeKey, mergeParts } from './merge.js'
+import { addAmounts, formatAmount, mergeKey, mergeParts } from './merge.js'
 import { MAX_LINES, checkAmount, readChecked, readDate, readQuantity, readText, readUnit } from './validation.js'
 
 const CATEGORY_LABELS = new Map(JSON.parse(
@@ -204,6 +204,32 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return getLine(id)
   }
 
+  // Merging foods: lines move to the other food; a generated line that now
+  // shares its key with one already there is added to it.
+  function reassignFood(fromId, intoId) {
+    for (const row of lines.listByFood(fromId)) {
+      const key = row.merge_key === null ? null : mergeKey(intoId, row.quantity, row.unit)
+      const sources = JSON.parse(row.sources)
+      const target = row.manual === 0
+        ? lines.listByFood(intoId).find((other) => other.manual === 0 && other.merge_key === key)
+        : null
+      if (!target) {
+        lines.relink(Number(row.id), { foodId: intoId, mergeKey: key, quantity: row.quantity, unit: row.unit, sources, checked: row.checked === 1 })
+        continue
+      }
+      const targetSources = JSON.parse(target.sources)
+      const seen = new Set(targetSources.map((source) => source.entryId))
+      lines.remove(Number(row.id))
+      lines.relink(Number(target.id), {
+        foodId: intoId,
+        mergeKey: key,
+        ...addAmounts(target, row),
+        sources: [...targetSources, ...sources.filter((source) => !seen.has(source.entryId))],
+        checked: target.checked === 1 && row.checked === 1
+      })
+    }
+  }
+
   function removeLine(id) {
     requireRow(id)
     lines.remove(id)
@@ -227,5 +253,5 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return sections.map((section) => `${section.label}\n${section.items.join('\n')}`).join('\n\n') + (sections.length ? '\n' : '')
   }
 
-  return { listLines, getLine, generate, addLine, updateLine, removeLine, clearChecked, exportText }
+  return { listLines, getLine, generate, addLine, updateLine, removeLine, clearChecked, exportText, reassignFood }
 }

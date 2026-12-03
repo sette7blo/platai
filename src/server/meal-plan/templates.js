@@ -3,7 +3,7 @@
 
 import { createPlanEntryRepository } from '../db/repositories/meal-plan/entries.js'
 import { createPlanTemplateRepository } from '../db/repositories/meal-plan/templates.js'
-import { inTransaction } from '../db/repositories/meal-plan/transaction.js'
+import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import { toPlanRecipe } from './recipe-view.js'
 import { readDate } from './validation.js'

@@ -1,5 +1,5 @@
 import { createPlanEntryRepository } from '../db/repositories/meal-plan/entries.js'
-import { inTransaction } from '../db/repositories/meal-plan/transaction.js'
+import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import { toPlanRecipe } from './recipe-view.js'
 import { createPlanTemplates } from './templates.js'

@@ -29,7 +29,16 @@ import { handleStaticClientRoute } from './shared/static-client.js'
 export function createApp({ config, db, clientDist }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
   const profileService = createProfileService(db)
-  const ingredientService = createIngredientService(db)
+  // Merging foods moves the references of every feature that keeps them.
+  // These run only on request, after every service below exists.
+  const ingredientService = createIngredientService(db, {
+    reassignFood: (fromId, intoId) => {
+      recipeService.reassignFood(fromId, intoId)
+      pantryService.reassignFood(fromId, intoId)
+      groceryService.reassignFood(fromId, intoId)
+    },
+    recipeCounts: () => recipeService.countRecipesByFood()
+  })
   const dataDir = config.server.dataDir
   // Recipes do not depend on the profile; they get its clock for the cook log.
   const recipeService = createRecipeService(db, { ingredientService, dataDir, today: () => profileService.today() })

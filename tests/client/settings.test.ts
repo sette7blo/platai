@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { mergeQuestion } from '../../src/client/settings/foods.js'
 import { moveSlot, renameSlot, slotProblem, timeZones, toggleSlot } from '../../src/client/settings/meal-slots.js'
 
 const slots = [
@@ -55,4 +56,11 @@ test('the appearance row names the chosen theme', async () => {
   const { appearanceSummary } = await import('../../src/client/settings/page.js')
   assert.equal(appearanceSummary('system'), 'Match the device')
   assert.equal(appearanceSummary('dark'), 'Dark')
+})
+
+test('the merge question names both foods', () => {
+  const food = (id: number, name: string) => ({ id, name, category: 'produce', recipes: 1 })
+  const question = mergeQuestion(food(1, 'scallion'), food(2, 'green onion'))
+  assert.match(question, /^Merge "scallion" into "green onion"\?/)
+  assert.match(question, /"scallion" is deleted/)
 })
