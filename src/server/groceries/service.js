@@ -1,0 +1,222 @@
+// The grocery list: generated from the meal plan, minus the pantry, plus
+// lines added by hand. instruction.md section 11.
+import fs from 'node:fs'
+
+import { createGroceryRepository } from '../db/repositories/groceries.js'
+import { pluralFoodName } from '../ingredients/food-names.js'
+import { parseIngredientLine } from '../ingredients/parse.js'
+import { addDays, startOfWeek } from '../meal-plan/week.js'
+import { httpError } from '../shared/http.js'
+import { formatAmount, mergeKey, mergeParts } from './merge.js'
+import { MAX_LINES, checkAmount, readChecked, readDate, readQuantity, readText, readUnit } from './validation.js'
+
+const CATEGORY_LABELS = new Map(JSON.parse(
+  fs.readFileSync(new URL('../../shared/shopping-categories.json', import.meta.url), 'utf8')
+).map((category) => [category.key, category.label]))
+
+export function createGroceryService(db, { mealPlanService, recipeService, pantryService, ingredientService, profileService }) {
+  const lines = createGroceryRepository(db)
+
+  function requireRow(id) {
+    const row = Number.isSafeInteger(id) ? lines.getById(id) : null
+    if (!row) throw httpError('Grocery line not found', 404)
+    return row
+  }
+
+  // Food names are read at display time, so a renamed food shows its new name.
+  function namer() {
+    const cache = new Map()
+    return (foodId) => {
+      if (!cache.has(foodId)) cache.set(foodId, ingredientService.getFood(foodId))
+      return cache.get(foodId)
+    }
+  }
+
+  function toLine(row, unitSystem, foodOf) {
+    const food = row.food_id === null ? null : foodOf(Number(row.food_id))
+    const counted = row.unit === null && row.quantity !== null && row.quantity > 1
+    return {
+      id: Number(row.id),
+      foodId: food ? food.id : null,
+      food: food ? (counted ? pluralFoodName(food.name) : food.name) : null,
+      category: food ? food.category : row.category,
+      quantity: row.quantity,
+      unit: row.unit,
+      display: formatAmount(row.quantity, row.unit, unitSystem),
+      text: row.text,
+      checked: row.checked === 1,
+      manual: row.manual === 1,
+      sources: JSON.parse(row.sources)
+    }
+  }
+
+  function sortLines(list) {
+    const order = ingredientService.categories()
+    const rank = (category) => {
+      const index = order.indexOf(category)
+      return index === -1 ? order.length : index
+    }
+    const name = (line) => line.food ?? line.text
+    return list.sort((a, b) => rank(a.category) - rank(b.category) ||
+      name(a).localeCompare(name(b), undefined, { sensitivity: 'base' }) || a.id - b.id)
+  }
+
+  function currentLines() {
+    const unitSystem = profileService.getUnitSystem()
+    const foodOf = namer()
+    return sortLines(lines.list().map((row) => toLine(row, unitSystem, foodOf)))
+  }
+
+  function listLines() {
+    return { lines: currentLines(), range: lines.getRange() }
+  }
+
+  function getLine(id) {
+    return toLine(requireRow(id), profileService.getUnitSystem(), namer())
+  }
+
+  // Default: today to the end of the profile's week; `to` alone starts today,
+  // `from` alone runs to the end of that week.
+  function readGenerateRange({ from, to }) {
+    const start = from === undefined ? profileService.today() : readDate(from, 'from')
+    const end = to === undefined ? addDays(startOfWeek(start, profileService.getWeekStart()), 6) : readDate(to, 'to')
+    return { from: start, to: end }
+  }
+
+  // The plan's recipes, scaled to their servings, merged by food, minus what
+  // the pantry covers. Optional lines and lines without a food are left out.
+  function plannedGroups(range) {
+    const { entries } = mealPlanService.listEntries(range)
+    const planned = entries.filter((entry) => entry.recipe !== null)
+    const recipes = recipeService.getIngredientLines(planned.map((entry) => entry.recipe.slug))
+    const parts = []
+    for (const entry of planned) {
+      const recipe = recipes.get(entry.recipe.slug)
+      if (!recipe) continue
+      const factor = entry.servings / recipe.servings
+      const source = { entryId: entry.id, recipeId: recipe.id, date: entry.date }
+      for (const line of recipe.lines) {
+        if (line.optional || line.foodId === null) continue
+        const amount = line.quantityMax ?? line.quantity
+        const quantity = amount === null ? null : amount * factor
+        parts.push({ foodId: line.foodId, quantity, unit: quantity === null ? null : line.unit, source })
+      }
+    }
+    const groups = []
+    for (const group of mergeParts(parts)) {
+      const cover = pantryService.coverage({ foodId: group.foodId, quantity: group.quantity, unit: group.unit })
+      if (cover.covered === 'full') continue
+      if (cover.covered === 'partial') groups.push({ ...group, quantity: cover.remaining.quantity })
+      else groups.push(group)
+    }
+    return groups
+  }
+
+  // Replaces the generated lines. A line keeps its check when its key was
+  // checked before; a manual line for the same key takes its place.
+  function generate(input = {}) {
+    const range = readGenerateRange(input)
+    const groups = plannedGroups(range)
+    const foodOf = namer()
+    lines.transaction(() => {
+      const before = lines.list()
+      const checked = new Set(before.filter((row) => row.manual === 0 && row.checked === 1).map((row) => row.merge_key))
+      const manual = new Set(before.filter((row) => row.manual === 1 && row.merge_key !== null).map((row) => row.merge_key))
+      lines.removeGenerated()
+      for (const group of groups) {
+        if (manual.has(group.key)) continue
+        const food = foodOf(group.foodId)
+        lines.insert({
+          foodId: group.foodId,
+          quantity: group.quantity,
+          unit: group.unit,
+          text: food?.name ?? '',
+          category: food?.category ?? 'other',
+          checked: checked.has(group.key),
+          manual: false,
+          mergeKey: group.key,
+          sources: group.sources
+        })
+      }
+      lines.setRange(range.from, range.to)
+    })
+    return listLines()
+  }
+
+  // A typed line, parsed like an ingredient line. Text that names no food is
+  // kept as it is.
+  function parseText(text) {
+    const parsed = parseIngredientLine(text)
+    if (!parsed.food) return { foodId: null, quantity: null, unit: null, text, category: 'other', mergeKey: null }
+    const food = ingredientService.findOrCreateFood(parsed.food)
+    const amount = parsed.quantityMax ?? parsed.quantity
+    const quantity = amount === null ? null : readQuantity(amount)
+    const unit = quantity === null ? null : parsed.unit
+    return { foodId: food.id, quantity, unit, text, category: food.category, mergeKey: mergeKey(food.id, quantity, unit) }
+  }
+
+  function addLine(body) {
+    const fields = parseText(readText(body.text))
+    if (lines.count() >= MAX_LINES) throw httpError(`The grocery list holds at most ${MAX_LINES} lines`, 400)
+    return getLine(Number(lines.insert({ ...fields, checked: false, manual: true }).id))
+  }
+
+  // Checking a line with a food can add it to the pantry; unchecking leaves
+  // the pantry alone. Editing a generated line makes it manual.
+  function updateLine(id, changes) {
+    const row = requireRow(id)
+    let next = {
+      foodId: row.food_id === null ? null : Number(row.food_id),
+      quantity: row.quantity,
+      unit: row.unit,
+      text: row.text,
+      category: row.category,
+      checked: row.checked === 1,
+      manual: row.manual === 1,
+      mergeKey: row.merge_key
+    }
+    const edited = changes.text !== undefined || changes.quantity !== undefined || changes.unit !== undefined
+    if (changes.text !== undefined) next = { ...next, ...parseText(readText(changes.text)) }
+    if (changes.quantity !== undefined) next.quantity = readQuantity(changes.quantity)
+    if (changes.unit !== undefined) next.unit = readUnit(changes.unit)
+    else if (changes.quantity === null) next.unit = null
+    if (edited) {
+      checkAmount(next.quantity, next.unit)
+      next.manual = true
+      if (next.foodId !== null) next.mergeKey = mergeKey(next.foodId, next.quantity, next.unit)
+    }
+    const nowChecked = changes.checked === undefined ? next.checked : readChecked(changes.checked)
+    const stock = nowChecked && !next.checked && next.foodId !== null && profileService.getProfile().addCheckedGroceriesToPantry
+    next.checked = nowChecked
+    lines.transaction(() => {
+      lines.update(id, next)
+      if (stock) pantryService.addStock({ foodId: next.foodId, quantity: next.quantity, unit: next.unit })
+    })
+    return getLine(id)
+  }
+
+  function removeLine(id) {
+    requireRow(id)
+    lines.remove(id)
+  }
+
+  function clearChecked() {
+    return { removed: lines.removeChecked() }
+  }
+
+  // Unchecked lines as plain text, grouped under category headings.
+  function exportText() {
+    const sections = []
+    for (const line of currentLines()) {
+      if (line.checked) continue
+      const label = CATEGORY_LABELS.get(line.category) ?? 'Other'
+      if (sections.at(-1)?.label !== label) sections.push({ label, items: [] })
+      // A line typed by hand reads as it was typed.
+      const item = line.manual || line.food === null ? line.text : `${line.display} ${line.food}`.trim()
+      sections.at(-1).items.push(`- ${item}`)
+    }
+    return sections.map((section) => `${section.label}\n${section.items.join('\n')}`).join('\n\n') + (sections.length ? '\n' : '')
+  }
+
+  return { listLines, getLine, generate, addLine, updateLine, removeLine, clearChecked, exportText }
+}
