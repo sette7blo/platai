@@ -190,6 +190,25 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
     return new Map(store.listByIds(unique).map((row) => [Number(row.id), toRef(row)]))
   }
 
+  // Structured lines for the grocery list, by slug: Map slug -> { id,
+  // servings, lines }. Unknown slugs are left out.
+  function getIngredientLines(slugs) {
+    const result = new Map()
+    for (const slug of new Set(slugs)) {
+      const row = store.getBySlug(slug)
+      if (!row) continue
+      const lines = store.listIngredients(Number(row.id)).map((line) => ({
+        foodId: line.food_id === null ? null : Number(line.food_id),
+        quantity: line.quantity,
+        quantityMax: line.quantity_max,
+        unit: line.unit,
+        optional: line.optional === 1
+      }))
+      result.set(slug, { id: Number(row.id), servings: row.servings, lines })
+    }
+    return result
+  }
+
   // The file is written before the recipe changes; if saving the reference
   // fails, the unreferenced file is swept later.
   function setImage(slug, buffer) {
@@ -267,6 +286,7 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
     deleteRecipe,
     getRecipeRef,
     getRecipeRefs,
+    getIngredientLines,
     listRecipes,
     setImage,
     removeImage,

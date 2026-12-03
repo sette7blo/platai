@@ -106,7 +106,9 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   `exportLibrary(options)`, `logCooked(slug, { date?, servings?, note?,
   rating? })`, `listCookLog(query)`, `deleteCookLogEntry(id)`, `getRecipeRef(slug)` and `getRecipeRefs(ids)` (the
   short form other features show: `{ id, slug, name, image, totalMinutes,
-  servings, archived }`; `getRecipeRefs` returns a map by id).
+  servings, archived }`; `getRecipeRefs` returns a map by id), and
+  `getIngredientLines(slugs)` for groceries (map by slug of `{ id, servings,
+  lines }`, each line `{ foodId, quantity, quantityMax, unit, optional }`).
 - Export format: `export.js`; the JSON import reads it back.
 - Cook log (`cook-log.js`, repository `cook-log`):
   - `POST /api/recipes/:slug/cooked` `{ date?, servings?, note?, rating? }` ->
@@ -203,10 +205,25 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/groceries/`. Repository: `groceries`.
 - Depends on: meal-plan, recipes, pantry, ingredients, profile.
 - Spec: instruction.md section 11.
-- Endpoints *(planned)*: `GET /api/groceries`, `POST /api/groceries/generate`
-  `{ from, to }`, `POST /api/groceries` (manual line), `PATCH|DELETE
-  /api/groceries/:id`, `POST /api/groceries/clear-checked`,
-  `GET /api/groceries/export.txt`.
+- Files: `service.js`, `merge.js` (pure merging and amount display),
+  `validation.js`, `routes.js`; repository `db/repositories/groceries.js`
+  (`grocery_lines` and the one-row `grocery_list` with the last range,
+  migration 11).
+- Endpoints: `GET /api/groceries` -> `{ lines, range }` (by shopping
+  category, then food; each line has `display` in the profile unit system);
+  `POST /api/groceries/generate` `{ from?, to? }` (default today to the end
+  of the profile week, at most 62 days); `POST /api/groceries` `{ text }`
+  (manual line); `PATCH|DELETE /api/groceries/:id`;
+  `POST /api/groceries/clear-checked`; `GET /api/groceries/export.txt`.
+- Uses `recipeService.getIngredientLines(slugs)`, `mealPlanService.listEntries`,
+  `pantryService.coverage` and `addStock`.
+- `merge_key` is the food and how its amounts combine (weight, volume, count,
+  one count unit, or "some"); generated lines never share one (unique index),
+  and a manual line with the same key replaces the generated one. With the
+  "as written" unit system a single source keeps its unit and a sum takes
+  the largest unit that went into it.
+- Checking a line adds it to the pantry when the profile says so, so
+  regenerating drops what was bought.
 
 ### backup
 

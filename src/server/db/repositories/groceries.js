@@ -1,0 +1,73 @@
+const COLUMNS = 'id, food_id, quantity, unit, text, category, checked, manual, merge_key, sources, updated_at'
+
+export function createGroceryRepository(db) {
+  function transaction(run) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const result = run()
+      db.exec('COMMIT')
+      return result
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  function getById(id) {
+    return db.prepare(`SELECT ${COLUMNS} FROM grocery_lines WHERE id = ?`).get(id) ?? null
+  }
+
+  // Unsorted: the service orders by shopping category.
+  function list() {
+    return db.prepare(`SELECT ${COLUMNS} FROM grocery_lines`).all()
+  }
+
+  function count() {
+    return Number(db.prepare('SELECT COUNT(*) AS n FROM grocery_lines').get().n)
+  }
+
+  function insert({ foodId, quantity, unit, text, category, checked = false, manual, mergeKey, sources = [] }) {
+    const result = db.prepare(`
+      INSERT INTO grocery_lines (food_id, quantity, unit, text, category, checked, manual, merge_key, sources)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(foodId, quantity, unit, text, category, checked ? 1 : 0, manual ? 1 : 0, mergeKey, JSON.stringify(sources))
+    return getById(Number(result.lastInsertRowid))
+  }
+
+  function update(id, { foodId, quantity, unit, text, category, checked, manual, mergeKey }) {
+    db.prepare(`
+      UPDATE grocery_lines
+      SET food_id = ?, quantity = ?, unit = ?, text = ?, category = ?, checked = ?, manual = ?, merge_key = ?,
+          updated_at = datetime('now')
+      WHERE id = ?
+    `).run(foodId, quantity, unit, text, category, checked ? 1 : 0, manual ? 1 : 0, mergeKey, id)
+    return getById(id)
+  }
+
+  function remove(id) {
+    return Number(db.prepare('DELETE FROM grocery_lines WHERE id = ?').run(id).changes) > 0
+  }
+
+  function removeChecked() {
+    return Number(db.prepare('DELETE FROM grocery_lines WHERE checked = 1').run().changes)
+  }
+
+  function removeGenerated() {
+    db.prepare('DELETE FROM grocery_lines WHERE manual = 0').run()
+  }
+
+  function getRange() {
+    const row = db.prepare('SELECT range_from, range_to, generated_at FROM grocery_list WHERE id = 1').get()
+    return row ? { from: row.range_from, to: row.range_to, generatedAt: row.generated_at } : null
+  }
+
+  function setRange(from, to) {
+    db.prepare(`
+      INSERT INTO grocery_list (id, range_from, range_to) VALUES (1, ?, ?)
+      ON CONFLICT (id) DO UPDATE SET range_from = excluded.range_from, range_to = excluded.range_to,
+        generated_at = datetime('now')
+    `).run(from, to)
+  }
+
+  return { transaction, getById, list, count, insert, update, remove, removeChecked, removeGenerated, getRange, setRange }
+}

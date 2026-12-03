@@ -268,6 +268,41 @@ export const MIGRATIONS = [
         )
       `)
     }
+  },
+  {
+    version: 11,
+    name: 'grocery list',
+    up(db) {
+      // One current list. merge_key is the food and how its amounts combine
+      // (dimension, count unit or "some"); generated lines never share one.
+      // grocery_list holds the single row with the range last generated.
+      db.exec(`
+        CREATE TABLE grocery_lines (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          food_id INTEGER REFERENCES foods (id) ON DELETE RESTRICT,
+          quantity REAL,
+          unit TEXT,
+          text TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'other',
+          checked INTEGER NOT NULL DEFAULT 0 CHECK (checked IN (0, 1)),
+          manual INTEGER NOT NULL DEFAULT 0 CHECK (manual IN (0, 1)),
+          merge_key TEXT,
+          sources TEXT NOT NULL DEFAULT '[]',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          CHECK (quantity IS NOT NULL OR unit IS NULL)
+        );
+
+        CREATE UNIQUE INDEX grocery_lines_generated_key ON grocery_lines (merge_key) WHERE manual = 0;
+
+        CREATE TABLE grocery_list (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          range_from TEXT NOT NULL,
+          range_to TEXT NOT NULL,
+          generated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+      `)
+    }
   }
 ]
 
