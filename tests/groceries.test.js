@@ -44,7 +44,7 @@ async function withGroceries(run) {
     // Next week: outside the default range.
     mealPlanService.createEntry({ date: '2026-03-10', slot: 'dinner', recipe: 'bread', servings: 8 })
     return await run({
-      db, service, pantryService, profileService, ingredientService, routes: createGroceryRoutes(service)
+      db, service, pantryService, profileService, ingredientService, recipeService, mealPlanService, routes: createGroceryRoutes(service)
     })
   } finally {
     db.close()
@@ -88,7 +88,7 @@ test('generating scales, merges by food and skips optional lines and notes', () 
   const { lines, range } = service.generate()
   assert.deepEqual([range.from, range.to], ['2026-03-02', '2026-03-08'])
   const food = byFood(lines)
-  assert.deepEqual(Object.keys(food).sort(), ['berry', 'eggs', 'flour', 'salt', 'sugar', 'tomato'])
+  assert.deepEqual(Object.keys(food).sort(), ['berries', 'eggs', 'flour', 'salt', 'sugar', 'tomatoes'])
   // 2 cups from pancakes and 8 tbsp from bread.
   assert.equal(food.flour.display, '2 1/2 cups')
   assert.deepEqual([food.flour.quantity, food.flour.unit], [2.5, 'cup'])
@@ -97,10 +97,27 @@ test('generating scales, merges by food and skips optional lines and notes', () 
   assert.deepEqual([food.eggs.quantity, food.eggs.unit, food.eggs.display], [5, null, '5'])
   // A range uses its upper end, scaled: one source keeps its unit.
   assert.equal(food.sugar.display, '4 tbsp')
-  assert.equal(food.tomato.display, '2 cans')
+  assert.equal(food.tomatoes.display, '2 cans')
   // "salt" and "1 pinch salt" make one line with no amount.
   assert.deepEqual([food.salt.quantity, food.salt.display], [null, ''])
   assert.ok(lines.every((line) => !line.manual && !line.checked))
+}))
+
+test('generated lines read as the recipes wrote the food', () => withGroceries(({ service, recipeService, mealPlanService, ingredientService }) => {
+  recipeService.createRecipe({ name: 'Salsa', servings: 2, ingredients: ['1 can tomato', '2 cloves minced garlic', 'a few small peppers', '1 large onion'] })
+  mealPlanService.createEntry({ date: '2026-03-05', slot: 'dinner', recipe: 'salsa', servings: 2 })
+  const food = byFood(service.generate().lines)
+  // "tomatoes" in one recipe and "tomato" in another: the plural wins.
+  assert.equal(food.tomatoes.display, '3 cans')
+  assert.equal(food.garlic.display, '2 cloves')
+  assert.ok(food.peppers)
+  // Counted lines follow the count.
+  assert.ok(food.onion)
+  assert.equal(service.exportText().includes('- 3 cans tomatoes'), true)
+  // A renamed food shows its new name.
+  const tomato = ingredientService.listFoods({ q: 'tomato' })[0]
+  ingredientService.updateFood(tomato.id, { name: 'plum tomato' })
+  assert.equal(byFood(service.listLines().lines)['plum tomato'].display, '3 cans')
 }))
 
 test('the range defaults to the rest of the week and is checked', () => withGroceries(({ service }) => {
@@ -123,21 +140,21 @@ test('the pantry covers lines fully or in part, and staples never appear', () =>
   assert.equal(food.flour.display, '1 1/2 cups')
   assert.equal(food.salt, undefined)
   assert.equal(food.eggs, undefined)
-  assert.equal(food.tomato, undefined)
+  assert.equal(food.tomatoes, undefined)
   assert.ok(food.sugar)
 }))
 
 test('regenerating keeps checks and manual lines and never duplicates', () => withGroceries(({ service, profileService }) => {
   profileService.updateProfile({ addCheckedGroceriesToPantry: false })
   const first = byFood(service.generate().lines)
-  service.updateLine(first.tomato.id, { checked: true })
+  service.updateLine(first.tomatoes.id, { checked: true })
   const manual = service.addLine({ text: '3 eggs' })
   assert.equal(manual.manual, true)
   service.addLine({ text: 'kitchen roll' })
 
   const again = service.generate().lines
   const food = byFood(again)
-  assert.equal(food.tomato.checked, true)
+  assert.equal(food.tomatoes.checked, true)
   // The manual "3 eggs" replaces the generated eggs line.
   assert.equal(again.filter((line) => line.foodId === manual.foodId).length, 1)
   assert.equal(food.eggs.manual, true)
@@ -147,8 +164,8 @@ test('regenerating keeps checks and manual lines and never duplicates', () => wi
 
 test('a checked line that went into the pantry is covered on regenerating', () => withGroceries(({ service }) => {
   const first = byFood(service.generate().lines)
-  service.updateLine(first.tomato.id, { checked: true })
-  assert.equal(byFood(service.generate().lines).tomato, undefined)
+  service.updateLine(first.tomatoes.id, { checked: true })
+  assert.equal(byFood(service.generate().lines).tomatoes, undefined)
 }))
 
 test('manual lines are parsed; unparsed text is kept', () => withGroceries(({ service }) => {
@@ -198,7 +215,7 @@ test('amounts follow the profile unit system', () => withGroceries(({ service, p
   profileService.updateProfile({ unitSystem: 'metric' })
   const food = byFood(service.listLines().lines)
   assert.match(food.flour.display, / ml$/)
-  assert.equal(food.tomato.display, '2 cans')
+  assert.equal(food.tomatoes.display, '2 cans')
 }))
 
 test('lines are grouped by category, then food', () => withGroceries(({ service, ingredientService }) => {

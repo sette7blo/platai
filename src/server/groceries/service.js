@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 
 import { createGroceryRepository } from '../db/repositories/groceries.js'
-import { pluralFoodName } from '../ingredients/food-names.js'
+import { foodCoreName, pluralFoodName } from '../ingredients/food-names.js'
 import { parseIngredientLine } from '../ingredients/parse.js'
 import { addDays, startOfWeek } from '../meal-plan/week.js'
 import { httpError } from '../shared/http.js'
@@ -32,13 +32,22 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     }
   }
 
+  // A counted line follows its count ("4 eggs"); any other generated line
+  // reads as the recipes wrote the food ("berries", "2 cans tomatoes") while
+  // that still names the catalog food, so a renamed or merged food shows its
+  // new name.
+  function foodName(row, food) {
+    if (row.unit === null && row.quantity !== null) return row.quantity > 1 ? pluralFoodName(food.name) : food.name
+    const written = row.manual === 0 && row.text && foodCoreName(row.text).toLowerCase() === food.name.toLowerCase()
+    return written ? row.text : food.name
+  }
+
   function toLine(row, unitSystem, foodOf) {
     const food = row.food_id === null ? null : foodOf(Number(row.food_id))
-    const counted = row.unit === null && row.quantity !== null && row.quantity > 1
     return {
       id: Number(row.id),
       foodId: food ? food.id : null,
-      food: food ? (counted ? pluralFoodName(food.name) : food.name) : null,
+      food: food ? foodName(row, food) : null,
       category: food ? food.category : row.category,
       quantity: row.quantity,
       unit: row.unit,
@@ -99,7 +108,7 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
         if (line.optional || line.foodId === null) continue
         const amount = line.quantityMax ?? line.quantity
         const quantity = amount === null ? null : amount * factor
-        parts.push({ foodId: line.foodId, quantity, unit: quantity === null ? null : line.unit, source })
+        parts.push({ foodId: line.foodId, foodText: line.foodText, quantity, unit: quantity === null ? null : line.unit, source })
       }
     }
     const groups = []
@@ -130,7 +139,7 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
           foodId: group.foodId,
           quantity: group.quantity,
           unit: group.unit,
-          text: food?.name ?? '',
+          text: group.written ?? food?.name ?? '',
           category: food?.category ?? 'other',
           checked: checked.has(group.key),
           manual: false,

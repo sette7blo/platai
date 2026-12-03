@@ -1,5 +1,6 @@
 // Merging scaled recipe lines into grocery lines, and how an amount is shown.
 // Pure: no database. instruction.md section 11.
+import { normalizeFoodName, stripDescriptors } from '../ingredients/food-names.js'
 import { convert, displayAmount, formatQuantity, getUnit } from '../ingredients/units.js'
 
 const round = (value) => Math.round(value * 1e6) / 1e6
@@ -40,9 +41,17 @@ function combine(parts) {
   return { quantity: round(shown.quantity), unit: shown.unit }
 }
 
-// `parts`: [{ foodId, quantity, unit, source }], already scaled, ranges at
-// their upper end. Returns one group per merge key, in first-seen order:
-// [{ key, foodId, quantity, unit, sources }].
+// The name to shop by from the foods as the recipes wrote them, without
+// preparation words: a plural when any recipe used one ("tomatoes"), since
+// a list reads naturally that way; null when no recipe kept its wording.
+export function writtenName(texts) {
+  const names = texts.filter(Boolean).map(stripDescriptors).filter(Boolean)
+  return names.find((name) => normalizeFoodName(name).toLowerCase() !== name.toLowerCase()) ?? names[0] ?? null
+}
+
+// `parts`: [{ foodId, foodText?, quantity, unit, source }], already scaled,
+// ranges at their upper end. Returns one group per merge key, in first-seen
+// order: [{ key, foodId, written, quantity, unit, sources }].
 export function mergeParts(parts) {
   const groups = new Map()
   for (const part of parts) {
@@ -54,7 +63,7 @@ export function mergeParts(parts) {
     if (!seen) group.sources.push(part.source)
   }
   return [...groups.values()].map(({ key, foodId, parts: grouped, sources }) => ({
-    key, foodId, ...combine(grouped), sources
+    key, foodId, written: writtenName(grouped.map((part) => part.foodText)), ...combine(grouped), sources
   }))
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { formatAmount, mergeKey, mergeParts } from '../src/server/groceries/merge.js'
+import { formatAmount, mergeKey, mergeParts, writtenName } from '../src/server/groceries/merge.js'
 
 const part = (foodId, quantity, unit, entryId = 1) => ({ foodId, quantity, unit, source: { entryId, recipeId: 1, date: '2026-03-03' } })
 const amounts = (groups) => groups.map((group) => [group.foodId, group.quantity, group.unit])
@@ -55,4 +55,14 @@ test('amounts are shown in the profile unit system', () => {
   assert.equal(formatAmount(3, null, 'original'), '3')
   assert.equal(formatAmount(null, null, 'metric'), '')
   assert.match(formatAmount(1.5, 'cup', 'metric'), / ml$/)
+})
+
+test('the written name drops preparation words and prefers a plural', () => {
+  assert.equal(writtenName(['minced garlic']), 'garlic')
+  assert.equal(writtenName(['tomato', 'tomatoes']), 'tomatoes')
+  assert.equal(writtenName(['salt', 'salt']), 'salt')
+  assert.equal(writtenName(['large eggs']), 'eggs')
+  assert.equal(writtenName([null, undefined]), null)
+  const groups = mergeParts([{ ...part(1, 1, 'can'), foodText: 'tomato' }, { ...part(1, 2, 'can', 2), foodText: 'chopped tomatoes' }])
+  assert.equal(groups[0].written, 'tomatoes')
 })

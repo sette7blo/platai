@@ -199,6 +199,8 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
       if (!row) continue
       const lines = store.listIngredients(Number(row.id)).map((line) => ({
         foodId: line.food_id === null ? null : Number(line.food_id),
+        // The food as the recipe wrote it ("tomatoes"), or null.
+        foodText: line.food_text ?? null,
         quantity: line.quantity,
         quantityMax: line.quantity_max,
         unit: line.unit,
