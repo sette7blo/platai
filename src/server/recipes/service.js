@@ -1,0 +1,226 @@
+import { createRecipeStore } from '../db/repositories/recipes/store.js'
+import { createRecipeSearch } from '../db/repositories/recipes/search.js'
+import { httpError } from '../shared/http.js'
+import { pluralFoodName } from '../ingredients/food-names.js'
+import { toSchemaOrg } from './export.js'
+import { resolveImage, storeImage } from './media.js'
+import { uniqueSlug } from './slug.js'
+import { RECIPE_CATEGORIES, validateRecipe } from './validation.js'
+
+const SORTS = ['name', 'newest']
+const MAX_LIMIT = 200
+
+function totalMinutes(row) {
+  if (row.total_minutes !== null) return row.total_minutes
+  if (row.prep_minutes === null && row.cook_minutes === null) return null
+  return (row.prep_minutes ?? 0) + (row.cook_minutes ?? 0)
+}
+
+function toSummary(row, tags) {
+  return {
+    id: Number(row.id),
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    servings: row.servings,
+    prepMinutes: row.prep_minutes,
+    cookMinutes: row.cook_minutes,
+    totalMinutes: totalMinutes(row),
+    category: row.category,
+    cuisine: row.cuisine,
+    tags,
+    image: row.image,
+    favourite: row.favourite === 1,
+    rating: row.rating,
+    archived: row.archived_at !== null,
+    archivedAt: row.archived_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+function readInteger(value, field, min, max) {
+  if (value === null || value === '') return undefined
+  const number = Number(value)
+  if (!Number.isInteger(number) || number < min || number > max) throw httpError(`${field} must be a whole number from ${min} to ${max}`, 400)
+  return number
+}
+
+function readFlag(value) {
+  return value === '1' || value === 'true'
+}
+
+export function createRecipeService(db, { ingredientService, dataDir }) {
+  const store = createRecipeStore(db)
+  const search = createRecipeSearch(db)
+
+  function requireRow(slug) {
+    const row = typeof slug === 'string' ? store.getBySlug(slug) : null
+    if (!row) throw httpError('Recipe not found', 404)
+    return row
+  }
+
+  function tagsById(ids) {
+    const map = new Map(ids.map((id) => [id, []]))
+    for (const row of store.listTags(ids)) map.get(Number(row.recipe_id)).push(row.tag)
+    return map
+  }
+
+  function toRecipe(row) {
+    const id = Number(row.id)
+    const foods = new Map()
+    const foodName = (foodId) => {
+      if (!foods.has(foodId)) foods.set(foodId, ingredientService.getFood(foodId)?.name ?? null)
+      return foods.get(foodId)
+    }
+    return {
+      ...toSummary(row, tagsById([id]).get(id)),
+      yieldText: row.yield_text,
+      ingredients: store.listIngredients(id).map((line) => {
+        const food = line.food_id === null ? null : foodName(Number(line.food_id))
+        return {
+          group: line.group_name,
+          quantity: line.quantity,
+          quantityMax: line.quantity_max,
+          unit: line.unit,
+          foodId: line.food_id === null ? null : Number(line.food_id),
+          food,
+          // For counted lines ("3 eggs"), which scaling can turn plural.
+          foodPlural: food === null ? null : pluralFoodName(food),
+          note: line.note,
+          optional: line.optional === 1,
+          original: line.original
+        }
+      }),
+      steps: JSON.parse(row.steps),
+      sourceUrl: row.source_url,
+      sourceName: row.source_name,
+      notes: row.notes
+    }
+  }
+
+  // Foods are found or created before the recipe transaction; a food left
+  // unused by a failed save is harmless and reused next time.
+  function resolveFoods(lines) {
+    return lines.map((line) => {
+      if (line.foodId !== null) {
+        if (!ingredientService.getFood(line.foodId)) throw httpError(`ingredients foodId ${line.foodId} does not exist`, 400)
+        return line
+      }
+      return { ...line, foodId: line.food ? ingredientService.findOrCreateFood(line.food).id : null }
+    })
+  }
+
+  function splitInput(data) {
+    const { ingredients, tags, archived, ...fields } = data
+    return { fields, ingredients: ingredients && resolveFoods(ingredients), tags, archived }
+  }
+
+  // `image` is an already stored image (from an import); one that no longer
+  // exists is dropped rather than blocking the recipe.
+  function createRecipe(input, { image } = {}) {
+    const data = validateRecipe(input, { partial: false })
+    const parts = splitInput(data)
+    if (image && resolveImage(dataDir, image)) parts.fields.image = image
+    const slug = uniqueSlug(data.name, store.slugExists)
+    store.insert({ slug, ...parts, ingredients: parts.ingredients ?? [], tags: parts.tags ?? [], archived: parts.archived })
+    return toRecipe(store.getBySlug(slug))
+  }
+
+  function getRecipe(slug) {
+    return toRecipe(requireRow(slug))
+  }
+
+  function updateRecipe(slug, input) {
+    const row = requireRow(slug)
+    const data = validateRecipe(input, { partial: true })
+    store.update(Number(row.id), splitInput(data))
+    return toRecipe(store.getBySlug(slug))
+  }
+
+  function deleteRecipe(slug) {
+    store.remove(Number(requireRow(slug).id))
+  }
+
+  // The file is written before the recipe changes; if saving the reference
+  // fails, the unreferenced file is swept later.
+  function setImage(slug, buffer) {
+    const row = requireRow(slug)
+    const image = storeImage(dataDir, buffer)
+    store.update(Number(row.id), { fields: { image } })
+    return toRecipe(store.getBySlug(slug))
+  }
+
+  function removeImage(slug) {
+    const row = requireRow(slug)
+    store.update(Number(row.id), { fields: { image: null } })
+    return toRecipe(store.getBySlug(slug))
+  }
+
+  // schema.org JSON; personal notes only when asked for.
+  function exportRecipe(slug, options) {
+    return toSchemaOrg(getRecipe(slug), options)
+  }
+
+  function exportLibrary({ includeArchived = false, ...options } = {}) {
+    return store.listSlugs({ includeArchived }).map((slug) => exportRecipe(slug, options))
+  }
+
+  // Stores an image for a recipe that does not exist yet (an import draft).
+  function storeImageFile(buffer) {
+    return storeImage(dataDir, buffer)
+  }
+
+  // Recipes with the same source URL or the same name, case and spacing aside.
+  function findDuplicates({ sourceUrl, name }) {
+    const normalizedName = String(name ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+    return store.findDuplicates({ sourceUrl: sourceUrl ?? null, normalizedName })
+  }
+
+  // Every image URL a recipe uses, for the media sweep.
+  function listImageUrls() {
+    return store.listImages()
+  }
+
+  // `query` holds raw query-string values.
+  function listRecipes(query = {}) {
+    const q = typeof query.q === 'string' ? query.q.replace(/\s+/g, ' ').trim().slice(0, 100) : ''
+    const category = query.category || undefined
+    if (category && !RECIPE_CATEGORIES.includes(category)) {
+      throw httpError(`category must be one of: ${RECIPE_CATEGORIES.join(', ')}`, 400)
+    }
+    const sort = query.sort || 'name'
+    if (!SORTS.includes(sort)) throw httpError(`sort must be one of: ${SORTS.join(', ')}`, 400)
+
+    const foodIds = q ? ingredientService.listFoods({ q }).slice(0, 500).map((food) => food.id) : []
+    const { rows, total } = search.list({
+      q,
+      foodIds,
+      category,
+      tag: query.tag ? query.tag.trim().toLowerCase() : undefined,
+      favourite: readFlag(query.favourite),
+      maxMinutes: readInteger(query.maxMinutes ?? null, 'maxMinutes', 0, 10000),
+      archived: readFlag(query.archived),
+      sort,
+      limit: readInteger(query.limit ?? null, 'limit', 1, MAX_LIMIT) ?? 50,
+      offset: readInteger(query.offset ?? null, 'offset', 0, Number.MAX_SAFE_INTEGER) ?? 0
+    })
+    const tags = tagsById(rows.map((row) => Number(row.id)))
+    return { recipes: rows.map((row) => toSummary(row, tags.get(Number(row.id)))), total }
+  }
+
+  return {
+    createRecipe,
+    getRecipe,
+    updateRecipe,
+    deleteRecipe,
+    listRecipes,
+    setImage,
+    removeImage,
+    storeImageFile,
+    listImageUrls,
+    findDuplicates,
+    exportRecipe,
+    exportLibrary
+  }
+}

@@ -12,4 +12,19 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ## [Unreleased]
 
 - Project foundation: Node.js server with SQLite migrations, API keys, capabilities endpoint, web app shell, Docker image and CI.
+- Profile settings: `GET` and `PATCH /api/profile` for display name, time zone, unit system, week start, default servings, meal slots and pantry behavior.
+- Ingredient units with exact conversion and friendly display, and a deterministic ingredient line parser previewable at `POST /api/ingredients/parse`.
+- Food catalog with singular name matching and a guessed shopping category: `GET /api/foods`, `PATCH /api/foods/:id`. Adds database migration 2.
+- Recipes API with structured ingredients, search, filters, sorting and archiving: `GET|POST /api/recipes`, `GET|PATCH|DELETE /api/recipes/:slug`. Adds database migration 3.
+- Recipe images: upload (JPEG, PNG, WebP up to 10 MB, checked by content), remove, served from `/media/recipes/`; unused images are deleted after 24 hours.
+- Recipe export as schema.org JSON with Platai fields: `GET /api/recipes/:slug/export` and `GET /api/recipes/export` for the whole library.
+- Inbox with schema.org JSON import (including Platai exports) and recipe URL import from JSON-LD; duplicates are flagged and discarded items purged after 30 days. New setting `IMPORT_ALLOW_PRIVATE_NETWORK`. Adds database migration 4.
+- Backup and restore: `GET /api/backup` downloads the database and media as one archive; `POST /api/backup/restore` validates an archive, migrates older ones, and keeps the newest 5 safety backups.
+- Web app shell: bottom navigation on phones, top navigation on wide screens, PNG icons and an installable home-screen app.
+- Recipe library with search, category, time, favourite and tag filters kept in the URL, and a recipe page with servings scaling, amounts in the profile's unit system, favourite, archive, delete and JSON export. Recipe ingredient lines now include `foodPlural`.
+- Recipe editor: paste an ingredient list to parse it, then edit each line's amount, unit, food, note and optional flag; reorder lines and steps, group them, upload or remove the image. Unrecognized lines are highlighted, errors show at the field and leaving with unsaved changes asks first.
+- Inbox page: import a recipe from a web page or JSON, review it in the editor, approve or discard it. Pending imports show as a count on Recipes, and the installed app accepts pages shared from other apps. Recipes named "New" or "Inbox" get the slugs `new-2` and `inbox-2`.
+- Settings page: household profile, meal slots, pantry behavior, API keys, AI status, backup and restore, and the running version (`GET /api/version`, baked into the image from the release tag).
+- New look: warm paper palette with dark mode, self-hosted Archivo font, sidebar on wide screens, recipe cards with images, a filter sheet, loading skeletons, and Settings as expandable rows with a one-line summary each.
+- Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.

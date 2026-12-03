@@ -34,6 +34,12 @@ test('capabilities are served without a key', async () => {
   })
 })
 
+test('the running version is served', async () => {
+  await withApp(async (base) => {
+    assert.deepEqual(await (await fetch(`${base}/api/version`)).json(), { version: 'dev' })
+  })
+})
+
 test('unknown API routes are a JSON 404', async () => {
   await withApp(async (base) => {
     const response = await fetch(`${base}/api/nothing-here`)
@@ -70,5 +76,17 @@ test('cross-site browser writes are refused', async () => {
       body: JSON.stringify({ name: 'x' })
     })
     assert.equal(response.status, 403)
+  })
+})
+
+test('deliberate upstream errors keep their message', async () => {
+  await withApp(async (base) => {
+    const response = await fetch(`${base}/api/imports/url`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'http://platai-test.invalid/recipe' })
+    })
+    assert.equal(response.status, 502)
+    assert.deepEqual(await response.json(), { error: 'The site could not be reached' })
   })
 })

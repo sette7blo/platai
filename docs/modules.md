@@ -60,7 +60,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/profile/`. Repository: `settings`.
 - Depends on: nothing.
 - Spec: instruction.md section 12.
-- Endpoints *(planned)*: `GET /api/profile`, `PATCH /api/profile`.
+- Endpoints: `GET /api/profile`, `PATCH /api/profile`.
 - Service contract: `getProfile()`, `getTimeZone()`, `getUnitSystem()`,
   `getWeekStart()`, `getMealSlots()`, `today()` (date in the profile time zone).
 
@@ -70,21 +70,42 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Depends on: nothing.
 - Spec: instruction.md section 6.
 - Pure modules other features may import: `units.js` (dimensions, conversion,
-  display), `parse.js` (text line -> structured line).
-- Endpoints *(planned)*: `GET /api/foods`, `PATCH /api/foods/:id`,
-  `POST /api/foods/:id/merge`, `POST /api/ingredients/parse` (preview parsing of
-  lines, used by the editor and by agents).
+  display), `parse.js` (text line -> structured line), `food-names.js`
+  (name normalization, display plurals).
+- Unit table: `src/shared/units.json` (also used by the client for display).
+- Shopping categories: `src/shared/shopping-categories.json`.
+- Endpoints: `POST /api/ingredients/parse` `{ lines }` (preview parsing of
+  lines, used by the editor and by agents), `GET /api/foods?q&category`,
+  `PATCH /api/foods/:id` (`name`, `category`; `409` on a name clash).
+- Endpoints *(planned)*: `POST /api/foods/:id/merge`.
+- Service contract: `findOrCreateFood(name)`, `getFood(id)`,
+  `listFoods({ q, category })`, `updateFood(id, { name, category })`.
 
 ### recipes
 
 - Directory: `src/server/recipes/`. Repositories: `recipes`, `cook-log`.
 - Depends on: ingredients.
 - Spec: instruction.md sections 5, 8.3 (cook log), 13 (export).
+- Categories: `src/shared/recipe-categories.json`.
+- Endpoints:
+  - `GET /api/recipes` (`q`, `category`, `tag`, `favourite=1`, `maxMinutes`,
+    `archived=1` for archived only, `sort=name|newest`, `limit`, `offset`;
+    returns `{ recipes, total }` summaries), `POST /api/recipes`
+  - `GET|PATCH|DELETE /api/recipes/:slug` (`PATCH { archived }` archives)
+  - `POST /api/recipes/:slug/image` (raw JPEG, PNG or WebP body, 10 MB),
+    `DELETE /api/recipes/:slug/image`; files served at `/media/recipes/<name>`
+  - `GET /api/recipes/:slug/export` (schema.org Recipe plus a `platai` object;
+    `?notes=1` adds personal notes), `GET /api/recipes/export` (download of all
+    non-archived recipes, `?archived=1` for all)
+- Media: `media.js` stores images in `<data>/media/recipes/`. Features that keep
+  image URLs register them in `imageReferenceSources` in `app.js`; the sweep
+  (startup and daily) deletes unreferenced images older than 24 hours.
+- Service contract: `createRecipe`, `getRecipe(slug)`, `updateRecipe(slug, input)`,
+  `deleteRecipe(slug)`, `listRecipes(query)`, `setImage(slug, buffer)`,
+  `removeImage(slug)`, `listImageUrls()`, `exportRecipe(slug, options)`,
+  `exportLibrary(options)`.
+- Export format: `export.js`; the JSON import reads it back.
 - Endpoints *(planned)*:
-  - `GET /api/recipes` (search, filters, sort), `POST /api/recipes`
-  - `GET|PATCH|DELETE /api/recipes/:slug`
-  - `POST /api/recipes/:slug/image`, `DELETE /api/recipes/:slug/image`
-  - `GET /api/recipes/:slug/export`, `GET /api/recipes/export`
   - `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`
 
 ### imports
@@ -92,11 +113,19 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/imports/`. Repository: `inbox`.
 - Depends on: recipes, ingredients, ai.
 - Spec: instruction.md section 7.
-- Endpoints *(planned)*:
-  - `GET /api/inbox`, `GET|PATCH|DELETE /api/inbox/:id`
-  - `POST /api/inbox/:id/approve` -> the new recipe
-  - `POST /api/imports/url`, `POST /api/imports/json`, `POST /api/imports/text`,
-    `POST /api/imports/photo`, `POST /api/imports/feedme`
+- Endpoints:
+  - `GET /api/inbox?status=pending|discarded`, `GET|PATCH /api/inbox/:id`
+    (`draft`, `status`), `DELETE /api/inbox/:id` (discards; purged after 30 days)
+  - `POST /api/inbox/:id/approve` -> `201 { recipe }`
+  - `POST /api/imports/json` `{ json }` (object, list, `@graph`, Platai export,
+    or the same as text; 5 MB), `POST /api/imports/url` `{ url }`
+- Endpoints *(planned)*: `POST /api/imports/text`, `POST /api/imports/photo`,
+  `POST /api/imports/feedme`
+- Modules: `fetch-page.js` (the only code that fetches remote content; follows
+  security.md 6), `json-ld.js`, `schema-org.js` (Recipe node -> draft),
+  `html-text.js`.
+- Uses `recipeService.createRecipe`, `storeImageFile`, `findDuplicates`.
+  Inbox images are registered with the media sweep in `app.js`.
 
 ### meal-plan
 
@@ -133,7 +162,11 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   the database file and the media folder.
 - Depends on: nothing.
 - Spec: instruction.md section 13.
-- Endpoints *(planned)*: `GET /api/backup`, `POST /api/backup/restore`.
+- Endpoints: `GET /api/backup` (streamed `.platai` archive: gzipped JSON with
+  a manifest, the database and `media/`), `POST /api/backup/restore` (the
+  archive as the body, `Content-Type: application/vnd.platai.backup` and
+  `X-Platai-Restore-Confirm: replace`). Safety backups go to
+  `<data>/backups/`, newest 5 kept.
 
 ### ai
 
@@ -161,3 +194,52 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 
 Each client feature has its own `api.ts` for the endpoints it calls and its own
 CSS file imported from `app/main.ts`.
+
+Mounting a page: a feature exports `pages: PageRoute[]` (and optionally
+`badges: Badge[]`) from its `pages.ts`; `app/main.ts` adds them to the lists it
+passes to `mountShell`. A route is `{ pattern, render(main, context) }` with
+`:name` segments (`/recipes/:slug`); literal segments win over parameters.
+`render` may return a cleanup function. The `PageContext` (`app/pages.ts`)
+gives `params`, `query`, `capabilities`, `navigate`, `setTitle`,
+`setLeaveGuard` (unsaved-changes prompt), `refreshBadges`, `badgeCount(path)`
+and `setBack` (the back link the phone top bar shows in place of the brand).
+A badge is `{ path, count() }` and shows a count on that primary destination.
+Primary destinations without a mounted page show a placeholder.
+
+Page kit (`src/client/shared/`): build pages from these rather than ad hoc
+markup, so every page has the same look. `page-chrome.ts` has `pageHeading`
+(title, eyebrow, back link, tabs, actions; it calls `setTitle` and `setBack`),
+`iconButton` and `sectionTitle`; `page-states.ts` has `pageEmpty`,
+`pageError` and skeletons; `disclosure.ts` the expandable settings row;
+`sheet.ts` the bottom sheet and chip choice groups; `icons.ts` the stroke icon
+set. Styles are in `shared/page.css`, design tokens and the Archivo font in
+`app/styles/tokens.css`. Dark tokens apply under `html[data-theme="dark"]`,
+set by `app/theme.ts` (and early by the script in `index.html`) from the
+per-device Appearance setting, never from a media query in feature CSS. Ink-black is the primary button; the tomato accent is
+kept for the one main action on a page (Save, Approve, Import).
+
+Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
+recipe page. Amounts are formatted client side from `src/shared/units.json`
+with the same rules as the server; scaling is display only. The editor
+(`/recipes/new`, `/recipes/:slug/edit`) is `mountRecipeForm` in
+`recipe-form.ts`, reused by the inbox review; its state and payload logic is
+in `editor-model.ts`, group moves in `groups.ts`.
+
+Inbox (`src/client/inbox/`): `/recipes/inbox` (import by URL or JSON, the
+pending list with warnings and duplicate flags) and `/recipes/inbox/:id`
+(review in `mountRecipeForm`; approve saves the edited draft on the item, then
+approves it). Exports the pending count badge for Recipes. The manifest's
+`share_target` opens the inbox with a shared page's address filled in; it is
+never fetched without a tap. Recipe slugs `new` and `inbox` are reserved.
+
+Settings (`src/client/settings/`): profile form (each change saved on its
+own; the time zone is filled from the browser when empty), meal slots, API
+keys, AI status, backup and restore, version (`GET /api/version`).
+
+Shared client modules: `shared/dom.ts` (`el`, `append`, `icon`; text only
+through `textContent`) and `shared/http.ts` (`request`, `ApiError`), which every
+feature's `api.ts` uses. Base controls (`.button`, `.input`, `.field`, `.card`,
+`.message`, `.chip`) are in `app/styles/controls.css`.
+
+Icons: `public/icons/platai-icon.svg` is the mark; the PNG sizes are drawn by
+`node scripts/render-icons.mjs`.

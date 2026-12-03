@@ -3,6 +3,17 @@ import http from 'node:http'
 import { getCapabilities } from './config/capabilities.js'
 import { createAuthService } from './auth/service.js'
 import { createAuthRoutes } from './auth/routes.js'
+import { createProfileService } from './profile/service.js'
+import { createProfileRoutes } from './profile/routes.js'
+import { createIngredientService } from './ingredients/service.js'
+import { createIngredientRoutes } from './ingredients/routes.js'
+import { createRecipeService } from './recipes/service.js'
+import { createRecipeRoutes } from './recipes/routes.js'
+import { sweepOrphanedImages } from './recipes/media.js'
+import { createImportService } from './imports/service.js'
+import { createImportRoutes } from './imports/routes.js'
+import { createBackupService } from './backup/service.js'
+import { createBackupRoutes } from './backup/routes.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
 import { handleStaticClientRoute } from './shared/static-client.js'
 
@@ -11,9 +22,29 @@ import { handleStaticClientRoute } from './shared/static-client.js'
 // creating its service and routes here, and nowhere else.
 export function createApp({ config, db, clientDist }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
+  const profileService = createProfileService(db)
+  const ingredientService = createIngredientService(db)
+  const dataDir = config.server.dataDir
+  const recipeService = createRecipeService(db, { ingredientService, dataDir })
+  const importService = createImportService(db, {
+    recipeService,
+    allowPrivateNetwork: config.imports.allowPrivateNetwork
+  })
+
+  // Every feature that keeps image URLs adds a source here, so the sweep never
+  // deletes an image something still shows.
+  const imageReferenceSources = [
+    () => recipeService.listImageUrls(),
+    () => importService.listImageUrls()
+  ]
 
   const featureRoutes = [
-    authRoutes
+    authRoutes,
+    createProfileRoutes(profileService),
+    createIngredientRoutes(ingredientService),
+    createRecipeRoutes(recipeService, { dataDir }),
+    createImportRoutes(importService),
+    createBackupRoutes(createBackupService(db, { dataDir }))
   ]
 
   async function handle(req, res) {
@@ -28,6 +59,11 @@ export function createApp({ config, db, clientDist }) {
       return
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/version') {
+      sendJson(res, 200, { version: config.version })
+      return
+    }
+
     for (const routes of featureRoutes) {
       if (await routes.handle(req, res, url, apiKey)) return
     }
@@ -37,12 +73,15 @@ export function createApp({ config, db, clientDist }) {
     sendJson(res, 404, { error: 'Not found' })
   }
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     try {
       await handle(req, res)
     } catch (error) {
       const status = error.statusCode || 500
-      if (status >= 500) console.error(error)
+      // Errors raised on purpose (a site that cannot be reached is 502) keep
+      // their message; anything unexpected is logged and stays generic.
+      const expected = Boolean(error.statusCode) && status !== 500
+      if (!expected) console.error(error)
 
       // A second response would throw here and take the process down.
       if (res.headersSent) {
@@ -51,8 +90,21 @@ export function createApp({ config, db, clientDist }) {
       }
 
       sendJson(res, status, {
-        error: status >= 500 ? 'Internal server error' : error.message
+        error: expected ? error.message : 'Internal server error'
       })
     }
   })
+
+  // Daily upkeep, run at startup and once a day by index.js: discarded inbox
+  // items go first, so their images are unreferenced for the sweep.
+  server.purgeInbox = () => importService.purgeDiscarded()
+
+  // Deletes images no recipe or inbox item uses (after a grace period).
+  server.sweepMedia = (options) => sweepOrphanedImages(
+    dataDir,
+    imageReferenceSources.flatMap((source) => source()),
+    options
+  )
+
+  return server
 }

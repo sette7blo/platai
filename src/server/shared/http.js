@@ -1,6 +1,6 @@
 const DEFAULT_MAX_JSON_BYTES = 256 * 1024
 
-function httpError(message, statusCode) {
+export function httpError(message, statusCode) {
   return Object.assign(new Error(message), { statusCode })
 }
 

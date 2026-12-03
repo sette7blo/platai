@@ -1,0 +1,73 @@
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
+
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+// The pending image change, applied by the page after the recipe is saved
+// (a new recipe has no slug to upload to before that).
+export type ImageChange = { kind: 'none' } | { kind: 'upload', file: File } | { kind: 'remove' }
+
+export interface ImageField {
+  element: HTMLElement
+  change(): ImageChange
+  reset(image: string | null): void
+}
+
+export function imageProblem(file: { type: string, size: number }): string | null {
+  if (!IMAGE_TYPES.includes(file.type)) return 'Choose a JPEG, PNG or WebP image.'
+  if (file.size > MAX_IMAGE_BYTES) return 'The image must be 10 MB or smaller.'
+  return null
+}
+
+export function imageField(current: string | null, onChange: () => void): ImageField {
+  let image = current
+  let pending: ImageChange = { kind: 'none' }
+  let previewUrl = ''
+  const preview = el('div', { class: 'editor-image-preview' })
+  const error = el('p', { class: 'field-error', role: 'alert', hidden: true })
+  const input = el('input', { type: 'file', accept: IMAGE_TYPES.join(','), class: 'visually-hidden', id: 'editor-image-file' })
+  const choose = el('label', { class: 'button', for: 'editor-image-file' })
+  const remove = el('button', { type: 'button', class: 'button button--quiet', text: 'Remove image' })
+
+  function render(): void {
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    previewUrl = pending.kind === 'upload' ? URL.createObjectURL(pending.file) : ''
+    const src = pending.kind === 'upload' ? previewUrl : pending.kind === 'remove' ? null : image
+    preview.replaceChildren(src
+      ? el('img', { src, alt: 'Recipe image preview' })
+      : el('div', { class: 'recipe-image-empty editor-image-empty', 'aria-hidden': 'true' }, icon(ICONS.plate, 30)))
+    choose.textContent = src ? 'Replace image' : 'Choose image'
+    remove.hidden = !src
+  }
+
+  input.addEventListener('change', () => {
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    const problem = imageProblem(file)
+    error.hidden = !problem
+    error.textContent = problem ?? ''
+    if (problem) return
+    pending = { kind: 'upload', file }
+    render()
+    onChange()
+  })
+  remove.addEventListener('click', () => {
+    pending = image ? { kind: 'remove' } : { kind: 'none' }
+    render()
+    onChange()
+  })
+
+  render()
+  return {
+    element: el('div', { class: 'editor-image' }, preview, el('div', { class: 'stack' }, el('div', { class: 'row' }, choose, remove, input), error,
+      el('p', { class: 'field-hint', text: 'JPEG, PNG or WebP, up to 10 MB. Saved with the recipe.' }))),
+    change: () => pending,
+    reset(next) {
+      image = next
+      pending = { kind: 'none' }
+      render()
+    }
+  }
+}

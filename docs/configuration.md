@@ -15,6 +15,7 @@ in the database and are changed in the app or through `/api/profile`.
 |---|---|---|
 | `PLATAI_HOST` | `0.0.0.0` | Address to listen on |
 | `PLATAI_PORT` | `3192` | Port to listen on |
+| `PLATAI_VERSION` | `dev` | Set in the Docker image from the release tag; shown in Settings. Not set by hand |
 | `PLATAI_DATA_DIR` | `./data` (`/data` in the image) | Database, media and backups |
 | `PLATAI_DB_PATH` | `<data dir>/platai.db` | Explicit database path, rarely needed |
 
@@ -48,4 +49,4 @@ Platai does not recommend specific models.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `IMPORT_ALLOW_PRIVATE_NETWORK` | `false` | Allow URL import from private network addresses (a recipe site on your LAN). *(planned with URL import)* |
+| `IMPORT_ALLOW_PRIVATE_NETWORK` | `false` | Allow URL import from private network addresses (a recipe site on your LAN). |
