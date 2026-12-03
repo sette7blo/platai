@@ -152,6 +152,37 @@ export const MIGRATIONS = [
         CREATE INDEX plan_entries_recipe ON plan_entries (recipe_id);
       `)
     }
+  },
+  {
+    version: 6,
+    name: 'meal plan templates',
+    up(db) {
+      db.exec(`
+        CREATE TABLE plan_templates (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE UNIQUE INDEX plan_templates_name ON plan_templates (name COLLATE NOCASE);
+
+        CREATE TABLE plan_template_entries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          template_id INTEGER NOT NULL REFERENCES plan_templates (id) ON DELETE CASCADE,
+          day INTEGER NOT NULL CHECK (day BETWEEN 0 AND 6),
+          slot TEXT NOT NULL,
+          position INTEGER NOT NULL,
+          recipe_id INTEGER REFERENCES recipes (id) ON DELETE CASCADE,
+          servings REAL,
+          note TEXT,
+          CHECK (recipe_id IS NOT NULL OR note IS NOT NULL)
+        );
+
+        CREATE INDEX plan_template_entries_template ON plan_template_entries (template_id, day, position);
+        CREATE INDEX plan_template_entries_recipe ON plan_template_entries (recipe_id);
+      `)
+    }
   }
 ]
 

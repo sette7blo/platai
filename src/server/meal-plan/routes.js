@@ -1,4 +1,5 @@
 import { readJsonBody, sendJson } from '../shared/http.js'
+import { handleTemplateRoute } from './template-routes.js'
 
 const ENTRY_PATH = /^\/api\/plan\/(\d+)$/
 const COPY_PATH = /^\/api\/plan\/(\d+)\/copy$/
@@ -28,6 +29,10 @@ export function createMealPlanRoutes(mealPlanService) {
         return true
       }
       return methodNotAllowed(res)
+    }
+
+    if (url.pathname.startsWith('/api/plan/templates')) {
+      if (await handleTemplateRoute(mealPlanService, req, res, url)) return true
     }
 
     if (url.pathname === '/api/plan/clear') {

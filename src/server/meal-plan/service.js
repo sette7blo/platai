@@ -1,5 +1,7 @@
-import { createMealPlanRepository } from '../db/repositories/meal-plan.js'
+import { createPlanEntryRepository } from '../db/repositories/meal-plan/entries.js'
 import { httpError } from '../shared/http.js'
+import { toPlanRecipe } from './recipe-view.js'
+import { createPlanTemplates } from './templates.js'
 import { readDate, readNote, readRange, readServings, readSlot } from './validation.js'
 import { addDays, startOfWeek } from './week.js'
 
@@ -7,7 +9,8 @@ import { addDays, startOfWeek } from './week.js'
 const NEXT_DAY_WINDOW = 14
 
 export function createMealPlanService(db, { recipeService, profileService }) {
-  const repository = createMealPlanRepository(db)
+  const repository = createPlanEntryRepository(db)
+  const templates = createPlanTemplates(db, { recipeService, profileService })
 
   function requireRow(id) {
     const row = Number.isInteger(id) ? repository.get(id) : null
@@ -24,8 +27,7 @@ export function createMealPlanService(db, { recipeService, profileService }) {
     return [...rows]
       .sort((a, b) => a.date.localeCompare(b.date) || rank(a.slot) - rank(b.slot) || a.slot.localeCompare(b.slot) || a.position - b.position || a.id - b.id)
       .map((row) => {
-        const ref = row.recipe_id === null ? null : refs.get(Number(row.recipe_id))
-        const recipe = ref ? { slug: ref.slug, name: ref.name, image: ref.image, totalMinutes: ref.totalMinutes, servings: ref.servings, archived: ref.archived } : null
+        const recipe = row.recipe_id === null ? null : toPlanRecipe(refs.get(Number(row.recipe_id)))
         return {
           id: Number(row.id),
           date: row.date,
@@ -128,5 +130,5 @@ export function createMealPlanService(db, { recipeService, profileService }) {
     return { date, entries, next }
   }
 
-  return { listEntries, getEntry, createEntry, updateEntry, copyEntry, deleteEntry, clearRange, getToday }
+  return { listEntries, getEntry, createEntry, updateEntry, copyEntry, deleteEntry, clearRange, getToday, ...templates }
 }
