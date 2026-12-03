@@ -2,12 +2,13 @@ import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
 import { httpError } from '../shared/http.js'
 import { pluralFoodName } from '../ingredients/food-names.js'
+import { createCookLog } from './cook-log.js'
 import { toSchemaOrg } from './export.js'
 import { resolveImage, storeImage } from './media.js'
 import { uniqueSlug } from './slug.js'
 import { RECIPE_CATEGORIES, validateRecipe } from './validation.js'
 
-const SORTS = ['name', 'newest']
+const SORTS = ['name', 'newest', 'recent', 'most']
 const MAX_LIMIT = 200
 
 function totalMinutes(row) {
@@ -34,6 +35,8 @@ function toSummary(row, tags) {
     rating: row.rating,
     archived: row.archived_at !== null,
     archivedAt: row.archived_at,
+    lastCooked: row.last_cooked ?? null,
+    cookCount: Number(row.cook_count ?? 0),
     createdAt: row.created_at,
     updatedAt: row.updated_at
   }
@@ -50,7 +53,10 @@ function readFlag(value) {
   return value === '1' || value === 'true'
 }
 
-export function createRecipeService(db, { ingredientService, dataDir }) {
+// Today's date in UTC, for callers (tests) that pass no profile clock.
+const utcToday = () => new Date().toISOString().slice(0, 10)
+
+export function createRecipeService(db, { ingredientService, dataDir, today = utcToday }) {
   const store = createRecipeStore(db)
   const search = createRecipeSearch(db)
 
@@ -241,7 +247,10 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return { recipes: rows.map((row) => toSummary(row, tags.get(Number(row.id)))), total }
   }
 
+  const cookLog = createCookLog(db, { requireRow, refsByIds: getRecipeRefs, today })
+
   return {
+    ...cookLog,
     createRecipe,
     getRecipe,
     updateRecipe,

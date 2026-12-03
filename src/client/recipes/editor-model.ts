@@ -154,7 +154,7 @@ export function draftFromRecipe(recipe: Recipe): Draft {
 export function draftFromImport(input: Record<string, unknown>): Draft {
   const base: Recipe = {
     id: 0, slug: '', name: '', description: null, servings: 4, prepMinutes: null, cookMinutes: null, totalMinutes: null,
-    category: 'other', cuisine: null, tags: [], image: null, favourite: false, rating: null, archived: false,
+    category: 'other', cuisine: null, tags: [], image: null, favourite: false, rating: null, archived: false, lastCooked: null, cookCount: 0,
     createdAt: '', updatedAt: '', yieldText: null, ingredients: [], steps: [], sourceUrl: null, sourceName: null, notes: null
   }
   const recipe = { ...base, ...input } as Recipe

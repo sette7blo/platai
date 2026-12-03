@@ -6,6 +6,7 @@ import { iconButton, pageHeading, sectionTitle } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, type IngredientLine, type Recipe, type Step } from './api.js'
 import { categoryLabel } from './categories.js'
+import { openCookedSheet } from './cooked-sheet.js'
 import { groupItems } from './groups.js'
 import { formatMinutes } from './library-filters.js'
 import { formatAmount } from './quantity-format.js'
@@ -73,7 +74,8 @@ function facts(recipe: Recipe): HTMLElement | null {
     recipe.cookMinutes !== null ? pill('clock', `Cook ${formatMinutes(recipe.cookMinutes)}`) : null,
     recipe.totalMinutes !== null && recipe.totalMinutes !== recipe.prepMinutes && recipe.totalMinutes !== recipe.cookMinutes ? pill('clock', `Total ${formatMinutes(recipe.totalMinutes)}`) : null,
     recipe.yieldText ? pill(null, recipe.yieldText) : null,
-    recipe.rating ? pill('star', `${recipe.rating} of 5`) : null
+    recipe.rating ? pill('star', `${recipe.rating} of 5`) : null,
+    recipe.cookCount ? pill('check', `Cooked ${recipe.cookCount === 1 ? 'once' : `${recipe.cookCount} times`}, last ${recipe.lastCooked}`) : null
   ].filter((item): item is HTMLElement => item !== null)
   return items.length ? el('div', { class: 'recipe-facts' }, ...items) : null
 }
@@ -133,6 +135,19 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
 
+  const cooked = el('button', { type: 'button', class: 'button button--small button--primary' }, icon(ICONS.check, 16), 'Mark cooked')
+  cooked.addEventListener('click', () => openCookedSheet(recipe, servings, async (entry) => {
+    try {
+      recipe = await getRecipe(recipe.slug)
+    } catch {
+      // The entry is saved; the page only misses the new count until reloaded.
+    }
+    main.replaceChildren()
+    render(main, context, recipe, system)
+    main.querySelector('.recipe-intro [role="status"]')?.replaceChildren(
+      el('p', { class: 'message message--success', text: `Marked cooked on ${entry.date}.` }))
+  }))
+
   const eyebrow = [categoryLabel(recipe.category), recipe.cuisine].filter(Boolean).join(' \u00b7 ')
   const tags = recipe.tags.length ? el('div', { class: 'row' }, ...recipe.tags.map((tag) => el('a', { class: 'chip', href: `/recipes?tag=${encodeURIComponent(tag)}`, text: `#${tag}` }))) : null
 
@@ -158,6 +173,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       tags ?? '',
       sourceLink(recipe) ?? '') : '',
     el('div', { class: 'recipe-actions' },
+      cooked,
       el('a', { class: 'button button--small button--quiet', href: `/api/recipes/${recipe.slug}/export`, download: `${recipe.slug}.json` }, icon(ICONS.download, 16), 'Export JSON'),
       archive,
       remove))

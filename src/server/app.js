@@ -27,7 +27,8 @@ export function createApp({ config, db, clientDist }) {
   const profileService = createProfileService(db)
   const ingredientService = createIngredientService(db)
   const dataDir = config.server.dataDir
-  const recipeService = createRecipeService(db, { ingredientService, dataDir })
+  // Recipes do not depend on the profile; they get its clock for the cook log.
+  const recipeService = createRecipeService(db, { ingredientService, dataDir, today: () => profileService.today() })
   const mealPlanService = createMealPlanService(db, { recipeService, profileService })
   const importService = createImportService(db, {
     recipeService,

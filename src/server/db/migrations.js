@@ -183,6 +183,28 @@ export const MIGRATIONS = [
         CREATE INDEX plan_template_entries_recipe ON plan_template_entries (recipe_id);
       `)
     }
+  },
+  {
+    version: 7,
+    name: 'cook log',
+    up(db) {
+      db.exec(`
+        CREATE TABLE cook_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          recipe_id INTEGER NOT NULL REFERENCES recipes (id) ON DELETE RESTRICT,
+          date TEXT NOT NULL,
+          servings REAL NOT NULL,
+          note TEXT,
+          rating INTEGER CHECK (rating BETWEEN 1 AND 5),
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE INDEX cook_log_recipe ON cook_log (recipe_id, date);
+        CREATE INDEX cook_log_date ON cook_log (date);
+
+        ALTER TABLE plan_entries ADD COLUMN cook_log_id INTEGER REFERENCES cook_log (id) ON DELETE SET NULL;
+      `)
+    }
   }
 ]
 

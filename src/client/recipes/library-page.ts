@@ -7,12 +7,12 @@ import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-st
 import { choiceGroup, openSheet } from '../shared/sheet.js'
 import { listRecipes } from './api.js'
 import { CATEGORIES, categoryLabel } from './categories.js'
-import { filtersToQuery, hasFilters, readFilters, TIME_LIMITS, type LibraryFilters } from './library-filters.js'
+import { filtersToQuery, hasFilters, readFilters, readSort, TIME_LIMITS, type LibraryFilters } from './library-filters.js'
 import { recipeCard } from './recipe-card.js'
 import { recipesHeading } from './section-heading.js'
 
 const PAGE_SIZE = 48
-const SORTS: Array<[LibraryFilters['sort'], string]> = [['name', 'Name'], ['newest', 'Recently added']]
+const SORTS: Array<[LibraryFilters['sort'], string]> = [['name', 'Name'], ['newest', 'Recently added'], ['recent', 'Recently cooked'], ['most', 'Most cooked']]
 
 // Filters in the sheet (the search field and the favourites star sit in the toolbar).
 function sheetFilterCount(filters: LibraryFilters): number {
@@ -122,7 +122,7 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
     const content = el('div', {},
       choiceGroup('Category', [['', 'Any'], ...CATEGORIES.map((item): [string, string] => [item.key, item.label])], draft.category, (value) => { draft.category = value }),
       choiceGroup('Total time', [['', 'Any'], ...TIME_LIMITS.map((minutes): [string, string] => [minutes, `Under ${minutes} min`])], draft.maxMinutes, (value) => { draft.maxMinutes = value }),
-      choiceGroup('Sort by', SORTS, draft.sort, (value) => { draft.sort = value === 'newest' ? 'newest' : 'name' }),
+      choiceGroup('Sort by', SORTS, draft.sort, (value) => { draft.sort = readSort(value) }),
       choiceGroup('Show', [['', 'In use'], ['1', 'Archived']], draft.archived ? '1' : '', (value) => { draft.archived = value === '1' }))
     const reset = el('button', { type: 'button', class: 'button', text: 'Reset' })
     const apply = el('button', { type: 'button', class: 'button button--primary', text: 'Show recipes' })

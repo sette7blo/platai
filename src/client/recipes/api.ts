@@ -17,6 +17,8 @@ export interface RecipeSummary {
   favourite: boolean
   rating: number | null
   archived: boolean
+  lastCooked: string | null
+  cookCount: number
   createdAt: string
   updatedAt: string
 }
@@ -92,4 +94,23 @@ export async function uploadImage(slug: string, file: File): Promise<Recipe> {
 
 export async function removeImage(slug: string): Promise<Recipe> {
   return (await request<{ recipe: Recipe }>(`/api/recipes/${encodeURIComponent(slug)}/image`, { method: 'DELETE' })).recipe
+}
+
+export interface CookedInput {
+  date?: string
+  servings?: number
+  note?: string
+  rating?: number
+}
+
+export interface CookLogEntry {
+  id: number
+  date: string
+  servings: number
+  note: string | null
+  rating: number | null
+}
+
+export async function logCooked(slug: string, input: CookedInput): Promise<CookLogEntry> {
+  return (await request<{ entry: CookLogEntry }>(`/api/recipes/${encodeURIComponent(slug)}/cooked`, { method: 'POST', body: input })).entry
 }

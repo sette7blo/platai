@@ -1,3 +1,5 @@
+import { COOK_STATS } from './search.js'
+
 // Recipe rows, their ingredient lines and tags. Every write that touches more
 // than one table runs in one transaction.
 
@@ -40,7 +42,7 @@ export function createRecipeStore(db) {
   }
 
   function getBySlug(slug) {
-    return db.prepare('SELECT * FROM recipes WHERE slug = ?').get(slug) ?? null
+    return db.prepare(`SELECT r.*, ${COOK_STATS} FROM recipes r WHERE r.slug = ?`).get(slug) ?? null
   }
 
   function listByIds(ids) {

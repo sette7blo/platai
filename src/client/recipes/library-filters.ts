@@ -7,11 +7,18 @@ export interface LibraryFilters {
   tag: string
   favourite: boolean
   maxMinutes: string
-  sort: 'name' | 'newest'
+  sort: LibrarySort
   archived: boolean
 }
 
+export type LibrarySort = 'name' | 'newest' | 'recent' | 'most'
+
 export const TIME_LIMITS = ['20', '40', '60']
+const SORT_KEYS: LibrarySort[] = ['name', 'newest', 'recent', 'most']
+
+export function readSort(value: string | null): LibrarySort {
+  return SORT_KEYS.find((key) => key === value) ?? 'name'
+}
 
 export function readFilters(query: URLSearchParams): LibraryFilters {
   const maxMinutes = query.get('maxMinutes') ?? ''
@@ -21,7 +28,7 @@ export function readFilters(query: URLSearchParams): LibraryFilters {
     tag: query.get('tag') ?? '',
     favourite: query.get('favourite') === '1',
     maxMinutes: TIME_LIMITS.includes(maxMinutes) ? maxMinutes : '',
-    sort: query.get('sort') === 'newest' ? 'newest' : 'name',
+    sort: readSort(query.get('sort')),
     archived: query.get('archived') === '1'
   }
 }
