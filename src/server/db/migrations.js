@@ -247,6 +247,27 @@ export const MIGRATIONS = [
         remove.run(food.id)
       }
     }
+  },
+  {
+    version: 10,
+    name: 'pantry items',
+    up(db) {
+      // One item per food. A quantity without a unit is a count ("6 eggs");
+      // no quantity means "have some".
+      db.exec(`
+        CREATE TABLE pantry_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          food_id INTEGER NOT NULL UNIQUE REFERENCES foods (id) ON DELETE RESTRICT,
+          quantity REAL,
+          unit TEXT,
+          note TEXT,
+          staple INTEGER NOT NULL DEFAULT 0 CHECK (staple IN (0, 1)),
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          CHECK (quantity IS NOT NULL OR unit IS NULL)
+        )
+      `)
+    }
   }
 ]
 

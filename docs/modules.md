@@ -182,9 +182,21 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/pantry/`. Repository: `pantry`.
 - Depends on: ingredients.
 - Spec: instruction.md section 10.
-- Endpoints *(planned)*: `GET|POST /api/pantry`, `PATCH|DELETE /api/pantry/:id`.
-- Service contract: `coverage(food, quantity, unit)` for groceries and the
-  "can make now" filter.
+- Files: `service.js`, `validation.js`, `routes.js`; repository
+  `db/repositories/pantry.js` (`pantry_items`, one item per food,
+  migration 10).
+- Endpoints: `GET /api/pantry?q&staple` -> `{ items }` (by shopping category,
+  then food); `POST /api/pantry` `{ text }` or `{ food, quantity?, unit?,
+  note?, staple? }` -> `201`, or `200` when the food was already there and
+  the stock is added to it; `PATCH|DELETE /api/pantry/:id`.
+- Service contract for groceries: `addStock({ foodId, quantity, unit })`
+  (sums amounts that convert, otherwise "have some") and
+  `coverage({ foodId, quantity, unit })` -> `{ covered: 'full' | 'partial' |
+  'none', remaining }`. A quantity without a unit is a count; units like
+  pinch say nothing about the amount and count as "have some".
+- Not yet: removing used amounts after cooking and "can make now" need
+  recipes or meal-plan to depend on pantry, which section 6 of
+  architecture.md does not allow.
 
 ### groceries
 

@@ -1,0 +1,172 @@
+// Pantry: what is in the kitchen. instruction.md section 10.
+import { createPantryRepository } from '../db/repositories/pantry.js'
+import { parseIngredientLine } from '../ingredients/parse.js'
+import { canConvert, convert, getUnit } from '../ingredients/units.js'
+import { normalizeFoodName } from '../ingredients/food-names.js'
+import { httpError } from '../shared/http.js'
+import {
+  MAX_ITEMS, MAX_QUANTITY, checkAmount, readFoodName, readNote, readQuantity, readStaple, readText, readUnit
+} from './validation.js'
+
+const round = (value) => Math.round(value * 1e6) / 1e6
+
+function toItem(row) {
+  return {
+    id: Number(row.id),
+    foodId: Number(row.food_id),
+    food: row.food,
+    category: row.category,
+    quantity: row.quantity,
+    unit: row.unit,
+    note: row.note,
+    staple: row.staple === 1,
+    updatedAt: row.updated_at
+  }
+}
+
+// Two amounts compare when both are counts (no unit) or their units convert.
+function comparable(from, to) {
+  if (from === null || to === null) return from === to
+  return canConvert(from, to)
+}
+
+// Units like "pinch" or "to taste" say nothing about how much is there.
+function measured(unit) {
+  return unit === null || getUnit(unit)?.dimension !== 'none'
+}
+
+export function createPantryService(db, { ingredientService }) {
+  const items = createPantryRepository(db)
+
+  function requireItem(id) {
+    const row = Number.isSafeInteger(id) ? items.getById(id) : null
+    if (!row) throw httpError('Pantry item not found', 404)
+    return row
+  }
+
+  function requireFood(foodId) {
+    const food = ingredientService.getFood(foodId)
+    if (!food) throw httpError('Food not found', 404)
+    return food
+  }
+
+  function listItems({ q, staple } = {}) {
+    const query = typeof q === 'string' ? q.replace(/\s+/g, ' ').trim().slice(0, 100) : ''
+    const terms = query ? [...new Set([query, normalizeFoodName(query)])] : []
+    const order = ingredientService.categories()
+    const rank = (category) => {
+      const index = order.indexOf(category)
+      return index === -1 ? order.length : index
+    }
+    return items.list({ terms, staple })
+      .map(toItem)
+      .sort((a, b) => rank(a.category) - rank(b.category) || a.food.localeCompare(b.food, undefined, { sensitivity: 'base' }) || a.id - b.id)
+  }
+
+  function getItem(id) {
+    return toItem(requireItem(id))
+  }
+
+  // Adds stock for a food: grocery check-off and POST /api/pantry. Amounts
+  // that compare are summed in the item's unit; otherwise the item becomes
+  // "have some", since the total is no longer known.
+  function addStock({ foodId, quantity = null, unit = null }) {
+    requireFood(foodId)
+    const current = items.getByFoodId(foodId)
+    if (!current) {
+      if (items.count() >= MAX_ITEMS) throw httpError(`The pantry holds at most ${MAX_ITEMS} items`, 400)
+      return { item: toItem(items.insert({ foodId, quantity, unit, note: null, staple: false })), created: true }
+    }
+    let next = { quantity: null, unit: null }
+    if (current.quantity !== null && quantity !== null && comparable(unit, current.unit) && measured(unit)) {
+      const added = unit === null ? quantity : convert(quantity, unit, current.unit)
+      next = { quantity: Math.min(round(current.quantity + added), MAX_QUANTITY), unit: current.unit }
+    }
+    const row = items.update(Number(current.id), {
+      ...next, note: current.note, staple: current.staple === 1
+    })
+    return { item: toItem(row), created: false }
+  }
+
+  function readAddition(body) {
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) throw httpError('Body must be an object', 400)
+    if (body.text !== undefined) {
+      const line = parseIngredientLine(readText(body.text))
+      if (!line.food) throw httpError('text must name a food', 400)
+      const quantity = line.quantity === null ? null : readQuantity(line.quantity)
+      return {
+        food: line.food,
+        quantity,
+        unit: quantity === null ? null : line.unit,
+        note: line.note ? readNote(line.note) : undefined,
+        staple: undefined
+      }
+    }
+    const quantity = body.quantity === undefined ? null : readQuantity(body.quantity)
+    const unit = body.unit === undefined ? null : readUnit(body.unit)
+    checkAmount(quantity, unit)
+    return {
+      food: readFoodName(body.food),
+      quantity,
+      unit,
+      note: body.note === undefined ? undefined : readNote(body.note),
+      staple: body.staple === undefined ? undefined : readStaple(body.staple)
+    }
+  }
+
+  // Returns { item, created }: a food already in the pantry is added to.
+  function addItem(body) {
+    const addition = readAddition(body)
+    const food = ingredientService.findOrCreateFood(addition.food)
+    const { item, created } = addStock({ foodId: food.id, quantity: addition.quantity, unit: addition.unit })
+    if (addition.note === undefined && addition.staple === undefined) return { item, created }
+    const row = items.update(item.id, {
+      quantity: item.quantity,
+      unit: item.unit,
+      note: addition.note === undefined ? item.note : addition.note,
+      staple: addition.staple === undefined ? item.staple : addition.staple
+    })
+    return { item: toItem(row), created }
+  }
+
+  function updateItem(id, changes) {
+    const current = toItem(requireItem(id))
+    if (changes === null || typeof changes !== 'object' || Array.isArray(changes)) throw httpError('Body must be an object', 400)
+    const quantity = changes.quantity === undefined ? current.quantity : readQuantity(changes.quantity)
+    // Clearing the quantity clears the unit with it: "have some".
+    const unit = changes.unit !== undefined ? readUnit(changes.unit) : quantity === null ? null : current.unit
+    checkAmount(quantity, unit)
+    const row = items.update(id, {
+      quantity,
+      unit,
+      note: changes.note === undefined ? current.note : readNote(changes.note),
+      staple: changes.staple === undefined ? current.staple : readStaple(changes.staple)
+    })
+    return toItem(row)
+  }
+
+  function removeItem(id) {
+    requireItem(id)
+    items.remove(id)
+  }
+
+  // How far the pantry covers a need, for the grocery list:
+  // { covered: 'full' | 'partial' | 'none', remaining }. `remaining` is what
+  // is still to buy, in the need's unit: the whole need when nothing is
+  // there, null when nothing is left to buy or the need has no amount.
+  function coverage({ foodId, quantity = null, unit = null }) {
+    const row = items.getByFoodId(foodId)
+    if (!row) {
+      return { covered: 'none', remaining: quantity === null ? null : { quantity, unit } }
+    }
+    const full = { covered: 'full', remaining: null }
+    if (row.staple === 1 || row.quantity === null || quantity === null) return full
+    if (!comparable(row.unit, unit) || !measured(unit)) return full
+    const have = unit === null ? row.quantity : convert(row.quantity, row.unit, unit)
+    const missing = round(quantity - have)
+    if (missing <= 0) return full
+    return { covered: 'partial', remaining: { quantity: missing, unit } }
+  }
+
+  return { listItems, getItem, addItem, updateItem, removeItem, addStock, coverage }
+}
