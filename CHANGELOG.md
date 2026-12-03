@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Vague amounts no longer end up in the food name: "a few berries", "a little olive oil" and "some parsley" link to berries, olive oil and parsley with no amount (the phrase becomes the note), so they combine on the grocery list and match the pantry. "a good pinch of salt" reads as a pinch.
 - Grocery list API: generate one list from the meal plan (scaled to the planned servings, merged by food, minus what the pantry has, staples left out), add lines by hand, check off (adds to the pantry), clear checked and export as text: `GET|POST /api/groceries`, `POST /api/groceries/generate`, `PATCH|DELETE /api/groceries/:id`, `POST /api/groceries/clear-checked`, `GET /api/groceries/export.txt`. Regenerating keeps checks and hand-added lines and never duplicates. No page yet. Adds database migration 11.
 - Pantry API: keep what is in the kitchen, with optional amounts, notes and staples: `GET|POST /api/pantry`, `PATCH|DELETE /api/pantry/:id`. Adding "500 g flour" to 2 kg of flour makes one item of 2.5 kg. No page yet. Adds database migration 10.
 - Preparation and size words no longer make a separate food: "minced garlic", "large eggs" and "chopped fresh parsley" link to garlic, egg and parsley, so they will combine on the grocery list and match the pantry. Recipes still show the words as written. Existing foods are merged on upgrade. Adds database migration 9.

@@ -18,6 +18,11 @@ const OPTIONAL = /\(\s*optional\s*\)|,?\s*\boptional\b\s*:?/i
 const TO_TASTE = /,?\s*\b(?:to taste|as needed)\b\s*/i
 const ARTICLE = /^(?:a|an|one)\s+/i
 const VAGUE = /^(?:little|few|bit|splash|drizzle|glug|couple|good|generous|small amount)\b/i
+// A vague amount before the food: no quantity, kept as a note ("a few").
+const VAGUE_AMOUNT = /^(?:(?:a|an)\s+(?:little(?:\s+bit)?|few|bit|couple|splash|drizzle|glug|dollop|knob|sprinkle|small amount)|some|several)(?:\s+of)?\s+(?=\S)/i
+const UNNOTED = /^(?:some|several)\b/i
+// "a good pinch of salt" is a pinch of salt.
+const UNIT_ADJECTIVE = /^((?:a|an)\s+)(?:good|generous|big|large|small|heaping|heaped|level)\s+/i
 
 function emptyLine(original) {
   return { quantity: null, quantityMax: null, unit: null, food: null, note: null, optional: false, original }
@@ -98,13 +103,29 @@ function interpret(text, original) {
 
   const parens = extractParentheses(rest)
   rest = parens.rest.replace(APPROXIMATE, '')
-  const notes = []
 
   const amount = readQuantity(rest)
   if (amount) {
     line.quantity = amount.quantity
     line.quantityMax = amount.quantityMax
     rest = amount.rest
+  }
+
+  const notes = []
+  if (!amount) {
+    const vague = VAGUE_AMOUNT.exec(rest)
+    if (vague) {
+      // A vague number of a unit ("a few sprigs of thyme") is some thyme.
+      rest = rest.slice(vague[0].length)
+      const unit = matchUnitAt(rest)
+      const unitText = unit ? rest.slice(0, unit.length) : ''
+      if (unit) rest = rest.slice(unit.length).replace(/^\s*of\s+/i, '').trim()
+      const note = clean(`${vague[0].replace(/\s+of\s*$/i, '')} ${unitText}`)
+      if (unit || !UNNOTED.test(vague[0])) notes.push(note)
+    } else {
+      const adjective = UNIT_ADJECTIVE.exec(rest)
+      if (adjective && matchUnitAt(rest.slice(adjective[0].length))) rest = adjective[1] + rest.slice(adjective[0].length)
+    }
   }
 
   // "a pinch of salt", "an onion": the article is an amount of one, except
