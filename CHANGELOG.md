@@ -27,3 +27,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Settings page: household profile, meal slots, pantry behavior, API keys, AI status, backup and restore, and the running version (`GET /api/version`, baked into the image from the release tag).
 - New look: warm paper palette with dark mode, self-hosted Archivo font, sidebar on wide screens, recipe cards with images, a filter sheet, loading skeletons, and Settings as expandable rows with a one-line summary each.
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
+- A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.

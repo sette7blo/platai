@@ -16,5 +16,7 @@ services:
       PLATAI_DATA_DIR: /data
     ports:
       - "3192:3192"
+    # Create ./data before the first start (mkdir -p data): a folder Docker
+    # creates belongs to root, and the image runs as uid 1000.
     volumes:
       - ./data:/data
