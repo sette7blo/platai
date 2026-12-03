@@ -224,7 +224,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 | Directory | Owns | Routes |
 |---|---|---|
 | `src/client/app/` | Shell, navigation, capabilities, tokens | all primary routes |
-| `src/client/recipes/` | Library, recipe page, editor, cook mode | `/recipes`, `/recipes/:slug`, `/recipes/new`, `/recipes/:slug/edit`, `/recipes/:slug/cook` |
+| `src/client/recipes/` | Library, recipe page with cook mode, editor | `/recipes`, `/recipes/:slug`, `/recipes/new`, `/recipes/:slug/edit` (`/recipes/:slug/cook` redirects) |
 | `src/client/inbox/` | Inbox list and review, import forms | `/recipes/inbox` |
 | `src/client/plan/` | Week grid, templates, Today | `/plan`, `/today`, `/` |
 | `src/client/groceries/` | Grocery list | `/groceries` |
@@ -264,13 +264,13 @@ with the same rules as the server; scaling is display only. The editor
 (`/recipes/new`, `/recipes/:slug/edit`) is `mountRecipeForm` in
 `recipe-form.ts`, reused by the inbox review; its state and payload logic is
 in `editor-model.ts`, group moves in `groups.ts`.
-Cook mode (`/recipes/:slug/cook?servings&step`, `cook-mode.ts`, styles in
-`cook-mode.css`): a full-screen layer with one step at a time (buttons, swipe,
-arrow keys), an ingredients panel scaled to the servings with ticks that are
-not saved, and the screen kept awake with the Wake Lock API where available.
-The step lives in the URL (`history.replaceState`, no re-render); position
-logic is pure in `cook-steps.ts`. Ingredient lines are drawn by
-`ingredient-item.ts` for both the recipe page and cook mode.
+Cook mode is a switch on the recipe page that keeps the screen on while
+pressed and the page is open (`keep-awake.ts`: the Wake Lock API, or a muted
+looping silent video from `public/nosleep.*` where the API is missing, as on
+plain HTTP). `?cook=1&servings=` opens a recipe with it on and the servings
+set (`cook-query.ts`); Today's Cook uses it, and the old
+`/recipes/:slug/cook` address redirects there. Ingredient lines are drawn by
+`ingredient-item.ts`.
 
 Inbox (`src/client/inbox/`): `/recipes/inbox` (import by URL or JSON, the
 pending list with warnings and duplicate flags) and `/recipes/inbox/:id`

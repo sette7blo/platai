@@ -94,14 +94,15 @@ export function planEntryCard(entry: PlanEntry, context: EntryContext): HTMLElem
   return el('li', { class: `plan-entry${entry.cooked ? ' plan-entry--cooked' : ''}` }, body, menu)
 }
 
-// Today's card: open, cook mode and cooked as plain buttons.
+// Today's card: open, cook (the recipe page with cook mode on) and cooked.
 export function todayEntryCard(entry: PlanEntry, context: Pick<EntryContext, 'navigate' | 'changed'>): HTMLElement {
   const card = el('li', { class: `plan-entry plan-entry--today${entry.cooked ? ' plan-entry--cooked' : ''}` },
     el('div', { class: 'plan-entry-main' }, thumb(entry), entryText(entry)))
   if (!entry.recipe) return card
   const open = el('a', { class: 'button button--small', href: recipeHref(entry), text: 'Open' })
   const cook = el('button', { type: 'button', class: 'button button--small button--primary' }, icon(ICONS.plate, 16), 'Cook')
-  cook.addEventListener('click', () => context.navigate(`${recipeHref(entry)}/cook?servings=${entry.servings ?? entry.recipe?.servings ?? ''}`))
+  const servings = entry.servings ?? entry.recipe.servings
+  cook.addEventListener('click', () => context.navigate(`${recipeHref(entry)}?cook=1${servings ? `&servings=${Number(servings.toFixed(2))}` : ''}`))
   const cooked = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.check, 16), 'Cooked')
   cooked.addEventListener('click', async () => {
     cooked.disabled = true
