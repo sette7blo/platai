@@ -71,21 +71,25 @@ function facts(recipe: Recipe): HTMLElement | null {
 
 // Cook mode keeps the screen on; it belongs to the page, so it survives the
 // page redrawing itself and ends when the reader leaves.
-function cookSwitch(awake: KeepAwake, state: { on: boolean }, say: (text: string, hint: boolean) => void): HTMLButtonElement {
+function cookSwitch(awake: KeepAwake, state: { on: boolean }, say: (text: string) => void): HTMLButtonElement {
   const button = el('button', { type: 'button', class: 'button cook-switch', 'aria-pressed': 'false' })
   const show = (): void => {
     button.setAttribute('aria-pressed', String(state.on))
     button.title = state.on ? 'The screen stays on. Tap to turn off.' : 'Keep the screen on while cooking'
     button.replaceChildren(icon(state.on ? ICONS.check : ICONS.plate, 18), state.on ? 'Cook mode on' : 'Cook mode')
   }
-  // Opened from Today, the phone may want a tap before it plays the video
-  // that keeps the screen on; ask for one rather than report a failure.
+  // Opened from Today, the phone may refuse until the next tap; cook mode
+  // then stays on and the first tap on the page starts it. A refusal of a
+  // tap on the switch itself means this browser cannot do it.
   const turnOn = async (automatic: boolean): Promise<void> => {
-    button.disabled = true
-    state.on = await awake.start()
-    button.disabled = false
+    state.on = true
     show()
-    if (!state.on) say(automatic ? 'Tap Cook mode to keep the screen on.' : 'This browser cannot keep the screen on.', automatic)
+    const kept = await awake.start()
+    if (kept || automatic) return
+    awake.stop()
+    state.on = false
+    show()
+    say('This browser cannot keep the screen on.')
   }
   button.addEventListener('click', () => {
     if (state.on) {
@@ -93,7 +97,7 @@ function cookSwitch(awake: KeepAwake, state: { on: boolean }, say: (text: string
       state.on = false
       show()
     } else {
-      say('', false)
+      say('')
       void turnOn(false)
     }
   })
@@ -160,8 +164,8 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
 
-  const cook = cookSwitch(awake, cooking, (text, hint) => {
-    error.replaceChildren(text ? el('p', { class: `message ${hint ? 'message--warning' : 'message--error'}`, text }) : '')
+  const cook = cookSwitch(awake, cooking, (text) => {
+    error.replaceChildren(text ? el('p', { class: 'message message--error', text }) : '')
   })
   const cooked = el('button', { type: 'button', class: 'button' }, icon(ICONS.check, 18), 'Mark cooked')
   cooked.addEventListener('click', () => openCookedSheet(recipe, servings, async (entry) => {
