@@ -10,6 +10,8 @@ import { createIngredientRoutes } from './ingredients/routes.js'
 import { createRecipeService } from './recipes/service.js'
 import { createRecipeRoutes } from './recipes/routes.js'
 import { sweepOrphanedImages } from './recipes/media.js'
+import { createMealPlanService } from './meal-plan/service.js'
+import { createMealPlanRoutes } from './meal-plan/routes.js'
 import { createImportService } from './imports/service.js'
 import { createImportRoutes } from './imports/routes.js'
 import { createBackupService } from './backup/service.js'
@@ -26,6 +28,7 @@ export function createApp({ config, db, clientDist }) {
   const ingredientService = createIngredientService(db)
   const dataDir = config.server.dataDir
   const recipeService = createRecipeService(db, { ingredientService, dataDir })
+  const mealPlanService = createMealPlanService(db, { recipeService, profileService })
   const importService = createImportService(db, {
     recipeService,
     allowPrivateNetwork: config.imports.allowPrivateNetwork
@@ -44,6 +47,7 @@ export function createApp({ config, db, clientDist }) {
     createIngredientRoutes(ingredientService),
     createRecipeRoutes(recipeService, { dataDir }),
     createImportRoutes(importService),
+    createMealPlanRoutes(mealPlanService),
     createBackupRoutes(createBackupService(db, { dataDir }))
   ]
 

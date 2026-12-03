@@ -28,3 +28,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - New look: warm paper palette with dark mode, self-hosted Archivo font, sidebar on wide screens, recipe cards with images, a filter sheet, loading skeletons, and Settings as expandable rows with a one-line summary each.
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
+- Meal plan API: plan a recipe (with servings) or a note by date and meal slot, move, copy, remove and clear a range: `GET|POST /api/plan`, `GET|PATCH|DELETE /api/plan/:id`, `POST /api/plan/:id/copy`, `POST /api/plan/clear`, and `GET /api/today`. A recipe in the plan can no longer be deleted (`409`), only archived. Adds database migration 5.
