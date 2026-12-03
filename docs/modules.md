@@ -226,7 +226,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 | `src/client/app/` | Shell, navigation, capabilities, tokens | all primary routes |
 | `src/client/recipes/` | Library, recipe page, editor, cook mode | `/recipes`, `/recipes/:slug`, `/recipes/new`, `/recipes/:slug/edit`, `/recipes/:slug/cook` |
 | `src/client/inbox/` | Inbox list and review, import forms | `/recipes/inbox` |
-| `src/client/plan/` | Week grid, templates, Today | `/plan`, `/today` |
+| `src/client/plan/` | Week grid, templates, Today | `/plan`, `/today`, `/` |
 | `src/client/groceries/` | Grocery list | `/groceries` |
 | `src/client/pantry/` | Pantry list | `/pantry` |
 | `src/client/settings/` | Profile, API keys, AI status, backup | `/settings` |
@@ -278,6 +278,17 @@ pending list with warnings and duplicate flags) and `/recipes/inbox/:id`
 approves it). Exports the pending count badge for Recipes. The manifest's
 `share_target` opens the inbox with a shared page's address filled in; it is
 never fetched without a tap. Recipe slugs `new` and `inbox` are reserved.
+
+Plan (`src/client/plan/`): `/plan?week=` (`week-page.ts`; days stacked on
+phones, a grid of day cards on wide screens; previous, next, This week, save
+and apply templates, clear week) and `/today` (also `/`, `today-page.ts`:
+today's entries by slot with Open, Cook and Cooked, else the next planned day,
+and the inbox count from the Recipes badge). Entry cards and their action
+sheet (move, copy, servings, cooked, remove; no hover or drag) are in
+`entry-view.ts`; adding in `entry-sheet.ts`, which the recipe page also opens
+for "Add to plan"; the day and slot picker in `place-sheet.ts`. Date maths
+and grouping by slot are pure in `week.ts`, on `YYYY-MM-DD` strings in UTC so
+the device time zone never shifts a day.
 
 Settings (`src/client/settings/`): profile form (each change saved on its
 own; the time zone is filled from the browser when empty), meal slots, API
