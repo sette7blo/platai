@@ -45,6 +45,7 @@ test('settings rows summarize the profile in one line', async () => {
   }
   assert.equal(householdSummary(profile), 'Home · US units · weeks start Sunday · 4 servings')
   assert.equal(householdSummary({ ...profile, displayName: '', unitSystem: 'metric' }), 'Metric · weeks start Sunday · 4 servings')
+  assert.equal(householdSummary({ ...profile, displayName: '', unitSystem: 'original' }), 'Units as written · weeks start Sunday · 4 servings')
   assert.equal(slotsSummary(profile), 'Dinner')
   assert.equal(slotsSummary({ ...profile, mealSlots: [] }), 'No visible meals')
   assert.equal(pantrySummary(profile), 'Filled by hand, keeps amounts when cooking')

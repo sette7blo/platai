@@ -72,13 +72,13 @@ export function deleteRecipe(slug: string): Promise<void> {
   return request(`/api/recipes/${encodeURIComponent(slug)}`, { method: 'DELETE' })
 }
 
-// The profile decides how amounts are shown; metric when it cannot be read.
+// The profile decides how amounts are shown; as written when it cannot be read.
 export async function getUnitSystem(): Promise<UnitSystem> {
   try {
     const { profile } = await request<{ profile: { unitSystem: UnitSystem } }>('/api/profile')
-    return profile.unitSystem === 'us' ? 'us' : 'metric'
+    return profile.unitSystem === 'us' || profile.unitSystem === 'metric' ? profile.unitSystem : 'original'
   } catch {
-    return 'metric'
+    return 'original'
   }
 }
 

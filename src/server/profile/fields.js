@@ -12,7 +12,7 @@ export const DEFAULT_PROFILE = {
   // IANA zone deciding which day a meal belongs to. Empty until the web app
   // sets it from the browser; treated as UTC.
   timeZone: '',
-  unitSystem: 'metric',
+  unitSystem: 'original',
   weekStart: 'monday',
   defaultServings: 2,
   mealSlots: DEFAULT_MEAL_SLOTS,
@@ -80,7 +80,7 @@ const NORMALIZERS = {
     if (zone && !isTimeZone(zone)) throw invalid('timeZone must be a valid IANA time zone')
     return zone
   },
-  unitSystem: (value) => oneOf(value, 'unitSystem', ['metric', 'us']),
+  unitSystem: (value) => oneOf(value, 'unitSystem', ['original', 'metric', 'us']),
   weekStart: (value) => oneOf(value, 'weekStart', ['monday', 'sunday']),
   defaultServings: (value) => {
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 1 || value > 50) {

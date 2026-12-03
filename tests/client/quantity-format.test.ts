@@ -32,6 +32,15 @@ test('amounts convert to the profile unit system', () => {
   assert.equal(formatAmount(2, null, 'pint', 'us'), '2 pints')
 })
 
+test('as written shows each amount in the unit it was written in', () => {
+  assert.equal(formatAmount(24, null, 'oz', 'original'), '24 oz')
+  assert.equal(formatAmount(1, null, 'tsp', 'original'), '1 tsp')
+  assert.equal(formatAmount(3, null, 'cup', 'original'), '3 cups')
+  assert.equal(formatAmount(3, null, 'tsp', 'original'), '3 tsp')
+  assert.equal(formatAmount(0.5, null, 'kg', 'original'), '0.5 kg')
+  assert.equal(formatAmount(2, 3, 'tbsp', 'original'), '2-3 tbsp')
+})
+
 test('ranges keep one unit for both ends', () => {
   assert.equal(formatAmount(2, 3, 'clove', 'us'), '2-3 cloves')
   assert.equal(formatAmount(500, 1500, 'g', 'metric'), '0.5-1.5 kg')

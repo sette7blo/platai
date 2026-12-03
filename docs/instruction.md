@@ -175,8 +175,9 @@ A line with no food is a heading or a free note and is never shopped.
 - Units belong to a dimension: mass, volume, count, or none (pinch, to taste).
 - Within a dimension, quantities convert exactly (g, kg, oz, lb; ml, l, tsp,
   tbsp, cup, fl oz). Across dimensions they never convert silently.
-- The profile unit system (metric or US) decides how amounts are displayed;
-  stored values keep the unit they were entered in.
+- The profile unit system decides how amounts are displayed: as written (the
+  default: each amount in the unit the recipe gives, only scaled), metric or
+  US. Stored values keep the unit they were entered in.
 
 ---
 
@@ -308,7 +309,7 @@ Today shows, for the current date in the profile time zone:
 |---|---|
 | Display name | empty |
 | Time zone | set from the browser on first visit; treated as UTC until then |
-| Unit system | metric |
+| Unit system | as written |
 | Week start | Monday |
 | Default servings for new plan entries | 2 |
 | Meal slots | breakfast, lunch, dinner, snack |

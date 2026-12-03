@@ -67,9 +67,10 @@ export function convert(quantity, from, to) {
 // The unit to show an amount in for a unit system: the largest display unit
 // the amount reaches (1000 g -> kg, 4 tbsp -> cup). Units outside the display
 // list (pint, cl) stay as entered when already in the target system.
+// `original` shows amounts as written: no conversion, no larger unit.
 export function displayAmount(quantity, unitKey, unitSystem) {
   const unit = getUnit(unitKey)
-  if (!unit || unit.factor === undefined || typeof quantity !== 'number') return { quantity, unit: unitKey }
+  if (unitSystem === 'original' || !unit || unit.factor === undefined || typeof quantity !== 'number') return { quantity, unit: unitKey }
   const system = TABLE.displayUnits[unitSystem] ? unitSystem : unit.system
   const candidates = TABLE.displayUnits[system][unit.dimension]
   if (unit.system === system && !candidates.includes(unit.key)) return { quantity, unit: unitKey }

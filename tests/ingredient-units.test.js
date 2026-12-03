@@ -64,6 +64,14 @@ test('amounts move to a larger unit when sensible', () => {
   assert.deepEqual(displayAmount(3, 'clove', 'us'), { quantity: 3, unit: 'clove' })
 })
 
+test('as written keeps every amount in its own unit', () => {
+  assert.deepEqual(displayAmount(3, 'tsp', 'original'), { quantity: 3, unit: 'tsp' })
+  assert.deepEqual(displayAmount(1000, 'g', 'original'), { quantity: 1000, unit: 'g' })
+  assert.equal(formatQuantity(24, 'oz', 'original'), '24 oz')
+  assert.equal(formatQuantity(1.5, 'cup', 'original'), '1 1/2 cups')
+  assert.equal(formatQuantity(250, 'ml', 'original'), '250 ml')
+})
+
 test('friendly fractions', () => {
   assert.equal(formatFraction(1 / 3), '1/3')
   assert.equal(formatFraction(0.333), '1/3')
