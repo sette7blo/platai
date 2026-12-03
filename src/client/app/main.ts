@@ -8,12 +8,16 @@ import '../recipes/editor.css'
 import '../inbox/styles.css'
 import '../settings/styles.css'
 import '../plan/styles.css'
+import '../pantry/styles.css'
+import '../groceries/styles.css'
 
 import { loadCapabilities } from './capabilities.js'
 import type { Badge, PageRoute } from './pages.js'
 import { mountShell } from './shell.js'
 import { startTheme } from './theme.js'
 import { badges as inboxBadges, pages as inboxPages } from '../inbox/pages.js'
+import { pages as groceryPages } from '../groceries/pages.js'
+import { pages as pantryPages } from '../pantry/pages.js'
 import { pages as planPages } from '../plan/pages.js'
 import { pages as recipePages } from '../recipes/pages.js'
 import { pages as settingsPages } from '../settings/pages.js'
@@ -22,6 +26,8 @@ import { pages as settingsPages } from '../settings/pages.js'
 // place features are mounted.
 const pages: PageRoute[] = [
   ...planPages,
+  ...groceryPages,
+  ...pantryPages,
   ...recipePages,
   ...inboxPages,
   ...settingsPages

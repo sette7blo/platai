@@ -281,11 +281,24 @@ markup, so every page has the same look. `page-chrome.ts` has `pageHeading`
 `iconButton` and `sectionTitle`; `page-states.ts` has `pageEmpty`,
 `pageError` and skeletons; `disclosure.ts` the expandable settings row;
 `sheet.ts` the bottom sheet and chip choice groups; `icons.ts` the stroke icon
-set. Styles are in `shared/page.css`, design tokens and the Archivo font in
+set, `shopping.ts` the shopping categories in aisle order (`groupByCategory`). Styles are in `shared/page.css`, design tokens and the Archivo font in
 `app/styles/tokens.css`. Dark tokens apply under `html[data-theme="dark"]`,
 set by `app/theme.ts` (and early by the script in `index.html`) from the
 per-device Appearance setting, never from a media query in feature CSS. Ink-black is the primary button; the tomato accent is
 kept for the one main action on a page (Save, Approve, Import).
+
+Pantry (`src/client/pantry/`): items by shopping category, an add field
+that takes a line ("2 kg flour"), search and a staples filter, and a sheet
+per item for amount, unit, note and staple.
+
+Groceries (`src/client/groceries/`): the list by category with checked
+lines last in their group (`groups.ts`, pure), each line's recipes from the
+plan entries of the list's range, a sheet to make the list for a range,
+edit or delete a line, Share (the share sheet, the clipboard, or the text
+shown to copy on plain HTTP) and Clear checked. Check-offs go through
+`check-queue.ts` (pure): the box flips at once, a failed save is retried
+with backoff (1 s doubling to 30 s) while the page is open and at once when
+the connection or the page comes back, and shows "Not saved" until it is.
 
 Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
 recipe page. Amounts are formatted client side from `src/shared/units.json`

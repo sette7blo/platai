@@ -1,0 +1,24 @@
+/* Pantry: an add field, search and staples filter, items by category. */
+
+.pantry-add { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+.pantry-add .input { flex: 1; min-width: 0; }
+.pantry-tools { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
+.pantry-tools .search-field { flex: 1; min-width: 0; }
+.pantry-status:empty { display: none; }
+.pantry-status { margin-bottom: var(--space-3); }
+
+.pantry-groups { display: grid; gap: var(--space-5); }
+.pantry-group { display: grid; gap: var(--space-2); }
+.pantry-group-title { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); font-weight: var(--weight-bold); letter-spacing: 0.04em; text-transform: uppercase; }
+.pantry-items { display: grid; margin: 0; padding: 0; border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); list-style: none; overflow: hidden; }
+.pantry-items li + li { border-top: var(--border-subtle); }
+.pantry-item { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 52px; padding: 8px var(--space-4); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pantry-item:hover, .pantry-item:focus-visible { background: var(--color-utility-soft); }
+.pantry-item-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.pantry-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-medium); }
+.pantry-item-note { overflow: hidden; color: var(--color-muted); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.pantry-item-amount { flex: none; font-variant-numeric: tabular-nums; }
+.pantry-none { margin: 0; }
+
+.pantry-amount { display: grid; grid-template-columns: 1fr 1.3fr; gap: var(--space-3); }
+.pantry-staple-hint { display: block; }

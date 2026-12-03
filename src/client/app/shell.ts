@@ -13,10 +13,7 @@ export interface ShellOptions {
 }
 
 // Shown for primary destinations whose feature is not built yet.
-const COMING: Record<string, string> = {
-  '/groceries': 'Grocery lists made from your plan arrive in version 0.3.',
-  '/pantry': 'Keeping track of what you have arrives in version 0.3.'
-}
+const COMING: Record<string, string> = {}
 
 function placeholder(main: HTMLElement, path: string): void {
   const route = primaryRouteFor(path)
