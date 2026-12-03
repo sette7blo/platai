@@ -53,14 +53,20 @@ const DESCRIPTORS = new Set([
   'large', 'medium', 'small', 'big', 'jumbo', 'extra-large', 'medium-sized', 'large-sized', 'small-sized'
 ])
 
-// The catalog name for a food as a recipe writes it: normalized, with leading
-// descriptors dropped ("2 Large Eggs" food "Large Eggs" -> "Eggs" -> "Egg").
-// A name made only of descriptors is kept whole.
-export function foodCoreName(name) {
-  const words = normalizeFoodName(name).split(' ')
+// A food as written without its leading descriptors, singular or plural as
+// written: "minced garlic" -> "garlic", "large eggs" -> "eggs". A name made
+// only of descriptors is kept whole.
+export function stripDescriptors(name) {
+  const words = String(name ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
   let start = 0
   while (start < words.length - 1 && DESCRIPTORS.has(words[start].toLowerCase().replace(/,$/, ''))) start++
   return words.slice(start).join(' ')
+}
+
+// The catalog name for a food as a recipe writes it: normalized, with leading
+// descriptors dropped ("2 Large Eggs" food "Large Eggs" -> "Eggs" -> "Egg").
+export function foodCoreName(name) {
+  return normalizeFoodName(stripDescriptors(name))
 }
 
 // [phrase, category]. Matched on whole words of the singular, lowercase name.

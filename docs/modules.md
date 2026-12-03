@@ -108,7 +108,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   short form other features show: `{ id, slug, name, image, totalMinutes,
   servings, archived }`; `getRecipeRefs` returns a map by id), and
   `getIngredientLines(slugs)` for groceries (map by slug of `{ id, servings,
-  lines }`, each line `{ foodId, quantity, quantityMax, unit, optional }`).
+  lines }`, each line `{ foodId, foodText, quantity, quantityMax, unit,
+  optional }`).
 - Export format: `export.js`; the JSON import reads it back.
 - Cook log (`cook-log.js`, repository `cook-log`):
   - `POST /api/recipes/:slug/cooked` `{ date?, servings?, note?, rating? }` ->
@@ -222,6 +223,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   and a manual line with the same key replaces the generated one. With the
   "as written" unit system a single source keeps its unit and a sum takes
   the largest unit that went into it.
+- A generated line keeps the food as the recipes wrote it, without
+  preparation words (`stripDescriptors`; a plural when any recipe used one),
+  in `text`, and shows it while its core name is still the catalog food;
+  counted lines follow their count.
 - Checking a line adds it to the pantry when the profile says so, so
   regenerating drops what was bought.
 
