@@ -2,7 +2,7 @@ import fs from 'node:fs'
 
 import { createFoodRepository } from '../db/repositories/foods.js'
 import { httpError } from '../shared/http.js'
-import { guessCategory, normalizeFoodName } from './food-names.js'
+import { foodCoreName, guessCategory, normalizeFoodName } from './food-names.js'
 
 const CATEGORIES = JSON.parse(fs.readFileSync(new URL('../../shared/shopping-categories.json', import.meta.url), 'utf8'))
   .map((category) => category.key)
@@ -40,9 +40,9 @@ export function createIngredientService(db) {
     return row
   }
 
-  // "Onions", "onion" and " ONION " all return the same food.
+  // "Onions", "onion", " ONION " and "diced onions" all return the same food.
   function findOrCreateFood(value) {
-    const name = readName(value)
+    const name = readName(typeof value === 'string' ? foodCoreName(value) : value)
     const existing = foods.findByName(name)
     if (existing) return toFood(existing)
     return toFood(foods.insert({ name, category: guessCategory(name) }))

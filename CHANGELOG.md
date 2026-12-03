@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Preparation and size words no longer make a separate food: "minced garlic", "large eggs" and "chopped fresh parsley" link to garlic, egg and parsley, so they will combine on the grocery list and match the pantry. Recipes still show the words as written. Existing foods are merged on upgrade. Adds database migration 9.
 - Recipe lines show the food as the recipe wrote it ("red pepper flakes", "Coconut Aminos") instead of the food catalog's singular name. Existing recipes are updated from their original lines. Adds database migration 8.
 
 ## [v0.2.1] - 2026-12-03

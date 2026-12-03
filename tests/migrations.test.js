@@ -56,3 +56,21 @@ test('migration 8 keeps existing food names as the original line wrote them', ()
   const rows = db.prepare('SELECT food_text FROM recipe_ingredients ORDER BY position').all()
   assert.deepEqual(rows.map((row) => row.food_text), ['Red Pepper Flakes', 'green cabbage', null, null])
 })
+
+test('migration 9 moves lines from foods with preparation words to the plain food', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys = ON')
+  quiet(() => runMigrations(db, MIGRATIONS.filter((migration) => migration.version < 9)))
+  db.exec(`
+    INSERT INTO foods (id, name, category) VALUES (1, 'minced garlic', 'produce'), (2, 'garlic', 'produce'), (3, 'Large Eggs', 'dairy'), (4, 'ground beef', 'meat');
+    INSERT INTO recipes (id, slug, name, servings, steps) VALUES (1, 'soup', 'Soup', 4, '[]');
+    INSERT INTO recipe_ingredients (recipe_id, position, unit, food_id, food_text, original) VALUES
+      (1, 0, 'clove', 1, 'minced garlic', '3 cloves minced garlic'),
+      (1, 1, NULL, 3, NULL, NULL),
+      (1, 2, 'lb', 4, 'ground beef', '1 lb ground beef');
+  `)
+  quiet(() => runMigrations(db))
+  const lines = db.prepare('SELECT foods.name, food_text FROM recipe_ingredients JOIN foods ON foods.id = food_id ORDER BY position').all()
+  assert.deepEqual(lines.map((row) => [row.name, row.food_text]), [['garlic', 'minced garlic'], ['Egg', 'Large Eggs'], ['ground beef', 'ground beef']])
+  assert.deepEqual(db.prepare('SELECT name, category FROM foods ORDER BY name').all().map((row) => [row.name, row.category]), [['Egg', 'dairy'], ['garlic', 'produce'], ['ground beef', 'meat']])
+})

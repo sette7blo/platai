@@ -1,7 +1,7 @@
 import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
 import { httpError } from '../shared/http.js'
-import { normalizeFoodName, pluralFoodName } from '../ingredients/food-names.js'
+import { foodCoreName, normalizeFoodName, pluralFoodName } from '../ingredients/food-names.js'
 import { createCookLog } from './cook-log.js'
 import { toSchemaOrg } from './export.js'
 import { resolveImage, storeImage } from './media.js'
@@ -84,12 +84,14 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
       yieldText: row.yield_text,
       ingredients: store.listIngredients(id).map((line) => {
         const name = line.food_id === null ? null : foodName(Number(line.food_id))
-        // The food as the recipe wrote it ("red pepper flakes") while it still
-        // names the catalog food, so renaming a food shows everywhere; a
-        // counted line ("3 eggs") shows the catalog name, made plural by its count.
+        // The food as the recipe wrote it ("minced garlic", "red pepper
+        // flakes") while it still names the catalog food ("garlic"), so a
+        // renamed or merged food shows its new name; a counted line ("3 large
+        // eggs") is made singular or plural by its count.
         const counted = line.unit === null && line.quantity !== null
-        const written = line.food_text && normalizeFoodName(line.food_text).toLowerCase() === name?.toLowerCase() ? line.food_text : null
-        const food = name === null ? null : counted ? name : written ?? name
+        const written = line.food_text && foodCoreName(line.food_text).toLowerCase() === name?.toLowerCase() ? line.food_text : null
+        const shown = written ?? name
+        const food = shown === null ? null : counted ? normalizeFoodName(shown) : shown
         return {
           group: line.group_name,
           quantity: line.quantity,
@@ -98,7 +100,7 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
           foodId: line.food_id === null ? null : Number(line.food_id),
           food,
           // For counted lines ("3 eggs"), which scaling can turn plural.
-          foodPlural: name === null ? null : pluralFoodName(name),
+          foodPlural: food === null ? null : pluralFoodName(normalizeFoodName(food)),
           note: line.note,
           optional: line.optional === 1,
           original: line.original
