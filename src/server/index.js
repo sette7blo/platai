@@ -3,7 +3,15 @@ import { openDatabase } from './db/connection.js'
 import { createApp } from './app.js'
 
 const config = loadConfig()
-const db = openDatabase(config.server.dbPath)
+
+let db
+try {
+  db = openDatabase(config.server.dbPath)
+} catch (error) {
+  if (error.code !== 'PLATAI_DATA_NOT_WRITABLE') throw error
+  console.error(error.message)
+  process.exit(1)
+}
 const server = createApp({ config, db })
 
 server.listen(config.server.port, config.server.host, () => {

@@ -12,3 +12,4 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ## [Unreleased]
 
 - Project foundation: Node.js server with SQLite migrations, API keys, capabilities endpoint, web app shell, Docker image and CI.
+- A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
