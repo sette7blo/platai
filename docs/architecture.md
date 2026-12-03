@@ -117,6 +117,9 @@ Rules:
   `cook-log`; `imports` -> `inbox`; `meal-plan` -> `meal-plan`; `pantry` ->
   `pantry`; `groceries` -> `groceries`; `profile` -> `settings`; `auth` ->
   `api-keys`.
+- A feature that must act on data of features depending on it gets the
+  functions passed in by `app.js`, never an import: recipes get the profile's
+  `today`, ingredients get `reassignFood` and `recipeCounts` to merge foods.
 - The table is mirrored in `scripts/check-architecture.mjs`. Change both in the
   same pull request, with the reason in the description.
 

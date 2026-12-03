@@ -50,9 +50,14 @@ export function createPantryRepository(db) {
     return getById(id)
   }
 
+  function moveToFood(id, foodId) {
+    db.prepare("UPDATE pantry_items SET food_id = ?, updated_at = datetime('now') WHERE id = ?").run(foodId, id)
+    return getById(id)
+  }
+
   function remove(id) {
     return Number(db.prepare('DELETE FROM pantry_items WHERE id = ?').run(id).changes) > 0
   }
 
-  return { getById, getByFoodId, list, count, insert, update, remove }
+  return { getById, getByFoodId, list, count, insert, update, moveToFood, remove }
 }

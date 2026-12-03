@@ -1,3 +1,4 @@
+import { inTransaction } from '../../transaction.js'
 import { COOK_STATS } from './search.js'
 
 // Recipe rows, their ingredient lines and tags. Every write that touches more
@@ -29,17 +30,8 @@ function columnValue(field, value) {
 }
 
 export function createRecipeStore(db) {
-  function transaction(run) {
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const result = run()
-      db.exec('COMMIT')
-      return result
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
-  }
+  // Nests inside a transaction already open (merging foods).
+  const transaction = (run) => inTransaction(db, run)
 
   function getBySlug(slug) {
     return db.prepare(`SELECT r.*, ${COOK_STATS} FROM recipes r WHERE r.slug = ?`).get(slug) ?? null
@@ -52,6 +44,20 @@ export function createRecipeStore(db) {
 
   function slugExists(slug) {
     return Boolean(db.prepare('SELECT 1 FROM recipes WHERE slug = ?').get(slug))
+  }
+
+  // Merging foods: lines keep their written food, so they read the same.
+  function reassignFood(fromId, intoId) {
+    db.prepare('UPDATE recipe_ingredients SET food_id = ? WHERE food_id = ?').run(intoId, fromId)
+  }
+
+  // Map foodId -> number of recipes with a line for it.
+  function countRecipesByFood() {
+    const rows = db.prepare(`
+      SELECT food_id, COUNT(DISTINCT recipe_id) AS n FROM recipe_ingredients
+      WHERE food_id IS NOT NULL GROUP BY food_id
+    `).all()
+    return new Map(rows.map((row) => [Number(row.food_id), Number(row.n)]))
   }
 
   function listIngredients(recipeId) {
@@ -143,5 +149,5 @@ export function createRecipeStore(db) {
     return db.prepare('DELETE FROM recipes WHERE id = ?').run(id).changes > 0
   }
 
-  return { getBySlug, listByIds, slugExists, listIngredients, listTags, listSlugs, listImages, findDuplicates, insert, update, remove }
+  return { getBySlug, listByIds, slugExists, listIngredients, reassignFood, countRecipesByFood, listTags, listSlugs, listImages, findDuplicates, insert, update, remove }
 }

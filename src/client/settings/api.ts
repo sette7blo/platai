@@ -65,3 +65,24 @@ export function restoreBackup(file: File): Promise<RestoreResult> {
     headers: { 'Content-Type': 'application/vnd.platai.backup', 'X-Platai-Restore-Confirm': 'replace' }
   })
 }
+
+export interface Food {
+  id: number
+  name: string
+  category: string
+  recipes: number
+}
+
+export async function listFoods(q = ''): Promise<Food[]> {
+  const query = q ? `?q=${encodeURIComponent(q)}` : ''
+  return (await request<{ foods: Food[] }>(`/api/foods${query}`)).foods
+}
+
+export async function updateFood(id: number, changes: { name?: string, category?: string }): Promise<Food> {
+  return (await request<{ food: Food }>(`/api/foods/${id}`, { method: 'PATCH', body: changes })).food
+}
+
+// Moves every recipe line, pantry item and grocery line to `into`.
+export async function mergeFood(id: number, into: number): Promise<Food> {
+  return (await request<{ food: Food }>(`/api/foods/${id}/merge`, { method: 'POST', body: { into } })).food
+}

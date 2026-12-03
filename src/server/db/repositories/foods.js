@@ -38,5 +38,9 @@ export function createFoodRepository(db) {
     return getById(id)
   }
 
-  return { getById, findByName, insert, list, update }
+  function remove(id) {
+    return Number(db.prepare('DELETE FROM foods WHERE id = ?').run(id).changes) > 0
+  }
+
+  return { getById, findByName, insert, list, update, remove }
 }

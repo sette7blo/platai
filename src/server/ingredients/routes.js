@@ -4,6 +4,7 @@ import { parseIngredientLine } from './parse.js'
 const MAX_LINES = 200
 const MAX_LINE_LENGTH = 300
 const FOOD_PATH = /^\/api\/foods\/(\d+)$/
+const MERGE_PATH = /^\/api\/foods\/(\d+)\/merge$/
 
 function readLines(body) {
   const { lines } = body
@@ -37,6 +38,14 @@ export function createIngredientRoutes(ingredientService) {
         category: url.searchParams.get('category') || undefined
       })
       sendJson(res, 200, { foods })
+      return true
+    }
+
+    const merge = MERGE_PATH.exec(url.pathname)
+    if (merge) {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      const food = ingredientService.mergeFood(Number(merge[1]), await readJsonBody(req))
+      sendJson(res, 200, { food })
       return true
     }
 

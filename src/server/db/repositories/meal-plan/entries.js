@@ -1,4 +1,4 @@
-import { inTransaction } from './transaction.js'
+import { inTransaction } from '../../transaction.js'
 
 // Meal plan entries. Dates are 'YYYY-MM-DD' strings, so ranges compare as text.
 

@@ -35,6 +35,15 @@ function measured(unit) {
   return unit === null || getUnit(unit)?.dimension !== 'none'
 }
 
+// Stock added to an item: amounts that compare are summed in the item's
+// unit; otherwise the total is no longer known and it is "have some".
+function sumAmounts(current, added) {
+  if (current.quantity === null || added.quantity === null) return { quantity: null, unit: null }
+  if (!comparable(added.unit, current.unit) || !measured(added.unit)) return { quantity: null, unit: null }
+  const amount = added.unit === null ? added.quantity : convert(added.quantity, added.unit, current.unit)
+  return { quantity: Math.min(round(current.quantity + amount), MAX_QUANTITY), unit: current.unit }
+}
+
 export function createPantryService(db, { ingredientService }) {
   const items = createPantryRepository(db)
 
@@ -77,15 +86,28 @@ export function createPantryService(db, { ingredientService }) {
       if (items.count() >= MAX_ITEMS) throw httpError(`The pantry holds at most ${MAX_ITEMS} items`, 400)
       return { item: toItem(items.insert({ foodId, quantity, unit, note: null, staple: false })), created: true }
     }
-    let next = { quantity: null, unit: null }
-    if (current.quantity !== null && quantity !== null && comparable(unit, current.unit) && measured(unit)) {
-      const added = unit === null ? quantity : convert(quantity, unit, current.unit)
-      next = { quantity: Math.min(round(current.quantity + added), MAX_QUANTITY), unit: current.unit }
-    }
     const row = items.update(Number(current.id), {
-      ...next, note: current.note, staple: current.staple === 1
+      ...sumAmounts(current, { quantity, unit }), note: current.note, staple: current.staple === 1
     })
     return { item: toItem(row), created: false }
+  }
+
+  // Merging foods: an item moves to the other food, or is added to the item
+  // already there (a staple when either was; the kept item's note first).
+  function reassignFood(fromId, intoId) {
+    const from = items.getByFoodId(fromId)
+    if (!from) return
+    const into = items.getByFoodId(intoId)
+    if (!into) {
+      items.moveToFood(Number(from.id), intoId)
+      return
+    }
+    items.remove(Number(from.id))
+    items.update(Number(into.id), {
+      ...sumAmounts(into, from),
+      note: into.note ?? from.note,
+      staple: into.staple === 1 || from.staple === 1
+    })
   }
 
   function readAddition(body) {
@@ -168,5 +190,5 @@ export function createPantryService(db, { ingredientService }) {
     return { covered: 'partial', remaining: { quantity: missing, unit } }
   }
 
-  return { listItems, getItem, addItem, updateItem, removeItem, addStock, coverage }
+  return { listItems, getItem, addItem, updateItem, removeItem, addStock, coverage, reassignFood }
 }
