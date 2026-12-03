@@ -128,6 +128,30 @@ export const MIGRATIONS = [
         CREATE INDEX inbox_source_url ON inbox (source_url);
       `)
     }
+  },
+  {
+    version: 5,
+    name: 'meal plan entries',
+    up(db) {
+      db.exec(`
+        CREATE TABLE plan_entries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          date TEXT NOT NULL,
+          slot TEXT NOT NULL,
+          position INTEGER NOT NULL,
+          recipe_id INTEGER REFERENCES recipes (id) ON DELETE RESTRICT,
+          servings REAL,
+          note TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          CHECK (recipe_id IS NOT NULL OR note IS NOT NULL),
+          CHECK (recipe_id IS NULL OR servings IS NOT NULL)
+        );
+
+        CREATE INDEX plan_entries_date ON plan_entries (date, slot, position);
+        CREATE INDEX plan_entries_recipe ON plan_entries (recipe_id);
+      `)
+    }
   }
 ]
 

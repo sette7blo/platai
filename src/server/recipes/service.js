@@ -138,8 +138,40 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     return toRecipe(store.getBySlug(slug))
   }
 
+  // Plan entries reference recipes with ON DELETE RESTRICT, so the database
+  // refuses the delete and recipes never reads the plan's tables.
   function deleteRecipe(slug) {
-    store.remove(Number(requireRow(slug).id))
+    const id = Number(requireRow(slug).id)
+    try {
+      store.remove(id)
+    } catch (error) {
+      if (/FOREIGN KEY constraint failed/.test(error.message)) {
+        throw httpError('This recipe is in the meal plan or cook log. Archive it instead, or remove it from the plan first', 409)
+      }
+      throw error
+    }
+  }
+
+  function toRef(row) {
+    return {
+      id: Number(row.id),
+      slug: row.slug,
+      name: row.name,
+      image: row.image,
+      totalMinutes: totalMinutes(row),
+      servings: row.servings,
+      archived: row.archived_at !== null
+    }
+  }
+
+  // The short form other features show (plan entries, templates).
+  function getRecipeRef(slug) {
+    return toRef(requireRow(slug))
+  }
+
+  function getRecipeRefs(ids) {
+    const unique = [...new Set(ids.map(Number))]
+    return new Map(store.listByIds(unique).map((row) => [Number(row.id), toRef(row)]))
   }
 
   // The file is written before the recipe changes; if saving the reference
@@ -214,6 +246,8 @@ export function createRecipeService(db, { ingredientService, dataDir }) {
     getRecipe,
     updateRecipe,
     deleteRecipe,
+    getRecipeRef,
+    getRecipeRefs,
     listRecipes,
     setImage,
     removeImage,

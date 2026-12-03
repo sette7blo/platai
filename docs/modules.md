@@ -103,7 +103,9 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Service contract: `createRecipe`, `getRecipe(slug)`, `updateRecipe(slug, input)`,
   `deleteRecipe(slug)`, `listRecipes(query)`, `setImage(slug, buffer)`,
   `removeImage(slug)`, `listImageUrls()`, `exportRecipe(slug, options)`,
-  `exportLibrary(options)`.
+  `exportLibrary(options)`, `getRecipeRef(slug)` and `getRecipeRefs(ids)` (the
+  short form other features show: `{ id, slug, name, image, totalMinutes,
+  servings, archived }`; `getRecipeRefs` returns a map by id).
 - Export format: `export.js`; the JSON import reads it back.
 - Endpoints *(planned)*:
   - `POST /api/recipes/:slug/cooked`, `GET /api/cook-log`
@@ -132,10 +134,25 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/meal-plan/`. Repository: `meal-plan`.
 - Depends on: recipes, profile.
 - Spec: instruction.md sections 8, 9.
-- Endpoints *(planned)*: `GET /api/plan?from&to`, `POST /api/plan`,
-  `PATCH|DELETE /api/plan/:id`, `POST /api/plan/:id/cooked`,
-  `GET|POST /api/plan/templates`, `POST /api/plan/templates/:id/apply`,
-  `GET /api/today`.
+- Endpoints:
+  - `GET /api/plan?from&to` (both or neither; default the current week in the
+    profile time zone; at most 62 days) -> `{ from, to, entries }`
+  - `POST /api/plan` `{ date, slot, recipe?: slug, servings?, note? }` -> `201 { entry }`
+  - `GET|PATCH|DELETE /api/plan/:id` (`PATCH` moves with `date`/`slot`, edits
+    `servings`/`note`; the recipe cannot change)
+  - `POST /api/plan/:id/copy` `{ date, slot }` -> `201 { entry }`
+  - `POST /api/plan/clear` `{ from, to }` -> `{ removed }`
+  - `GET /api/today` -> `{ date, entries, next }` (`next` is the first planned
+    day within 14 days when today is empty)
+- Entry: `{ id, date, slot, position, servings, note, recipe }`, `recipe` being
+  `{ slug, name, image, totalMinutes, servings, archived }` or `null` for a note.
+  Sorted by date, the profile's slot order (unknown slots last), then position;
+  a new or moved entry goes last in its slot.
+- Modules: `week.js` (date arithmetic on `YYYY-MM-DD`), `validation.js`.
+- Recipes referenced by plan entries cannot be deleted (`ON DELETE RESTRICT`;
+  the recipes service answers `409`).
+- Endpoints *(planned)*: `POST /api/plan/:id/cooked`,
+  `GET|POST /api/plan/templates`, `POST /api/plan/templates/:id/apply`.
 
 ### pantry
 

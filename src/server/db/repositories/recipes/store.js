@@ -43,6 +43,11 @@ export function createRecipeStore(db) {
     return db.prepare('SELECT * FROM recipes WHERE slug = ?').get(slug) ?? null
   }
 
+  function listByIds(ids) {
+    if (!ids.length) return []
+    return db.prepare(`SELECT * FROM recipes WHERE id IN (${ids.map(() => '?').join(', ')})`).all(...ids)
+  }
+
   function slugExists(slug) {
     return Boolean(db.prepare('SELECT 1 FROM recipes WHERE slug = ?').get(slug))
   }
@@ -136,5 +141,5 @@ export function createRecipeStore(db) {
     return db.prepare('DELETE FROM recipes WHERE id = ?').run(id).changes > 0
   }
 
-  return { getBySlug, slugExists, listIngredients, listTags, listSlugs, listImages, findDuplicates, insert, update, remove }
+  return { getBySlug, listByIds, slugExists, listIngredients, listTags, listSlugs, listImages, findDuplicates, insert, update, remove }
 }
