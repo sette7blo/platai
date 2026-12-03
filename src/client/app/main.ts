@@ -5,6 +5,7 @@ import './styles/shell.css'
 import '../shared/page.css'
 import '../recipes/styles.css'
 import '../recipes/editor.css'
+import '../recipes/cook-mode.css'
 import '../inbox/styles.css'
 import '../settings/styles.css'
 

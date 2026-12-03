@@ -100,6 +100,7 @@
 .recipe-source { display: inline-flex; align-items: center; gap: 6px; width: fit-content; color: var(--color-muted-strong); font-size: var(--text-meta); font-weight: var(--weight-medium); text-decoration: underline; text-decoration-color: var(--color-border-strong); text-underline-offset: 3px; }
 .recipe-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px; }
 .recipe-delete { color: var(--color-danger); }
+.recipe-main-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .recipe-loading { display: grid; gap: 14px; }
 
 @media (min-width: 720px) {
