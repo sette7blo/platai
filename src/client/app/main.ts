@@ -11,6 +11,7 @@ import '../settings/styles.css'
 import { loadCapabilities } from './capabilities.js'
 import type { Badge, PageRoute } from './pages.js'
 import { mountShell } from './shell.js'
+import { startTheme } from './theme.js'
 import { badges as inboxBadges, pages as inboxPages } from '../inbox/pages.js'
 import { pages as recipePages } from '../recipes/pages.js'
 import { pages as settingsPages } from '../settings/pages.js'
@@ -32,4 +33,5 @@ if (!root) {
   throw new Error('Platai app root was not found')
 }
 
+startTheme()
 void loadCapabilities().then((capabilities) => mountShell(root, { capabilities, pages, badges }))

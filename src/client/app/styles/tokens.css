@@ -87,34 +87,33 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Dark: the same hierarchy on warm charcoal; accent text brightens to stay readable. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --color-bg: #121110;
-    --color-surface: #1c1a18;
-    --color-surface-strong: #282521;
-    --color-utility: #282521;
-    --color-utility-soft: #211f1c;
-    --color-border: #322e29;
-    --color-border-input: #4a453e;
-    --color-border-strong: #8a8378;
-    --color-text: #f3efe8;
-    --color-muted: #a39b90;
-    --color-muted-strong: #d6d0c7;
-    --color-on-primary: #1c1916;
-    --color-accent: #f26b40;
-    --color-accent-fill: #c23d18;
-    --color-accent-soft: #3a1d12;
-    --color-success: #8fb57e;
-    --color-success-soft: #1d2a1a;
-    --color-warning: #d8a65a;
-    --color-warning-soft: #302615;
-    --color-danger: #e5837a;
-    --color-danger-soft: #361d1a;
-    --color-scrim: rgba(0, 0, 0, 0.6);
-    --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.5);
-  }
+/* Dark: the same hierarchy on warm charcoal; accent text brightens to stay readable.
+   app/theme.ts sets data-theme from the Appearance setting or the device. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #121110;
+  --color-surface: #1c1a18;
+  --color-surface-strong: #282521;
+  --color-utility: #282521;
+  --color-utility-soft: #211f1c;
+  --color-border: #322e29;
+  --color-border-input: #4a453e;
+  --color-border-strong: #8a8378;
+  --color-text: #f3efe8;
+  --color-muted: #a39b90;
+  --color-muted-strong: #d6d0c7;
+  --color-on-primary: #1c1916;
+  --color-accent: #f26b40;
+  --color-accent-fill: #c23d18;
+  --color-accent-soft: #3a1d12;
+  --color-success: #8fb57e;
+  --color-success-soft: #1d2a1a;
+  --color-warning: #d8a65a;
+  --color-warning-soft: #302615;
+  --color-danger: #e5837a;
+  --color-danger-soft: #361d1a;
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.5);
 }
 
 @media (max-width: 719px) {

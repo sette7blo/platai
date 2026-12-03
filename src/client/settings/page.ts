@@ -1,7 +1,9 @@
 import type { PageContext } from '../app/pages.js'
+import { parsePreference, setThemePreference, themePreference, type ThemePreference } from '../app/theme.js'
 import { disclosure } from '../shared/disclosure.js'
 import { el } from '../shared/dom.js'
 import { pageHeading } from '../shared/page-chrome.js'
+import { choiceGroup } from '../shared/sheet.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { ApiError } from '../shared/http.js'
 import { getProfile, getVersion, updateProfile, type Profile } from './api.js'
@@ -39,6 +41,22 @@ export function pantrySummary(profile: Profile): string {
   return `${profile.addCheckedGroceriesToPantry ? 'Fills from groceries' : 'Filled by hand'}, ${remove}`
 }
 
+const APPEARANCE: Array<[ThemePreference, string]> = [['system', 'Match the device'], ['light', 'Light'], ['dark', 'Dark']]
+
+export function appearanceSummary(preference: ThemePreference): string {
+  return APPEARANCE.find(([key]) => key === preference)?.[1] ?? 'Match the device'
+}
+
+function appearanceBody(onChange: (preference: ThemePreference) => void): HTMLElement {
+  return el('div', { class: 'settings-fields' },
+    choiceGroup('Theme', APPEARANCE, themePreference(), (value) => {
+      const preference = parsePreference(value)
+      setThemePreference(preference)
+      onChange(preference)
+    }),
+    el('p', { class: 'field-hint', text: 'Saved on this device only, so a phone and a laptop can differ.' }))
+}
+
 function aiBody(context: PageContext): HTMLElement {
   const { ai, aiVision } = context.capabilities
   const state = (on: boolean): HTMLElement => el('span', { class: on ? 'pill pill--accent' : 'pill', text: on ? 'Available' : 'Off' })
@@ -61,7 +79,7 @@ function aboutBody(onVersion: (version: string) => void): HTMLElement {
 }
 
 function settingsSkeleton(): HTMLElement {
-  return loadingRegion('Loading settings', 'disclosure-list', ...Array.from({ length: 6 }, () => skeleton({ height: 64 })))
+  return loadingRegion('Loading settings', 'disclosure-list', ...Array.from({ length: 8 }, () => skeleton({ height: 64 })))
 }
 
 export function renderSettings(main: HTMLElement, context: PageContext): void {
@@ -73,6 +91,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       const household = disclosure('home', 'Household', householdSummary(profile))
       const slots = disclosure('slots', 'Meal slots', slotsSummary(profile))
       const pantry = disclosure('pantry', 'Pantry', pantrySummary(profile))
+      const appearance = disclosure('contrast', 'Appearance', appearanceSummary(themePreference()))
       const keys = disclosure('key', 'API keys', 'Loading...')
       const ai = disclosure('sparkle', 'AI', context.capabilities.ai ? 'Available' : 'Off. Platai works fully without it.')
       const backup = disclosure('backup', 'Backup', 'Download or restore all Platai data')
@@ -86,11 +105,12 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       slots.body.append(sections.slots)
       pantry.body.append(sections.pantry)
       keys.body.append(apiKeysSection((count) => keys.setSummary(count ? `${count} key${count === 1 ? '' : 's'}` : 'No keys yet')))
+      appearance.body.append(appearanceBody((preference) => appearance.setSummary(appearanceSummary(preference))))
       ai.body.append(aiBody(context))
       backup.body.append(backupSection())
       about.body.append(aboutBody((version) => about.setSummary(`Version ${version}`)))
       body.replaceChildren(el('div', { class: 'disclosure-list' },
-        household.element, slots.element, pantry.element, keys.element, ai.element, backup.element, about.element))
+        household.element, slots.element, pantry.element, appearance.element, keys.element, ai.element, backup.element, about.element))
     }, (error) => {
       body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Settings could not be loaded.', load))
     })

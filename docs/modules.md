@@ -213,7 +213,9 @@ markup, so every page has the same look. `page-chrome.ts` has `pageHeading`
 `pageError` and skeletons; `disclosure.ts` the expandable settings row;
 `sheet.ts` the bottom sheet and chip choice groups; `icons.ts` the stroke icon
 set. Styles are in `shared/page.css`, design tokens and the Archivo font in
-`app/styles/tokens.css`. Ink-black is the primary button; the tomato accent is
+`app/styles/tokens.css`. Dark tokens apply under `html[data-theme="dark"]`,
+set by `app/theme.ts` (and early by the script in `index.html`) from the
+per-device Appearance setting, never from a media query in feature CSS. Ink-black is the primary button; the tomato accent is
 kept for the one main action on a page (Save, Approve, Import).
 
 Recipes (`src/client/recipes/`): library (filters kept in the URL) and the

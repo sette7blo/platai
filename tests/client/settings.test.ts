@@ -49,3 +49,9 @@ test('settings rows summarize the profile in one line', async () => {
   assert.equal(slotsSummary({ ...profile, mealSlots: [] }), 'No visible meals')
   assert.equal(pantrySummary(profile), 'Filled by hand, keeps amounts when cooking')
 })
+
+test('the appearance row names the chosen theme', async () => {
+  const { appearanceSummary } = await import('../../src/client/settings/page.js')
+  assert.equal(appearanceSummary('system'), 'Match the device')
+  assert.equal(appearanceSummary('dark'), 'Dark')
+})
