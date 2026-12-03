@@ -30,15 +30,19 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 **Released:** nothing yet.
 
-**On `main`:** the foundation (server, migrations, API keys, capabilities, app
-shell, Docker, CI, docs). Next is the `v0.1.0` milestone.
+**On `main`:** the whole `v0.1.0` milestone (profile, ingredients, recipes and
+images, inbox imports, export, backup and restore, and the web app pages for
+them). It is not tagged yet: the release workflow needs the Docker Hub secrets
+in the repository before a tag can produce an image and a GitHub Release.
+
+**Next:** `v0.2.0`. Its issues are being briefed from `needs-spec` to `ready`.
 
 ## Sequence
 
 | Milestone | Scope | Status |
 |---|---|---|
-| `v0.1.0` | Profile, ingredients (units, parser, foods), recipes and images, inbox with URL and JSON import, export, backup and restore, web app pages for all of it | next |
-| `v0.2.0` | Meal plan, templates, cook log, Today | planned |
+| `v0.1.0` | Profile, ingredients (units, parser, foods), recipes and images, inbox with URL and JSON import, export, backup and restore, web app pages for all of it | done, awaiting release |
+| `v0.2.0` | Meal plan, templates, cook log, Today | next |
 | `v0.3.0` | Pantry, grocery generation and check-off | planned |
 | `v0.4.0` | Optional AI: text and photo import, ingredient suggestions, plan suggestions | planned |
 | `v0.5.0` | Feedme importer; Platai replaces Feedme | planned |
