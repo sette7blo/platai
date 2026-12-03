@@ -28,13 +28,10 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** nothing yet.
-
-**On `main`:** the `v0.1.0` and `v0.2.0` milestones: recipes, imports, backup,
-and now the meal plan with templates, the cook log, cook mode, and the Plan
-and Today pages. Neither is tagged yet: the release workflow needs the Docker
-Hub secrets in the repository before a tag can produce an image and a GitHub
-Release.
+**Released:** `v0.1.0` (recipes, imports, backup) and `v0.2.0` (meal plan,
+templates, cook log, cook mode, Plan and Today pages), as GitHub Releases
+only: no Docker Hub image is pushed until the repository has the Docker Hub
+secrets.
 
 **Next:** `v0.3.0` (pantry and groceries). Its issues are `needs-spec`.
 
@@ -42,8 +39,8 @@ Release.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| `v0.1.0` | Profile, ingredients (units, parser, foods), recipes and images, inbox with URL and JSON import, export, backup and restore, web app pages for all of it | done, awaiting release |
-| `v0.2.0` | Meal plan, templates, cook log, Today | done, awaiting release |
+| `v0.1.0` | Profile, ingredients (units, parser, foods), recipes and images, inbox with URL and JSON import, export, backup and restore, web app pages for all of it | released |
+| `v0.2.0` | Meal plan, templates, cook log, Today | released |
 | `v0.3.0` | Pantry, grocery generation and check-off | next |
 | `v0.4.0` | Optional AI: text and photo import, ingredient suggestions, plan suggestions | planned |
 | `v0.5.0` | Feedme importer; Platai replaces Feedme | planned |
