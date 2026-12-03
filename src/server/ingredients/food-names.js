@@ -40,6 +40,29 @@ export function normalizeFoodName(name) {
   return words.join(' ')
 }
 
+// Leading words that describe how a food is prepared or how big it is, not
+// what to buy: "minced garlic" and "garlic" are one food. Words that make a
+// different product ("ground beef", "frozen peas", "dried oregano", "unsalted
+// butter", "whole milk") are not here.
+const DESCRIPTORS = new Set([
+  'chopped', 'minced', 'diced', 'sliced', 'grated', 'shredded', 'crushed', 'cubed', 'halved',
+  'quartered', 'julienned', 'peeled', 'pitted', 'seeded', 'deseeded', 'cored', 'trimmed', 'rinsed',
+  'drained', 'softened', 'melted', 'beaten', 'sifted', 'packed', 'heaping', 'level', 'cooked',
+  'uncooked', 'raw', 'fresh', 'ripe', 'boneless', 'skinless', 'lean', 'organic',
+  'finely', 'roughly', 'coarsely', 'thinly', 'thickly', 'freshly', 'lightly', 'firmly',
+  'large', 'medium', 'small', 'big', 'jumbo', 'extra-large', 'medium-sized', 'large-sized', 'small-sized'
+])
+
+// The catalog name for a food as a recipe writes it: normalized, with leading
+// descriptors dropped ("2 Large Eggs" food "Large Eggs" -> "Eggs" -> "Egg").
+// A name made only of descriptors is kept whole.
+export function foodCoreName(name) {
+  const words = normalizeFoodName(name).split(' ')
+  let start = 0
+  while (start < words.length - 1 && DESCRIPTORS.has(words[start].toLowerCase().replace(/,$/, ''))) start++
+  return words.slice(start).join(' ')
+}
+
 // [phrase, category]. Matched on whole words of the singular, lowercase name.
 const KEYWORDS = [
   ['milk', 'dairy'], ['cream', 'dairy'], ['butter', 'dairy'], ['cheese', 'dairy'], ['yogurt', 'dairy'],

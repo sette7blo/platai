@@ -103,6 +103,20 @@ test('food names show as the recipe wrote them, and counted lines follow their c
   assert.equal(service.getRecipe('cabbage-soup').ingredients[0].food, 'chili flake')
 }))
 
+test('preparation words link to the plain food and still show as written', () => withRecipes(({ service, ingredientService }) => {
+  const recipe = service.createRecipe({
+    name: 'Omelette',
+    servings: 2,
+    ingredients: ['3 cloves minced garlic', '2 large eggs', '1 cup finely chopped fresh parsley']
+  })
+  assert.deepEqual(recipe.ingredients.map((line) => [line.food, line.foodPlural]), [
+    ['minced garlic', 'minced garlics'],
+    ['large egg', 'large eggs'],
+    ['finely chopped fresh parsley', 'finely chopped fresh parsleys']
+  ])
+  assert.deepEqual(recipe.ingredients.map((line) => ingredientService.getFood(line.foodId).name), ['garlic', 'egg', 'parsley'])
+}))
+
 test('a recipe accepts structured ingredient lines', () => withRecipes(({ service, ingredientService }) => {
   const flour = ingredientService.findOrCreateFood('flour')
   const recipe = service.createRecipe({

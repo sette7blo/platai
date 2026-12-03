@@ -6,7 +6,7 @@ import { Readable } from 'node:stream'
 import test from 'node:test'
 
 import { openDatabase } from '../src/server/db/connection.js'
-import { guessCategory, normalizeFoodName, pluralFoodName } from '../src/server/ingredients/food-names.js'
+import { foodCoreName, guessCategory, normalizeFoodName, pluralFoodName } from '../src/server/ingredients/food-names.js'
 import { createIngredientService } from '../src/server/ingredients/service.js'
 import { createIngredientRoutes } from '../src/server/ingredients/routes.js'
 
@@ -93,6 +93,29 @@ test('a shopping category is guessed from keywords, with the last noun winning',
   }
   for (const [name, category] of Object.entries(cases)) assert.equal(guessCategory(name), category, name)
 })
+
+test('preparation and size words are not part of the food', () => {
+  assert.equal(foodCoreName('minced garlic'), 'garlic')
+  assert.equal(foodCoreName('Large Eggs'), 'Egg')
+  assert.equal(foodCoreName('boneless skinless chicken breasts'), 'chicken breast')
+  assert.equal(foodCoreName('finely chopped fresh parsley'), 'parsley')
+  // Words that make a different product stay.
+  assert.equal(foodCoreName('ground beef'), 'ground beef')
+  assert.equal(foodCoreName('frozen cauliflower rice'), 'frozen cauliflower rice')
+  assert.equal(foodCoreName('unsalted butter'), 'unsalted butter')
+  assert.equal(foodCoreName('dried oregano'), 'dried oregano')
+  // Only leading words, and never the whole name.
+  assert.equal(foodCoreName('garlic, minced'), 'garlic, minced')
+  assert.equal(foodCoreName('large'), 'large')
+})
+
+test('linking a food drops preparation words, renaming does not', () => withFoods(({ service }) => {
+  const garlic = service.findOrCreateFood('garlic')
+  assert.equal(service.findOrCreateFood('minced garlic').id, garlic.id)
+  assert.equal(service.findOrCreateFood('3 Freshly Minced Garlic'.slice(2)).id, garlic.id)
+  const renamed = service.updateFood(garlic.id, { name: 'roasted garlic' })
+  assert.equal(renamed.name, 'roasted garlic')
+}))
 
 test('findOrCreateFood is idempotent across spellings', () => withFoods(({ db, service }) => {
   const first = service.findOrCreateFood('Red Onions')

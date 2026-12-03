@@ -1,3 +1,5 @@
+import { foodCoreName, guessCategory } from '../ingredients/food-names.js'
+
 // Ordered, append-only list. Never edit a released migration: add a new one.
 // Each runs once inside a transaction and is recorded in schema_migrations.
 export const MIGRATIONS = [
@@ -223,6 +225,26 @@ export const MIGRATIONS = [
         const name = row.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
         const match = new RegExp(`(?<![\\p{L}\\p{N}])${name}(?:es|s)?(?![\\p{L}\\p{N}])`, 'iu').exec(row.original)
         if (match) update.run(match[0], row.id)
+      }
+    }
+  },
+  {
+    version: 9,
+    name: 'foods without preparation words',
+    up(db) {
+      // "minced garlic" becomes "garlic": lines move to the core food and keep
+      // the old name as written, so recipes read the same. Uses the current
+      // descriptor list on purpose: it only changes foods that list names.
+      const findByName = db.prepare('SELECT id FROM foods WHERE name = ?')
+      const insert = db.prepare('INSERT INTO foods (name, category) VALUES (?, ?)')
+      const relink = db.prepare('UPDATE recipe_ingredients SET food_text = COALESCE(food_text, ?), food_id = ? WHERE food_id = ?')
+      const remove = db.prepare('DELETE FROM foods WHERE id = ?')
+      for (const food of db.prepare('SELECT id, name, category FROM foods ORDER BY id').all()) {
+        const core = foodCoreName(food.name)
+        if (core.toLowerCase() === food.name.toLowerCase()) continue
+        const target = findByName.get(core)?.id ?? insert.run(core, food.category === 'other' ? guessCategory(core) : food.category).lastInsertRowid
+        relink.run(food.name, target, food.id)
+        remove.run(food.id)
       }
     }
   }
