@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-03
+
 - Project foundation: Node.js server with SQLite migrations, API keys, capabilities endpoint, web app shell, Docker image and CI.
 - Profile settings: `GET` and `PATCH /api/profile` for display name, time zone, unit system, week start, default servings, meal slots and pantry behavior.
 - Ingredient units with exact conversion and friendly display, and a deterministic ingredient line parser previewable at `POST /api/ingredients/parse`.
@@ -28,3 +30,6 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - New look: warm paper palette with dark mode, self-hosted Archivo font, sidebar on wide screens, recipe cards with images, a filter sheet, loading skeletons, and Settings as expandable rows with a one-line summary each.
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
+
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.1.0...HEAD
+[v0.1.0]: https://github.com/sette7blo/platai/releases/tag/v0.1.0
