@@ -28,12 +28,18 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.1.0` (recipes, imports, backup) and `v0.2.0` (meal plan,
-templates, cook log, cook mode, Plan and Today pages), as GitHub Releases
-only: no Docker Hub image is pushed until the repository has the Docker Hub
-secrets.
+**Released:** `v0.1.0` (recipes, imports, backup), `v0.2.0` (meal plan,
+templates, cook log, cook mode, Plan and Today pages) and `v0.2.1` (cook mode
+as a keep-screen-on switch, amounts as written), as GitHub Releases only: no
+Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
-**Next:** `v0.3.0` (pantry and groceries). Its issues are `needs-spec`.
+**On `main`, unreleased:** food names shown as each recipe wrote them.
+
+**Next:** `v0.3.0` (pantry and groceries), all `ready`, in this order: #19
+pantry API, #20 grocery list API, #22 Pantry and Groceries pages, #21 merge
+foods (it moves pantry and grocery rows, so it comes last). Removing pantry
+amounts when cooking and the "can make now" filter need a dependency decision
+and are not in `v0.3.0`.
 
 ## Sequence
 
@@ -41,6 +47,7 @@ secrets.
 |---|---|---|
 | `v0.1.0` | Profile, ingredients (units, parser, foods), recipes and images, inbox with URL and JSON import, export, backup and restore, web app pages for all of it | released |
 | `v0.2.0` | Meal plan, templates, cook log, Today | released |
+| `v0.2.1` | Cook mode as a switch, amounts as written, iPhone screen wake fixes | released |
 | `v0.3.0` | Pantry, grocery generation and check-off | next |
 | `v0.4.0` | Optional AI: text and photo import, ingredient suggestions, plan suggestions | planned |
 | `v0.5.0` | Feedme importer; Platai replaces Feedme | planned |
