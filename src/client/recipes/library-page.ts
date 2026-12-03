@@ -1,151 +1,166 @@
-import categories from '../../shared/recipe-categories.json' with { type: 'json' }
-
 import type { PageContext } from '../app/pages.js'
 import { el, icon } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
-import { listRecipes, type RecipeSummary } from './api.js'
-import { filtersToQuery, formatMinutes, hasFilters, readFilters, TIME_LIMITS, type LibraryFilters } from './library-filters.js'
+import { ICONS } from '../shared/icons.js'
+import { iconButton } from '../shared/page-chrome.js'
+import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
+import { choiceGroup, openSheet } from '../shared/sheet.js'
+import { listRecipes } from './api.js'
+import { CATEGORIES, categoryLabel } from './categories.js'
+import { filtersToQuery, hasFilters, readFilters, TIME_LIMITS, type LibraryFilters } from './library-filters.js'
+import { recipeCard } from './recipe-card.js'
+import { recipesHeading } from './section-heading.js'
 
 const PAGE_SIZE = 48
-const STAR = ['M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z']
-const CLOCK = ['M12 7v5l3 2', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z']
+const SORTS: Array<[LibraryFilters['sort'], string]> = [['name', 'Name'], ['newest', 'Recently added']]
 
-export function categoryLabel(key: string): string {
-  return categories.find((category) => category.key === key)?.label ?? key
+// Filters in the sheet (the search field and the favourites star sit in the toolbar).
+function sheetFilterCount(filters: LibraryFilters): number {
+  return [filters.category, filters.maxMinutes, filters.tag, filters.archived, filters.sort !== 'name'].filter(Boolean).length
 }
 
-function card(recipe: RecipeSummary): HTMLElement {
-  const picture = recipe.image
-    ? el('img', { class: 'recipe-card-image', src: recipe.image, alt: '', loading: 'lazy' })
-    : el('div', { class: 'recipe-card-image recipe-card-image--empty', 'aria-hidden': 'true' })
-  return el('li', {},
-    el('a', { class: 'recipe-card', href: `/recipes/${recipe.slug}` },
-      picture,
-      el('div', { class: 'recipe-card-body' },
-        el('span', { class: 'recipe-card-name', text: recipe.name }),
-        el('span', { class: 'recipe-card-meta' },
-          recipe.totalMinutes !== null ? el('span', { class: 'recipe-card-time' }, icon(CLOCK, 16), formatMinutes(recipe.totalMinutes)) : null,
-          recipe.favourite ? el('span', { class: 'recipe-card-favourite', 'aria-label': 'Favourite' }, icon(STAR, 16)) : null))))
+function gridSkeleton(): HTMLElement {
+  return loadingRegion('Loading recipes', 'recipe-grid', ...Array.from({ length: 8 }, () =>
+    el('div', { class: 'recipe-card recipe-card--skeleton' }, skeleton({ aspect: '4 / 3', radius: 'sm' }), skeleton({ height: 14, width: '70%', radius: 'pill' }), skeleton({ height: 10, width: '45%', radius: 'pill' }))))
 }
 
 export function renderLibrary(main: HTMLElement, context: PageContext): () => void {
-  context.setTitle('Recipes')
   let filters = readFilters(context.query)
   let offset = 0
   let requestId = 0
   let searchTimer = 0
 
-  const search = el('input', { class: 'input', type: 'search', placeholder: 'Search recipes, tags, ingredients', value: filters.q, 'aria-label': 'Search recipes', enterkeyhint: 'search' })
-  const category = el('select', { class: 'select', 'aria-label': 'Category' },
-    el('option', { value: '', text: 'All categories' }),
-    ...categories.map((item) => el('option', { value: item.key, text: item.label, selected: item.key === filters.category })))
-  const time = el('select', { class: 'select', 'aria-label': 'Total time' },
-    el('option', { value: '', text: 'Any time' }),
-    ...TIME_LIMITS.map((minutes) => el('option', { value: minutes, text: `Under ${minutes} min`, selected: minutes === filters.maxMinutes })))
-  const sort = el('select', { class: 'select', 'aria-label': 'Sort' },
-    el('option', { value: 'name', text: 'Name', selected: filters.sort === 'name' }),
-    el('option', { value: 'newest', text: 'Recently added', selected: filters.sort === 'newest' }))
-  const favourite = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(filters.favourite) }, 'Favourites')
-  const archived = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(filters.archived) }, 'Archived')
-  const tagChip = el('span')
-  const summary = el('p', { class: 'muted library-summary', role: 'status' })
-  const list = el('ul', { class: 'recipe-grid' })
+  const search = el('input', { type: 'search', placeholder: 'Search recipes', value: filters.q, 'aria-label': 'Search recipes', enterkeyhint: 'search' })
+  const favourites = iconButton('star', 'Favourites only', { pressed: filters.favourite })
+  const filterButton = iconButton('filter', 'Filters')
+  const create = iconButton('plus', 'New recipe', { href: '/recipes/new', primary: true })
+  const active = el('div', { class: 'active-filters' })
+  const count = el('p', { class: 'result-count', role: 'status' })
+  const results = el('div')
   const more = el('button', { type: 'button', class: 'button', hidden: true, text: 'Show more' })
+  const heading = recipesHeading(context, 'library')
 
   function update(changes: Partial<LibraryFilters>): void {
     filters = { ...filters, ...changes }
     const query = filtersToQuery(filters).toString()
     history.replaceState(null, '', `/recipes${query ? `?${query}` : ''}`)
-    renderTag()
+    renderControls()
     void load(true)
   }
 
-  function renderTag(): void {
-    if (!filters.tag) {
-      tagChip.replaceChildren()
-      return
-    }
-    const remove = el('button', { type: 'button', class: 'chip', 'aria-pressed': 'true', 'aria-label': `Remove tag filter ${filters.tag}` }, `#${filters.tag}  ×`)
-    remove.addEventListener('click', () => update({ tag: '' }))
-    tagChip.replaceChildren(remove)
+  function renderControls(): void {
+    favourites.setAttribute('aria-pressed', String(filters.favourite))
+    const n = sheetFilterCount(filters)
+    if (n) filterButton.dataset.count = String(n)
+    else delete filterButton.dataset.count
+    const chips: Array<[string, Partial<LibraryFilters>]> = []
+    if (filters.category) chips.push([categoryLabel(filters.category), { category: '' }])
+    if (filters.maxMinutes) chips.push([`Under ${filters.maxMinutes} min`, { maxMinutes: '' }])
+    if (filters.tag) chips.push([`#${filters.tag}`, { tag: '' }])
+    if (filters.archived) chips.push(['Archived', { archived: false }])
+    active.replaceChildren(...chips.map(([label, change]) => {
+      const chip = el('button', { type: 'button', class: 'chip', 'aria-label': `Remove filter ${label}` }, label, icon(ICONS.close, 14))
+      chip.addEventListener('click', () => update(change))
+      return chip
+    }))
   }
 
   async function load(reset: boolean): Promise<void> {
     const id = ++requestId
-    if (reset) offset = 0
+    if (reset) {
+      offset = 0
+      results.replaceChildren(gridSkeleton())
+      count.textContent = ''
+    }
     const query = filtersToQuery(filters)
     query.set('limit', String(PAGE_SIZE))
     query.set('offset', String(offset))
-    if (reset) summary.textContent = 'Loading...'
     try {
       const result = await listRecipes(query)
       if (id !== requestId) return
-      const cards = result.recipes.map(card)
-      if (reset) list.replaceChildren(...cards)
-      else list.append(...cards)
       offset += result.recipes.length
       more.hidden = offset >= result.total
-      summary.replaceChildren(summaryText(result.total))
+      count.textContent = result.total ? `${result.total} recipe${result.total === 1 ? '' : 's'}` : ''
+      if (!result.total) {
+        results.replaceChildren(emptyState())
+        return
+      }
+      const cards = result.recipes.map(recipeCard)
+      const grid = reset ? el('ul', { class: 'recipe-grid' }) : results.querySelector('.recipe-grid') ?? el('ul', { class: 'recipe-grid' })
+      grid.append(...cards)
+      if (reset) results.replaceChildren(grid)
     } catch (error) {
       if (id !== requestId) return
-      summary.replaceChildren(el('span', { class: 'message message--error', text: error instanceof ApiError ? error.message : 'Recipes could not be loaded.' }))
+      results.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Recipes could not be loaded.', () => void load(true)))
     }
   }
 
-  function summaryText(total: number): Node {
-    if (total) return document.createTextNode(`${total} recipe${total === 1 ? '' : 's'}`)
+  function emptyState(): HTMLElement {
     if (hasFilters(filters)) {
-      const clear = el('button', { type: 'button', class: 'button button--small', text: 'Clear filters' })
-      clear.addEventListener('click', () => {
-        search.value = ''
-        category.value = ''
-        time.value = ''
-        favourite.setAttribute('aria-pressed', 'false')
-        archived.setAttribute('aria-pressed', 'false')
-        update({ q: '', category: '', tag: '', favourite: false, maxMinutes: '', archived: false })
+      return pageEmpty({
+        compact: true,
+        title: 'No recipes match these filters.',
+        action: { label: 'Clear filters', primary: false, onClick: clearAll }
       })
-      return el('span', { class: 'row' }, 'No recipes match these filters.', clear)
     }
-    return el('span', { class: 'stack library-empty' },
-      el('strong', { text: 'No recipes yet.' }),
-      el('span', { text: 'Add one by hand or import it from a recipe website.' }),
-      el('span', { class: 'row' },
-        el('a', { class: 'button button--primary', href: '/recipes/new', text: 'New recipe' }),
-        el('a', { class: 'button', href: '/recipes/inbox', text: 'Import' })))
+    return pageEmpty({
+      eyebrow: 'Your library',
+      title: 'No recipes yet',
+      description: 'Write one down, or bring one in from a recipe website through the inbox.',
+      action: { label: 'New recipe', href: '/recipes/new' },
+      secondary: { label: 'Import from a website', href: '/recipes/inbox' }
+    })
+  }
+
+  function clearAll(): void {
+    search.value = ''
+    update({ q: '', category: '', tag: '', favourite: false, maxMinutes: '', archived: false })
+  }
+
+  function openFilters(): void {
+    let draft = { ...filters }
+    const content = el('div', {},
+      choiceGroup('Category', [['', 'Any'], ...CATEGORIES.map((item): [string, string] => [item.key, item.label])], draft.category, (value) => { draft.category = value }),
+      choiceGroup('Total time', [['', 'Any'], ...TIME_LIMITS.map((minutes): [string, string] => [minutes, `Under ${minutes} min`])], draft.maxMinutes, (value) => { draft.maxMinutes = value }),
+      choiceGroup('Sort by', SORTS, draft.sort, (value) => { draft.sort = value === 'newest' ? 'newest' : 'name' }),
+      choiceGroup('Show', [['', 'In use'], ['1', 'Archived']], draft.archived ? '1' : '', (value) => { draft.archived = value === '1' }))
+    const reset = el('button', { type: 'button', class: 'button', text: 'Reset' })
+    const apply = el('button', { type: 'button', class: 'button button--primary', text: 'Show recipes' })
+    const sheet = openSheet({ title: 'Filters', content, footer: [reset, apply] })
+    reset.addEventListener('click', () => {
+      draft = { ...draft, category: '', maxMinutes: '', sort: 'name', archived: false, tag: '' }
+      update(draft)
+      sheet.close()
+    })
+    apply.addEventListener('click', () => {
+      update(draft)
+      sheet.close()
+    })
   }
 
   search.addEventListener('input', () => {
     window.clearTimeout(searchTimer)
     searchTimer = window.setTimeout(() => update({ q: search.value }), 250)
   })
-  category.addEventListener('change', () => update({ category: category.value }))
-  time.addEventListener('change', () => update({ maxMinutes: time.value }))
-  sort.addEventListener('change', () => update({ sort: sort.value === 'newest' ? 'newest' : 'name' }))
-  favourite.addEventListener('click', () => {
-    favourite.setAttribute('aria-pressed', String(!filters.favourite))
-    update({ favourite: !filters.favourite })
-  })
-  archived.addEventListener('click', () => {
-    archived.setAttribute('aria-pressed', String(!filters.archived))
-    update({ archived: !filters.archived })
-  })
+  favourites.addEventListener('click', () => update({ favourite: !filters.favourite }))
+  filterButton.addEventListener('click', openFilters)
   more.addEventListener('click', () => void load(false))
 
   main.append(
-    el('div', { class: 'page-header' },
-      el('h1', { text: 'Recipes' }),
-      el('div', { class: 'row' },
-        el('a', { class: 'button', href: '/recipes/inbox', text: 'Inbox' }),
-        el('a', { class: 'button button--primary', href: '/recipes/new', text: 'New recipe' }))),
-    el('div', { class: 'library-filters' },
-      search,
-      el('div', { class: 'library-selects' }, category, time, sort),
-      el('div', { class: 'row' }, favourite, archived, tagChip)),
-    summary,
-    list,
+    heading.element,
+    el('div', { class: 'library-controls' },
+      el('div', { class: 'toolbar' },
+        el('label', { class: 'search-field' }, icon(ICONS.search, 18), search),
+        el('div', { class: 'toolbar-actions' }, favourites, filterButton, create)),
+      active,
+      count),
+    results,
     el('div', { class: 'library-more' }, more))
 
-  renderTag()
+  renderControls()
   void load(true)
-  return () => window.clearTimeout(searchTimer)
+  return () => {
+    window.clearTimeout(searchTimer)
+    heading.dispose()
+  }
 }

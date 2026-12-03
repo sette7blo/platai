@@ -1,15 +1,17 @@
 import type { PageContext } from '../app/pages.js'
-import { append, el, icon } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
+import { ICONS } from '../shared/icons.js'
+import { iconButton, pageHeading, sectionTitle } from '../shared/page-chrome.js'
+import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, type IngredientLine, type Recipe, type Step } from './api.js'
-import { categoryLabel } from './library-page.js'
+import { categoryLabel } from './categories.js'
 import { groupItems } from './groups.js'
 import { formatMinutes } from './library-filters.js'
 import { formatAmount } from './quantity-format.js'
 import { scaleFactor, scaleLine, stepServings } from './scaling.js'
 import type { UnitSystem } from './units-table.js'
 
-const STAR = ['M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z']
 
 // "2 cups  flour, sifted  optional"; a line without a food is a free note.
 function ingredientItem(line: IngredientLine, system: UnitSystem): HTMLElement {
@@ -20,35 +22,37 @@ function ingredientItem(line: IngredientLine, system: UnitSystem): HTMLElement {
     ? [food, line.note ? el('span', { class: 'muted', text: `, ${line.note}` }) : null]
     : [line.note ?? line.original ?? '']
   return el('li', { class: 'ingredient' },
-    amount ? el('span', { class: 'ingredient-amount', text: amount }) : null,
+    el('span', { class: 'ingredient-amount', text: amount }),
     el('span', { class: 'ingredient-food' },
       ...text,
-      line.optional ? el('span', { class: 'ingredient-optional', text: 'optional' }) : null))
+      line.optional ? el('span', { class: 'pill ingredient-optional', text: 'optional' }) : null))
 }
 
 function ingredientsList(recipe: Recipe, servings: number, system: UnitSystem): HTMLElement {
   const factor = scaleFactor(recipe.servings, servings)
   const lines = recipe.ingredients.map((line) => scaleLine(line, factor))
-  if (!lines.length) return el('p', { class: 'muted', text: 'No ingredients.' })
-  return el('div', { class: 'stack' }, ...groupItems(lines).map(({ group, items }) =>
+  if (!lines.length) return pageEmpty({ compact: true, title: 'No ingredients yet.' })
+  return el('div', { class: 'recipe-groups' }, ...groupItems(lines).map(({ group, items }) =>
     el('div', {},
       group ? el('h3', { class: 'recipe-group', text: group }) : null,
       el('ul', { class: 'ingredients' }, ...items.map((line) => ingredientItem(line, system))))))
 }
 
 function stepsList(steps: Step[]): HTMLElement {
-  if (!steps.length) return el('p', { class: 'muted', text: 'No steps.' })
+  if (!steps.length) return pageEmpty({ compact: true, title: 'No steps yet.' })
   let number = 0
-  return el('div', { class: 'stack' }, ...groupItems(steps).map(({ group, items }) =>
+  return el('div', { class: 'recipe-groups' }, ...groupItems(steps).map(({ group, items }) =>
     el('div', {},
       group ? el('h3', { class: 'recipe-group', text: group }) : null,
-      el('ol', { class: 'steps', start: number + 1 }, ...items.map((step) => {
+      el('ol', { class: 'steps' }, ...items.map((step) => {
         number++
-        return el('li', { class: 'step', text: step.text })
+        return el('li', { class: 'step' },
+          el('span', { class: 'step-number', text: String(number).padStart(2, '0'), 'aria-hidden': 'true' }),
+          el('p', { text: step.text }))
       })))))
 }
 
-function safeSourceLink(recipe: Recipe): HTMLElement | null {
+function sourceLink(recipe: Recipe): HTMLElement | null {
   if (!recipe.sourceUrl) return null
   let url: URL
   try {
@@ -57,23 +61,37 @@ function safeSourceLink(recipe: Recipe): HTMLElement | null {
     return null
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
-  return el('p', { class: 'muted' }, 'From ',
-    el('a', { href: url.href, target: '_blank', rel: 'noopener noreferrer', text: recipe.sourceName || url.hostname }))
+  return el('a', { class: 'recipe-source', href: url.href, target: '_blank', rel: 'noopener noreferrer' },
+    icon(ICONS.link, 15), recipe.sourceName || url.hostname.replace(/^www\./, ''))
+}
+
+function facts(recipe: Recipe): HTMLElement | null {
+  const pill = (name: keyof typeof ICONS | null, text: string): HTMLElement =>
+    el('span', { class: 'pill' }, name ? icon(ICONS[name], 13) : null, text)
+  const items = [
+    recipe.prepMinutes !== null ? pill('clock', `Prep ${formatMinutes(recipe.prepMinutes)}`) : null,
+    recipe.cookMinutes !== null ? pill('clock', `Cook ${formatMinutes(recipe.cookMinutes)}`) : null,
+    recipe.totalMinutes !== null && recipe.totalMinutes !== recipe.prepMinutes && recipe.totalMinutes !== recipe.cookMinutes ? pill('clock', `Total ${formatMinutes(recipe.totalMinutes)}`) : null,
+    recipe.yieldText ? pill(null, recipe.yieldText) : null,
+    recipe.rating ? pill('star', `${recipe.rating} of 5`) : null
+  ].filter((item): item is HTMLElement => item !== null)
+  return items.length ? el('div', { class: 'recipe-facts' }, ...items) : null
 }
 
 function render(main: HTMLElement, context: PageContext, initial: Recipe, system: UnitSystem): void {
   let recipe = initial
   let servings = recipe.servings
-  context.setTitle(recipe.name)
   const error = el('div', { role: 'status' })
+  const showError = (problem: unknown): void => {
+    error.replaceChildren(el('p', { class: 'message message--error', text: problem instanceof ApiError ? problem.message : 'Something went wrong.' }))
+  }
 
   const ingredients = el('div')
-  const servingsValue = el('output', { class: 'servings-value', 'aria-live': 'polite' })
-  const less = el('button', { type: 'button', class: 'button button--icon', 'aria-label': 'Fewer servings', text: '−' })
-  const more = el('button', { type: 'button', class: 'button button--icon', 'aria-label': 'More servings', text: '+' })
+  const servingsValue = el('output', { class: 'stepper-value', 'aria-live': 'polite' })
+  const less = el('button', { type: 'button', class: 'stepper-button', 'aria-label': 'Fewer servings' }, icon(ICONS.minus, 16))
+  const more = el('button', { type: 'button', class: 'stepper-button', 'aria-label': 'More servings' }, icon(ICONS.plus, 16))
   const reset = el('button', { type: 'button', class: 'button button--small button--quiet', text: 'Reset' })
-
-  function renderIngredients(): void {
+  const renderIngredients = (): void => {
     servingsValue.textContent = `${Number(servings.toFixed(2))} serving${servings === 1 ? '' : 's'}`
     reset.hidden = servings === recipe.servings
     ingredients.replaceChildren(ingredientsList(recipe, servings, system))
@@ -82,11 +100,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
   more.addEventListener('click', () => { servings = stepServings(servings, 1); renderIngredients() })
   reset.addEventListener('click', () => { servings = recipe.servings; renderIngredients() })
 
-  function showError(problem: unknown): void {
-    error.replaceChildren(el('p', { class: 'message message--error', text: problem instanceof ApiError ? problem.message : 'Something went wrong.' }))
-  }
-
-  const favourite = el('button', { type: 'button', class: 'button button--icon recipe-favourite', 'aria-pressed': String(recipe.favourite), 'aria-label': 'Favourite' }, icon(STAR, 22))
+  const favourite = iconButton('star', 'Favourite', { pressed: recipe.favourite })
   favourite.addEventListener('click', async () => {
     try {
       recipe = await updateRecipe(recipe.slug, { favourite: !recipe.favourite })
@@ -95,8 +109,9 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       showError(problem)
     }
   })
+  const edit = iconButton('edit', 'Edit recipe', { href: `/recipes/${recipe.slug}/edit` })
 
-  const archive = el('button', { type: 'button', class: 'button', text: recipe.archived ? 'Unarchive' : 'Archive' })
+  const archive = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.archive, 16), recipe.archived ? 'Unarchive' : 'Archive')
   archive.addEventListener('click', async () => {
     if (!recipe.archived && !window.confirm(`Archive "${recipe.name}"? It is hidden from the library and from planning, and kept for history.`)) return
     try {
@@ -107,8 +122,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       showError(problem)
     }
   })
-
-  const remove = el('button', { type: 'button', class: 'button button--danger', text: 'Delete' })
+  const remove = el('button', { type: 'button', class: 'button button--small button--quiet recipe-delete' }, icon(ICONS.trash, 16), 'Delete')
   remove.addEventListener('click', async () => {
     if (!window.confirm(`Delete "${recipe.name}" for good? This cannot be undone. Archiving keeps it out of sight instead.`)) return
     try {
@@ -119,58 +133,57 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
 
-  const times = [
-    recipe.prepMinutes !== null ? ['Prep', formatMinutes(recipe.prepMinutes)] : null,
-    recipe.cookMinutes !== null ? ['Cook', formatMinutes(recipe.cookMinutes)] : null,
-    recipe.totalMinutes !== null ? ['Total', formatMinutes(recipe.totalMinutes)] : null
-  ].filter((item): item is string[] => item !== null)
+  const eyebrow = [categoryLabel(recipe.category), recipe.cuisine].filter(Boolean).join(' \u00b7 ')
+  const tags = recipe.tags.length ? el('div', { class: 'row' }, ...recipe.tags.map((tag) => el('a', { class: 'chip', href: `/recipes?tag=${encodeURIComponent(tag)}`, text: `#${tag}` }))) : null
 
-  append(main,
-    el('p', { class: 'recipe-back' }, el('a', { href: '/recipes', text: 'Recipes' })),
-    recipe.archived ? el('p', { class: 'message message--warning', text: 'This recipe is archived: hidden from the library and from planning.' }) : null,
-    el('article', { class: 'recipe' },
-      recipe.image ? el('img', { class: 'recipe-image', src: recipe.image, alt: '' }) : null,
-      el('header', { class: 'recipe-header' },
-        el('div', { class: 'recipe-title-row' }, el('h1', { text: recipe.name }), favourite),
-        el('p', { class: 'recipe-meta muted' },
-          [categoryLabel(recipe.category), recipe.cuisine, recipe.yieldText, recipe.rating ? `${recipe.rating}/5` : null].filter(Boolean).join(' · ')),
-        recipe.description ? el('p', { class: 'recipe-description', text: recipe.description }) : null,
-        times.length ? el('dl', { class: 'recipe-times' }, ...times.flatMap(([label, value]) => [el('dt', { text: label }), el('dd', { text: value })])) : null,
-        recipe.tags.length ? el('p', { class: 'row' }, ...recipe.tags.map((tag) => el('a', { class: 'chip', href: `/recipes?tag=${encodeURIComponent(tag)}`, text: `#${tag}` }))) : null,
-        safeSourceLink(recipe)),
-      error,
-      el('div', { class: 'recipe-columns' },
-        el('section', { class: 'card stack recipe-ingredients', 'aria-labelledby': 'recipe-ingredients' },
-          el('div', { class: 'recipe-section-head' },
-            el('h2', { id: 'recipe-ingredients', text: 'Ingredients' }),
-            el('div', { class: 'servings' }, less, servingsValue, more, reset)),
-          ingredients),
-        el('section', { class: 'card stack', 'aria-labelledby': 'recipe-steps' },
-          el('h2', { id: 'recipe-steps', text: 'Steps' }),
-          stepsList(recipe.steps))),
-      recipe.notes ? el('section', { class: 'card stack', 'aria-labelledby': 'recipe-notes' },
-        el('h2', { id: 'recipe-notes', text: 'Notes' }),
-        el('p', { class: 'recipe-notes', text: recipe.notes })) : null,
-      el('div', { class: 'row recipe-actions' },
-        el('a', { class: 'button button--primary', href: `/recipes/${recipe.slug}/edit`, text: 'Edit' }),
-        el('a', { class: 'button', href: `/api/recipes/${recipe.slug}/export`, download: `${recipe.slug}.json`, text: 'Export JSON' }),
-        archive,
-        remove)))
+  main.append(
+    pageHeading(context, { title: recipe.name, eyebrow, back: { href: '/recipes', label: 'Recipes' }, actions: [favourite, edit] }),
+    el('div', { class: 'recipe-intro' },
+      recipe.archived ? el('p', { class: 'message message--warning', text: 'Archived: hidden from the library and from planning.' }) : '',
+      facts(recipe) ?? '',
+      recipe.description ? el('p', { class: 'recipe-description', text: recipe.description }) : '',
+      error),
+    recipe.image ? el('img', { class: 'recipe-hero', src: recipe.image, alt: '' }) : '',
+    el('div', { class: 'recipe-columns' },
+      el('section', { class: 'card recipe-ingredients', 'aria-labelledby': 'recipe-ingredients' },
+        sectionTitle('Ingredients', 'recipe-ingredients'),
+        el('div', { class: 'stepper-row' }, el('div', { class: 'stepper' }, less, servingsValue, more), reset),
+        ingredients),
+      el('section', { class: 'card', 'aria-labelledby': 'recipe-steps' },
+        sectionTitle('Steps', 'recipe-steps'),
+        stepsList(recipe.steps))),
+    recipe.notes || tags || recipe.sourceUrl ? el('section', { class: 'card', 'aria-labelledby': 'recipe-more' },
+      sectionTitle(recipe.notes ? 'Notes' : 'Tags and source', 'recipe-more'),
+      recipe.notes ? el('p', { class: 'recipe-notes', text: recipe.notes }) : '',
+      tags ?? '',
+      sourceLink(recipe) ?? '') : '',
+    el('div', { class: 'recipe-actions' },
+      el('a', { class: 'button button--small button--quiet', href: `/api/recipes/${recipe.slug}/export`, download: `${recipe.slug}.json` }, icon(ICONS.download, 16), 'Export JSON'),
+      archive,
+      remove))
   renderIngredients()
 }
 
+function pageSkeleton(): HTMLElement {
+  return loadingRegion('Loading recipe', 'recipe-loading',
+    skeleton({ height: 14, width: '30%', radius: 'pill' }),
+    skeleton({ height: 36, width: '70%', radius: 'md' }),
+    skeleton({ aspect: '16 / 7' }),
+    el('div', { class: 'recipe-columns' }, skeleton({ height: 260 }), skeleton({ height: 260 })))
+}
+
 export function renderRecipePage(main: HTMLElement, context: PageContext): void {
-  const slug = context.params.slug
-  main.append(el('p', { class: 'muted', text: 'Loading recipe...' }))
-  Promise.all([getRecipe(slug), getUnitSystem()]).then(([recipe, system]) => {
+  context.setBack({ href: '/recipes', label: 'Recipes' })
+  main.append(pageSkeleton())
+  Promise.all([getRecipe(context.params.slug), getUnitSystem()]).then(([recipe, system]) => {
     main.replaceChildren()
     render(main, context, recipe, system)
   }, (error) => {
     const missing = error instanceof ApiError && error.status === 404
-    context.setTitle(missing ? 'Recipe not found' : 'Recipe')
     main.replaceChildren(
-      el('h1', { text: missing ? 'Recipe not found' : 'Recipe' }),
-      el('p', { class: missing ? 'muted' : 'message message--error', text: missing ? 'It may have been deleted or renamed.' : error instanceof ApiError ? error.message : 'The recipe could not be loaded.' }),
-      el('a', { class: 'button', href: '/recipes', text: 'Back to recipes' }))
+      pageHeading(context, { title: missing ? 'Recipe not found' : 'Recipe', back: { href: '/recipes', label: 'Recipes' } }),
+      missing
+        ? pageEmpty({ title: 'This recipe is not here', description: 'It may have been deleted.', action: { label: 'Back to recipes', href: '/recipes' } })
+        : pageError(error instanceof ApiError ? error.message : 'The recipe could not be loaded.', () => context.navigate(context.path, { replace: true })))
   })
 }

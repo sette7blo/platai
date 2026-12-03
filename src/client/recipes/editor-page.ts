@@ -1,5 +1,7 @@
 import type { PageContext } from '../app/pages.js'
 import { el } from '../shared/dom.js'
+import { pageHeading } from '../shared/page-chrome.js'
+import { pageError } from '../shared/page-states.js'
 import { ApiError } from '../shared/http.js'
 import { createRecipe, getRecipe, removeImage, updateRecipe, uploadImage, type Recipe } from './api.js'
 import { draftFromRecipe, emptyDraft } from './editor-model.js'
@@ -28,6 +30,7 @@ export function renderNewRecipe(main: HTMLElement, context: PageContext): void {
     image: undefined,
     saveLabel: 'Create recipe',
     cancelHref: '/recipes',
+    back: { href: '/recipes', label: 'Recipes' },
     async save(payload, image) {
       return applyImage(await createRecipe(payload), image)
     }
@@ -36,23 +39,24 @@ export function renderNewRecipe(main: HTMLElement, context: PageContext): void {
 
 export function renderEditRecipe(main: HTMLElement, context: PageContext): void {
   const slug = context.params.slug
+  context.setBack({ href: `/recipes/${slug}`, label: 'Recipe' })
   main.append(el('p', { class: 'muted', text: 'Loading recipe...' }))
   getRecipe(slug).then((recipe) => {
     main.replaceChildren()
     mountRecipeForm(main, context, {
-      title: `Edit ${recipe.name}`,
+      title: 'Edit recipe',
       draft: draftFromRecipe(recipe),
       image: recipe.image,
       saveLabel: 'Save changes',
       cancelHref: `/recipes/${recipe.slug}`,
+      back: { href: `/recipes/${recipe.slug}`, label: recipe.name },
       async save(payload, image) {
         return applyImage(await updateRecipe(recipe.slug, payload), image)
       }
     })
   }, (error) => {
     main.replaceChildren(
-      el('h1', { text: 'Edit recipe' }),
-      el('p', { class: 'message message--error', text: error instanceof ApiError ? error.message : 'The recipe could not be loaded.' }),
-      el('a', { class: 'button', href: '/recipes', text: 'Back to recipes' }))
+      pageHeading(context, { title: 'Edit recipe', back: { href: '/recipes', label: 'Recipes' } }),
+      pageError(error instanceof ApiError ? error.message : 'The recipe could not be loaded.', () => context.navigate(context.path, { replace: true })))
   })
 }

@@ -6,8 +6,8 @@
   "start_url": "/today",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f3ee",
-  "theme_color": "#ffffff",
+  "background_color": "#f5f2ec",
+  "theme_color": "#f5f2ec",
   "icons": [
     {
       "src": "/icons/platai-icon-192.png",

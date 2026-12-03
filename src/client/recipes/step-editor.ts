@@ -1,4 +1,5 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
 import type { EditableStep } from './editor-model.js'
 import { groupItems, moveInGroups, renameGroup } from './groups.js'
 import { groupHeader, rowActions, type ListEditor } from './ingredient-editor.js'
@@ -26,7 +27,7 @@ export function stepEditor(initial: EditableStep[], onChange: () => void): ListE
     area.addEventListener('input', () => { step.text = area.value; fit(area); onChange() })
     requestAnimationFrame(() => fit(area))
     return el('div', { class: 'editor-step' },
-      el('span', { class: 'editor-step-number', text: String(index + 1), 'aria-hidden': 'true' }),
+      el('span', { class: 'editor-step-number', text: String(index + 1).padStart(2, '0'), 'aria-hidden': 'true' }),
       area,
       rowActions(`step ${index + 1}`, index, steps.length, (action) => {
         if (action === 'remove') set(steps.filter((_, i) => i !== index))
@@ -47,12 +48,12 @@ export function stepEditor(initial: EditableStep[], onChange: () => void): ListE
   }
 
   const lastGroup = (): string | null => steps.at(-1)?.group ?? null
-  const add = el('button', { type: 'button', class: 'button', text: 'Add step' })
+  const add = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.plus, 16), 'Step')
   add.addEventListener('click', () => {
     set([...steps, { group: lastGroup(), text: '' }])
     list.querySelectorAll<HTMLTextAreaElement>('.editor-step-text').item(steps.length - 1)?.focus()
   })
-  const addGroup = el('button', { type: 'button', class: 'button', text: 'Add group' })
+  const addGroup = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.plus, 16), 'Group')
   addGroup.addEventListener('click', () => {
     set([...steps, { group: `Group ${new Set(steps.map((step) => step.group)).size + 1}`, text: '' }])
     list.querySelector<HTMLInputElement>('.editor-run:last-child .editor-group-name')?.select()

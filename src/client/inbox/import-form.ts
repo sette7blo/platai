@@ -1,4 +1,6 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
+import { sectionTitle } from '../shared/page-chrome.js'
 import { ApiError } from '../shared/http.js'
 import { importJson, importUrl, type InboxItem } from './api.js'
 import { findUrl } from './shared-url.js'
@@ -16,9 +18,9 @@ export function importForm(initialUrl: string, onImported: (items: InboxItem[]) 
   }
 
   // From a web page
-  const url = el('input', { class: 'input', type: 'url', inputmode: 'url', id: 'inbox-url', value: initialUrl, placeholder: 'https://', autocomplete: 'off', enterkeyhint: 'go' })
-  const fetchButton = el('button', { type: 'submit', class: 'button button--primary', text: 'Import' })
-  const urlForm = el('form', { class: 'inbox-url' }, url, fetchButton)
+  const url = el('input', { type: 'url', inputmode: 'url', id: 'inbox-url', value: initialUrl, placeholder: 'Paste a recipe link', autocomplete: 'off', enterkeyhint: 'go' })
+  const fetchButton = el('button', { type: 'submit', class: 'button button--accent', text: 'Import' })
+  const urlForm = el('form', { class: 'inbox-url' }, el('label', { class: 'search-field', 'aria-label': 'Recipe web page' }, icon(ICONS.link, 18), url), fetchButton)
   urlForm.addEventListener('submit', async (event) => {
     event.preventDefault()
     const value = findUrl(url.value) || url.value.trim()
@@ -43,9 +45,9 @@ export function importForm(initialUrl: string, onImported: (items: InboxItem[]) 
   // From JSON, pasted or from a file
   const json = el('textarea', { class: 'textarea', rows: 5, id: 'inbox-json', placeholder: '{ "@type": "Recipe", ... }', spellcheck: false })
   const file = el('input', { type: 'file', accept: '.json,application/json,application/ld+json', class: 'visually-hidden', id: 'inbox-json-file' })
-  const jsonButton = el('button', { type: 'submit', class: 'button button--primary', text: 'Import JSON' })
+  const jsonButton = el('button', { type: 'submit', class: 'button button--primary button--small', text: 'Import JSON' })
   const jsonForm = el('form', { class: 'stack' }, json,
-    el('div', { class: 'row' }, jsonButton, el('label', { class: 'button', for: 'inbox-json-file', text: 'Choose a file...' }), file))
+    el('div', { class: 'row' }, jsonButton, el('label', { class: 'button button--small', for: 'inbox-json-file' }, icon(ICONS.upload, 16), 'Choose a file'), file))
 
   async function submitJson(text: string): Promise<void> {
     if (!text.trim()) return
@@ -78,10 +80,9 @@ export function importForm(initialUrl: string, onImported: (items: InboxItem[]) 
     await submitJson(await chosen.text())
   })
 
-  return el('section', { class: 'card stack', 'aria-labelledby': 'inbox-import' },
-    el('h2', { id: 'inbox-import', text: 'Import' }),
+  return el('section', { class: 'card inbox-import', 'aria-labelledby': 'inbox-import' },
+    sectionTitle('Import a recipe', 'inbox-import'),
     el('div', { class: 'field' },
-      el('label', { class: 'field-label', for: 'inbox-url', text: 'Recipe web page' }),
       urlForm,
       el('span', { class: 'field-hint', text: 'Most recipe sites work. Paste the address, or share a page to Platai from your phone.' })),
     el('details', { class: 'inbox-json' },

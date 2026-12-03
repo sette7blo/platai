@@ -1,4 +1,5 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
 import { ApiError } from '../shared/http.js'
 import { createApiKey, listApiKeys, revokeApiKey, type ApiKey } from './api.js'
 
@@ -8,7 +9,8 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-export function apiKeysSection(): HTMLElement {
+// The body of the API keys row; `onCount` keeps the row's summary current.
+export function apiKeysSection(onCount: (count: number) => void): HTMLElement {
   const list = el('ul', { class: 'settings-keys' })
   const message = el('div', { role: 'status' })
   const reveal = el('div')
@@ -38,7 +40,8 @@ export function apiKeysSection(): HTMLElement {
   async function load(): Promise<void> {
     try {
       const keys = await listApiKeys()
-      list.replaceChildren(...(keys.length ? keys.map(row) : [el('li', { class: 'muted', text: 'No API keys yet.' })]))
+      onCount(keys.length)
+      list.replaceChildren(...(keys.length ? keys.map(row) : [el('li', { class: 'settings-key-empty', text: 'No API keys yet.' })]))
     } catch (error) {
       showError(error)
     }
@@ -66,11 +69,11 @@ export function apiKeysSection(): HTMLElement {
   // The full key exists only in this response; it is never shown again.
   function showKey(keyName: string, key: string): void {
     const value = el('input', { class: 'input settings-key-value', type: 'text', readonly: true, value: key, 'aria-label': `New key for ${keyName}` })
-    const copy = el('button', { type: 'button', class: 'button', text: 'Copy' })
+    const copy = el('button', { type: 'button', class: 'button button--primary' }, icon(ICONS.copy, 16), 'Copy')
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(key)
-        copy.textContent = 'Copied'
+        copy.replaceChildren(icon(ICONS.check, 16), 'Copied')
       } catch {
         value.select()
         copy.textContent = 'Select and copy'
@@ -86,8 +89,7 @@ export function apiKeysSection(): HTMLElement {
   }
 
   void load()
-  return el('section', { class: 'card stack', 'aria-labelledby': 'settings-keys' },
-    el('h2', { id: 'settings-keys', text: 'API keys' }),
-    el('p', { class: 'muted', text: 'Keys let other apps, such as the Omarchy plugin or an agent, use Platai. A request that sends a key must send a valid one.' }),
+  return el('div', { class: 'settings-fields' },
+    el('p', { class: 'field-hint', text: 'Keys let other apps, such as the Omarchy plugin or an agent, use Platai. A request that sends a key must send a valid one.' }),
     reveal, message, form, list)
 }

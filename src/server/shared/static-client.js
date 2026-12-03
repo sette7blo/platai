@@ -20,7 +20,9 @@ const MIME_TYPES = new Map([
   ['.png', 'image/png'],
   ['.jpg', 'image/jpeg'],
   ['.jpeg', 'image/jpeg'],
-  ['.webp', 'image/webp']
+  ['.webp', 'image/webp'],
+  ['.woff2', 'font/woff2'],
+  ['.txt', 'text/plain; charset=utf-8']
 ])
 
 function safeClientPath(clientDist, pathname) {

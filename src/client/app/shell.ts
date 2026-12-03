@@ -1,6 +1,8 @@
-import { el } from '../shared/dom.js'
+import { el, icon } from '../shared/dom.js'
+import { ICONS } from '../shared/icons.js'
+import { pageEmpty } from '../shared/page-states.js'
 import type { Capabilities } from './capabilities.js'
-import { createNavigation } from './navigation.js'
+import { brandMark, createNavigation } from './navigation.js'
 import { matchPage, type Badge, type PageContext, type PageRoute } from './pages.js'
 import { primaryRouteFor } from './routes.js'
 
@@ -11,21 +13,53 @@ export interface ShellOptions {
 }
 
 // Shown for primary destinations whose feature is not built yet.
+const COMING: Record<string, string> = {
+  '/today': 'What to cook today, from your plan, arrives in version 0.2.',
+  '/plan': 'Planning the week, with templates, arrives in version 0.2.',
+  '/groceries': 'Grocery lists made from your plan arrive in version 0.3.',
+  '/pantry': 'Keeping track of what you have arrives in version 0.3.'
+}
+
 function placeholder(main: HTMLElement, path: string): void {
+  const route = primaryRouteFor(path)
   main.replaceChildren(
-    el('h1', { text: primaryRouteFor(path).label }),
-    el('p', { class: 'shell-note', text: 'This section arrives in a later version of Platai.' })
-  )
+    el('header', { class: 'page-heading' }, el('h1', { text: route.label })),
+    pageEmpty({
+      eyebrow: 'Coming soon',
+      title: `${route.label} is on its way`,
+      description: COMING[route.path] ?? 'This section arrives in a later version of Platai.',
+      action: { label: 'Go to recipes', href: '/recipes' }
+    }))
 }
 
 export function mountShell(root: HTMLElement, { capabilities, pages, badges }: ShellOptions): void {
   const navigation = createNavigation()
-  const brand = el('a', { href: '/today', class: 'shell-brand', 'aria-label': 'Platai, go to Today' },
-    el('img', { src: '/icons/platai-icon.svg', alt: '', width: 28, height: 28 }),
-    el('span', { text: 'Platai' }))
-  const header = el('header', { class: 'shell-header' }, brand, navigation.element)
-  const main = el('main', { class: 'shell-main', id: 'main', tabindex: -1 })
-  root.replaceChildren(header, main)
+  const topLead = el('a', { class: 'top-bar-lead' })
+  const topTitle = el('span', { class: 'top-bar-title', 'aria-hidden': 'true' })
+  const gear = el('a', { href: '/settings', class: 'top-bar-gear', 'aria-label': 'Settings' }, icon(ICONS.settings, 22))
+  const topBar = el('header', { class: 'top-bar' }, topLead, topTitle, gear)
+  const main = el('main', { class: 'app-main', id: 'main', tabindex: -1 })
+  const content = el('div', { class: 'app-content' }, topBar, main)
+  root.replaceChildren(el('div', { class: 'app-frame' }, navigation.sidebar, content, navigation.bottom))
+  const counts = new Map<string, number>()
+
+  // Phone top bar: the logo, or the way back on a page reached from another.
+  function setBack(back: { href: string, label: string } | null): void {
+    topLead.className = back ? 'top-bar-lead top-bar-lead--back' : 'top-bar-lead'
+    topLead.href = back ? back.href : '/today'
+    topLead.setAttribute('aria-label', back ? `Back to ${back.label}` : 'Platai, go to Today')
+    topLead.replaceChildren(...(back ? [icon(ICONS.back, 20), back.label] : [brandMark(), el('strong', { text: 'Platai' })]))
+  }
+
+  let scrollQueued = false
+  document.addEventListener('scroll', () => {
+    if (scrollQueued) return
+    scrollQueued = true
+    requestAnimationFrame(() => {
+      scrollQueued = false
+      topBar.classList.toggle('top-bar--scrolled', window.scrollY > 48)
+    })
+  }, { passive: true })
 
   let cleanup: (() => void) | null = null
   let leaveGuard: (() => string | null) | null = null
@@ -35,7 +69,11 @@ export function mountShell(root: HTMLElement, { capabilities, pages, badges }: S
 
   function refreshBadges(): void {
     for (const badge of badges) {
-      badge.count().then((count) => navigation.setBadge(badge.path, count), () => navigation.setBadge(badge.path, 0))
+      badge.count().then((count) => {
+        counts.set(badge.path, count)
+        navigation.setBadge(badge.path, count)
+        document.dispatchEvent(new CustomEvent('platai:badges'))
+      }, () => navigation.setBadge(badge.path, 0))
     }
   }
 
@@ -52,6 +90,9 @@ export function mountShell(root: HTMLElement, { capabilities, pages, badges }: S
     const path = window.location.pathname
     current = `${path}${window.location.search}`
     navigation.update(path)
+    setBack(null)
+    topTitle.textContent = primaryRouteFor(path).label
+    document.documentElement.dataset.section = primaryRouteFor(path).path
     window.scrollTo(0, 0)
     const match = matchPage(pages, path)
     if (!match) {
@@ -65,7 +106,13 @@ export function mountShell(root: HTMLElement, { capabilities, pages, badges }: S
       query: new URLSearchParams(window.location.search),
       capabilities,
       navigate,
-      setTitle: (title) => { if (id === renderId) document.title = `${title} - Platai` },
+      setTitle: (title) => {
+        if (id !== renderId) return
+        document.title = `${title} - Platai`
+        topTitle.textContent = title
+      },
+      setBack: (back) => { if (id === renderId) setBack(back) },
+      badgeCount: (badgePath) => counts.get(badgePath) ?? 0,
       setLeaveGuard: (guard) => { if (id === renderId) leaveGuard = guard },
       refreshBadges
     }
