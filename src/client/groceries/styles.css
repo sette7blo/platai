@@ -1,0 +1,33 @@
+/* Groceries: large check rows by category, made for one hand in a shop. */
+
+.groceries-range-text:empty { display: none; }
+.groceries-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.groceries-add { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
+.groceries-add .input { flex: 1; min-width: 0; }
+.groceries-add .button { width: var(--touch); padding: 0; justify-content: center; }
+.groceries-status:empty { display: none; }
+.groceries-status { margin-bottom: var(--space-3); }
+
+.groceries-groups { display: grid; gap: var(--space-5); }
+.groceries-group { display: grid; gap: var(--space-2); }
+.groceries-group-title { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); font-weight: var(--weight-bold); letter-spacing: 0.04em; text-transform: uppercase; }
+.groceries-lines { display: grid; margin: 0; padding: 0; border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); list-style: none; overflow: hidden; }
+.groceries-lines li + li { border-top: var(--border-subtle); }
+.groceries-line { display: flex; align-items: center; }
+.groceries-check { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; min-height: 56px; padding: 8px 0 8px var(--space-4); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.groceries-box { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--color-success); }
+.groceries-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.groceries-name { overflow-wrap: anywhere; font-weight: var(--weight-medium); }
+.groceries-sources { overflow: hidden; color: var(--color-muted); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.groceries-unsaved { flex: none; }
+.groceries-menu { flex: none; margin-right: 6px; border-color: transparent; background: transparent; color: var(--color-muted); }
+.groceries-line--checked .groceries-name { color: var(--color-muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.groceries-line--checked .groceries-sources { opacity: 0.7; }
+
+.groceries-range { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.groceries-share { min-height: 240px; font-family: ui-monospace, monospace; font-size: var(--text-meta); }
+
+@media (hover: hover) {
+  .groceries-check:hover { background: var(--color-utility-soft); }
+  .groceries-menu:hover { color: var(--color-text); }
+}
