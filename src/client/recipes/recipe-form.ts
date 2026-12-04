@@ -3,7 +3,8 @@ import { append, el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { pageHeading, sectionTitle } from '../shared/page-chrome.js'
 import { CATEGORIES } from './categories.js'
-import { draftToPayload, type Draft, type Problems } from './editor-model.js'
+import type { ChefRecipe } from '../chef/api.js'
+import { draftToPayload, type Draft, type EditableLine, type Problems } from './editor-model.js'
 import { imageField, type ImageChange } from './image-field.js'
 import { ingredientEditor } from './ingredient-editor.js'
 import { stepEditor } from './step-editor.js'
@@ -21,6 +22,9 @@ export interface RecipeFormOptions {
   // Saves the payload and returns where to go next.
   save(payload: Record<string, unknown>, image: ImageChange): Promise<string>
 }
+
+// A form line as text, for a picture prompt.
+const lineText = (line: EditableLine): string => [line.amount, line.unit, line.food, line.note].map((part) => part.trim()).filter(Boolean).join(' ')
 
 type TextKey = { [K in keyof Draft]: Draft[K] extends string ? K : never }[keyof Draft]
 
@@ -75,8 +79,14 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
   favourite.addEventListener('change', () => { draft.favourite = favourite.checked })
 
   const ingredients = ingredientEditor(draft.ingredients, changed)
+  // The recipe as it stands, for a picture made by Chef.
+  const describe = (): ChefRecipe | null => {
+    const lines = ingredients.value().map(lineText).filter(Boolean)
+    if (!draft.name.trim() || !lines.length) return null
+    return { name: draft.name.trim(), description: draft.description.trim() || undefined, recipeIngredient: lines }
+  }
   const steps = stepEditor(draft.steps, changed)
-  const image = options.image === null ? null : imageField(options.image ?? null, changed)
+  const image = options.image === null ? null : imageField(options.image ?? null, changed, context.capabilities.aiImage ? describe : undefined)
   const formError = el('div', { role: 'alert' })
   const minutes = { inputmode: 'numeric', maxlength: 5, placeholder: 'min' }
 

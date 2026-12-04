@@ -146,7 +146,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Spec: instruction.md section 7.
 - Endpoints:
   - `GET /api/inbox?status=pending|discarded`, `GET|PATCH /api/inbox/:id`
-    (`draft`, `status`), `DELETE /api/inbox/:id` (discards; purged after 30 days)
+    (`draft`, `status`, `image`: a stored picture path or null),
+    `DELETE /api/inbox/:id` (discards; purged after 30 days)
   - `POST /api/inbox/:id/approve` -> `201 { recipe }`
   - `POST /api/imports/json` `{ json }` (object, list, `@graph`, Platai export,
     or the same as text; 5 MB), `POST /api/imports/url` `{ url }`
@@ -380,8 +381,10 @@ Back. Views: `create-view.ts`, `ideas-view.ts`, `change-view.ts` (a recipe
 picker unless on a recipe page) and `chat-view.ts` (conversation in
 `sessionStorage`). `recipe-card.ts` is the full card with its actions; saving
 raises `platai:refresh-badges`, which the shell listens for. Links close the
-sheet and push the URL for the shell. `picture-sheet.ts` makes a picture for
-a library recipe (from the recipe page) and hands it back as a file to upload.
+sheet and push the URL for the shell. `picture-sheet.ts` makes a picture of a
+recipe (a slug, or the recipe as it stands in a form) and hands back the
+stored path; the recipe page and the editor's image field upload it as a
+file, the inbox review sets it on the item.
 
 Groceries (`src/client/groceries/`): the list by category with checked
 lines last in their group (`groups.ts`, pure), each line's recipes from the

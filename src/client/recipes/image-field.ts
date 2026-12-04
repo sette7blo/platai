@@ -1,3 +1,5 @@
+import { openPictureSheet, pictureFile } from '../chef/picture-sheet.js'
+import type { ChefRecipe } from '../chef/api.js'
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
 
@@ -20,7 +22,9 @@ export function imageProblem(file: { type: string, size: number }): string | nul
   return null
 }
 
-export function imageField(current: string | null, onChange: () => void): ImageField {
+// `describe` gives the recipe as it stands in the form, for Make a picture;
+// without it (no image model) the button is not shown.
+export function imageField(current: string | null, onChange: () => void, describe?: () => ChefRecipe | null): ImageField {
   let image = current
   let pending: ImageChange = { kind: 'none' }
   let previewUrl = ''
@@ -29,6 +33,21 @@ export function imageField(current: string | null, onChange: () => void): ImageF
   const input = el('input', { type: 'file', accept: IMAGE_TYPES.join(','), class: 'visually-hidden', id: 'editor-image-file' })
   const choose = el('label', { class: 'button', for: 'editor-image-file' })
   const remove = el('button', { type: 'button', class: 'button button--quiet', text: 'Remove image' })
+  const paint = describe ? el('button', { type: 'button', class: 'button' }, icon(ICONS.sparkle, 16), 'Make a picture') : null
+  paint?.addEventListener('click', () => {
+    const recipe = describe?.()
+    if (!recipe) {
+      error.hidden = false
+      error.textContent = 'Give the recipe a name and ingredients first.'
+      return
+    }
+    error.hidden = true
+    openPictureSheet(recipe, recipe.name, async (image) => {
+      pending = { kind: 'upload', file: await pictureFile(image) }
+      render()
+      onChange()
+    })
+  })
 
   function render(): void {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
@@ -61,7 +80,7 @@ export function imageField(current: string | null, onChange: () => void): ImageF
 
   render()
   return {
-    element: el('div', { class: 'editor-image' }, preview, el('div', { class: 'stack' }, el('div', { class: 'row' }, choose, remove, input), error,
+    element: el('div', { class: 'editor-image' }, preview, el('div', { class: 'stack' }, el('div', { class: 'row' }, choose, paint ?? '', remove, input), error,
       el('p', { class: 'field-hint', text: 'JPEG, PNG or WebP, up to 10 MB. Saved with the recipe.' }))),
     change: () => pending,
     reset(next) {

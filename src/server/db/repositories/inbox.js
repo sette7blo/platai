@@ -17,7 +17,9 @@ export function createInboxRepository(db) {
     return db.prepare(`SELECT ${COLUMNS} FROM inbox WHERE status = ? ORDER BY created_at DESC, id DESC`).all(status)
   }
 
-  function update(id, { name, draft, status }) {
+  // `image` undefined keeps the image; null removes it.
+  function update(id, { name, draft, status, image }) {
+    if (image !== undefined) db.prepare('UPDATE inbox SET image = ? WHERE id = ?').run(image, id)
     db.prepare(`
       UPDATE inbox SET
         name = COALESCE(?, name),

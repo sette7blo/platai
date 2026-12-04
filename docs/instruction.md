@@ -418,9 +418,11 @@ when an image model is set, "Make a picture".
   or conversation is sent (ADR 007).
 - Pictures (`AI_IMAGE_MODEL`) are made only on request, from the recipe's
   name, description and ingredients: a photo of the finished dish with no
-  text or people. A picture saved with a recipe becomes its image; a recipe
-  without a photo has "Make a picture" on its page, and nothing changes until
-  "Use this picture". Unused pictures are deleted after a day.
+  text or people. A picture saved with a recipe becomes its image. "Make a
+  picture" is also in the editor's Image section (it replaces the photo when
+  the recipe is saved), on the inbox review (with "Remove picture") and on a
+  recipe page without a photo; nothing changes until "Use this picture".
+  Unused pictures are deleted after a day.
 - Chef never changes the library, plan or pantry by itself.
 - The conversation lives in the browser until "New chat" or the app is
   closed; it is not stored on the server.

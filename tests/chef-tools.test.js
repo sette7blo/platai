@@ -167,3 +167,16 @@ test('pictures need an image model', () => withAi(() => ({}), async ({ baseUrl, 
   }, { imageModel: '' })
   assert.equal(requests.length, 0)
 }))
+
+test('an inbox item can take a new picture or lose it', () => withAi(() => ({}), async ({ baseUrl }) => {
+  await withChef(baseUrl, async ({ service, importService }) => {
+    const item = service.save({ recipe: RECIPE })
+    const { image } = await service.picture({ recipe: RECIPE })
+    assert.equal(importService.updateItem(item.id, { image }).image, image)
+    assert.equal(importService.updateItem(item.id, { draft: { ...item.draft, name: 'Renamed' } }).image, image)
+    assert.equal(importService.updateItem(item.id, { image: null }).image, null)
+    for (const bad of ['/media/recipes/nothere-0123456789abcdef.jpg', 'https://example.com/a.jpg', 5]) {
+      assert.throws(() => importService.updateItem(item.id, { image: bad }), (error) => error.statusCode === 400)
+    }
+  })
+}))

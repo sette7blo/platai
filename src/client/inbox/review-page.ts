@@ -6,8 +6,56 @@ import { pageEmpty, pageError } from '../shared/page-states.js'
 import { ApiError } from '../shared/http.js'
 import { draftFromImport } from '../recipes/editor-model.js'
 import { mountRecipeForm } from '../recipes/recipe-form.js'
-import { approveItem, getInboxItem, saveDraft, type InboxItem } from './api.js'
+import { openPictureSheet } from '../chef/picture-sheet.js'
+import { approveItem, getInboxItem, saveDraft, setItemImage, type InboxItem } from './api.js'
 import { confirmDiscard, isDuplicateWarning, sourceLabel } from './inbox-page.js'
+
+// The imported picture, with Make a picture when an image model is set.
+// It changes on the item at once; approving gives it to the recipe.
+function pictureArea(item: InboxItem, context: PageContext): HTMLElement | null {
+  const aiImage = context.capabilities.aiImage
+  if (!item.image && !aiImage) return null
+  const area = el('div', { class: 'inbox-review-picture' })
+  const status = el('div', { role: 'status' })
+  const draw = (): void => {
+    const buttons: HTMLElement[] = []
+    if (aiImage) {
+      const make = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.sparkle, 16), item.image ? 'Another picture' : 'Make a picture')
+      make.addEventListener('click', () => {
+        const ingredients = Array.isArray(item.draft.ingredients) ? item.draft.ingredients : []
+        const lines = ingredients.map((line) => typeof line === 'string' ? line : String((line as { original?: unknown }).original ?? (line as { food?: unknown }).food ?? '')).filter(Boolean)
+        const name = String(item.draft.name ?? '').trim()
+        if (!name || !lines.length) {
+          status.replaceChildren(el('p', { class: 'message message--error', text: 'Save a name and ingredients first.' }))
+          return
+        }
+        openPictureSheet({ name, description: typeof item.draft.description === 'string' ? item.draft.description : undefined, recipeIngredient: lines }, name, async (image) => {
+          item = await setItemImage(item.id, image)
+          draw()
+        })
+      })
+      buttons.push(make)
+    }
+    if (item.image) {
+      const remove = el('button', { type: 'button', class: 'button button--small button--quiet', text: 'Remove picture' })
+      remove.addEventListener('click', async () => {
+        try {
+          item = await setItemImage(item.id, null)
+          draw()
+        } catch (error) {
+          status.replaceChildren(el('p', { class: 'message message--error', text: error instanceof ApiError ? error.message : 'The picture could not be removed.' }))
+        }
+      })
+      buttons.push(remove)
+    }
+    area.replaceChildren(
+      item.image ? el('img', { class: 'inbox-review-image', src: item.image, alt: '' }) : el('p', { class: 'muted', text: 'No picture.' }),
+      el('div', { class: 'row' }, ...buttons),
+      status)
+  }
+  draw()
+  return area
+}
 
 function intro(item: InboxItem, context: PageContext): HTMLElement {
   const discard = el('button', { type: 'button', class: 'button button--small button--quiet inbox-discard' }, icon(ICONS.trash, 16), 'Discard')
@@ -25,7 +73,7 @@ function intro(item: InboxItem, context: PageContext): HTMLElement {
     ? el('a', { class: 'recipe-source', href: item.sourceUrl, target: '_blank', rel: 'noopener noreferrer' }, icon(ICONS.link, 15), sourceLabel(item))
     : el('span', { class: 'pill', text: sourceLabel(item) })
   return el('section', { class: 'card inbox-review', 'aria-label': 'Import details' },
-    item.image ? el('img', { class: 'inbox-review-image', src: item.image, alt: '' }) : null,
+    pictureArea(item, context),
     el('div', { class: 'inbox-review-body' },
       el('p', { class: 'muted', text: 'Check the recipe below, then approve it to add it to your library.' }),
       source,
