@@ -10,6 +10,7 @@ import { openAddEntrySheet } from '../plan/entry-sheet.js'
 import { todayIn } from '../plan/week.js'
 import { categoryLabel } from './categories.js'
 import { readServings } from './cook-query.js'
+import { pantryText } from '../shared/cook-pantry.js'
 import { openCookedSheet } from './cooked-sheet.js'
 import { groupItems } from './groups.js'
 import { formatMinutes } from './library-filters.js'
@@ -168,7 +169,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     error.replaceChildren(text ? el('p', { class: 'message message--error', text }) : '')
   })
   const cooked = el('button', { type: 'button', class: 'button' }, icon(ICONS.check, 18), 'Mark cooked')
-  cooked.addEventListener('click', () => openCookedSheet(recipe, servings, async (entry) => {
+  cooked.addEventListener('click', () => openCookedSheet(recipe, servings, async (entry, pantry) => {
     try {
       recipe = await getRecipe(recipe.slug)
     } catch {
@@ -177,7 +178,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     main.replaceChildren()
     render(main, context, recipe, system, awake, cooking, servings)
     main.querySelector('.recipe-intro [role="status"]')?.replaceChildren(
-      el('p', { class: 'message message--success', text: `Marked cooked on ${entry.date}.` }))
+      el('p', { class: `message ${pantry?.error ? 'message--warning' : 'message--success'}`, text: `Marked cooked on ${entry.date}. ${pantryText(pantry)}`.trim() }))
   }))
 
   // Planned for today in the profile's time zone and first visible slot;

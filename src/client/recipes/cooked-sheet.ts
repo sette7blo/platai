@@ -1,3 +1,4 @@
+import { getPantrySetting, type CookPantry } from '../shared/cook-pantry.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { choiceGroup, openSheet } from '../shared/sheet.js'
@@ -15,18 +16,25 @@ function field(id: string, label: string, control: HTMLElement): HTMLElement {
 }
 
 // "Mark cooked" from the recipe page: date, servings, an optional note and
-// rating. Calls `onSaved` once the entry is recorded.
-export function openCookedSheet(recipe: Recipe, servings: number, onSaved: (entry: CookLogEntry) => void): void {
+// rating, and taking the amounts from the pantry unless the profile says never.
+// Calls `onSaved` once the entry is recorded.
+export function openCookedSheet(recipe: Recipe, servings: number, onSaved: (entry: CookLogEntry, pantry: CookPantry) => void): void {
   const date = el('input', { class: 'input', type: 'date', id: 'cooked-date', value: localDate(), max: localDate(), required: true })
   const amount = el('input', { class: 'input', type: 'number', id: 'cooked-servings', inputmode: 'decimal', min: 0.25, max: 100, step: 'any', value: Number(servings.toFixed(2)) })
   const note = el('textarea', { class: 'textarea', id: 'cooked-note', rows: 2, maxlength: 500, placeholder: 'What worked, what to change' })
   let rating = ''
   const ratings = choiceGroup('Rating', [['', 'None'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], rating, (value) => { rating = value })
   const status = el('div', { role: 'status' })
+  const usePantry = el('input', { type: 'checkbox', id: 'cooked-pantry', checked: true })
+  const pantryField = el('label', { class: 'check', hidden: true }, usePantry, el('span', {},
+    el('strong', { text: 'Take from the pantry' }),
+    el('span', { class: 'field-hint', text: 'Subtract the amounts used from what you have.' })))
+  void getPantrySetting().then((setting) => { pantryField.hidden = setting === 'never' })
 
   const content = el('form', { class: 'stack', id: 'cooked-form' },
     field('cooked-date', 'Date', date),
     field('cooked-servings', 'Servings', amount),
+    pantryField,
     field('cooked-note', 'Note', note),
     ratings,
     status)
@@ -40,14 +48,15 @@ export function openCookedSheet(recipe: Recipe, servings: number, onSaved: (entr
     save.disabled = true
     status.replaceChildren()
     try {
-      const entry = await logCooked(recipe.slug, {
+      const result = await logCooked(recipe.slug, {
         date: date.value,
         servings: Number(amount.value),
         note: note.value.trim() || undefined,
-        rating: rating ? Number(rating) : undefined
+        rating: rating ? Number(rating) : undefined,
+        usePantry: !pantryField.hidden && usePantry.checked
       })
       sheet.close()
-      onSaved(entry)
+      onSaved(result.entry, result.pantry)
     } catch (problem) {
       status.replaceChildren(el('p', { class: 'message message--error', text: problem instanceof ApiError ? problem.message : 'It could not be saved.' }))
       save.disabled = false

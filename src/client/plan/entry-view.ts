@@ -1,4 +1,5 @@
 import { el, icon } from '../shared/dom.js'
+import { askUsePantry, getPantrySetting, pantryText } from '../shared/cook-pantry.js'
 import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
 import { openSheet } from '../shared/sheet.js'
@@ -74,15 +75,22 @@ function openEntryActions(entry: PlanEntry, context: EntryContext): void {
       context.changed()
     }) : '',
     entry.recipe && !entry.cooked ? action('check', 'Mark cooked', async () => {
-      await markCooked(entry.id)
+      const message = await cookEntry(entry)
       sheet.close()
-      context.changed('Marked cooked.')
+      context.changed(message)
     }) : '',
     action('trash', 'Remove', async () => {
       await deleteEntry(entry.id)
       sheet.close()
       context.changed('Removed.')
     }, true))
+}
+
+// Marks an entry cooked, taking from the pantry as the profile says (asking
+// when it is "ask"), and returns the line to show.
+async function cookEntry(entry: PlanEntry): Promise<string> {
+  const { pantry } = await markCooked(entry.id, askUsePantry(await getPantrySetting()))
+  return `Marked cooked. ${pantryText(pantry)}`.trim()
 }
 
 export function planEntryCard(entry: PlanEntry, context: EntryContext): HTMLElement {
@@ -107,8 +115,7 @@ export function todayEntryCard(entry: PlanEntry, context: Pick<EntryContext, 'na
   cooked.addEventListener('click', async () => {
     cooked.disabled = true
     try {
-      await markCooked(entry.id)
-      context.changed('Marked cooked.')
+      context.changed(await cookEntry(entry))
     } catch (problem) {
       cooked.disabled = false
       context.changed(errorText(problem))

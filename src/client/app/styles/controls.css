@@ -63,6 +63,7 @@
 
 .check { display: inline-flex; align-items: center; gap: 10px; min-height: var(--touch); cursor: pointer; }
 .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-text); }
+.check .field-hint { display: block; }
 
 .card { display: grid; gap: var(--space-4); padding: 18px; border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
 .card-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }

@@ -111,7 +111,9 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   `deleteRecipe(slug)`, `listRecipes(query)`, `setImage(slug, buffer)`,
   `removeImage(slug)`, `listImageUrls()`, `exportRecipe(slug, options)`,
   `exportLibrary(options)`, `logCooked(slug, { date?, servings?, note?,
-  rating? })`, `listCookLog(query)`, `deleteCookLogEntry(id)`, `getRecipeRef(slug)` and `getRecipeRefs(ids)` (the
+  rating? })`, `cook(slug, input)` (logs, then `takeFromPantry`; returns
+  `{ entry, pantry }`), `takeFromPantry(slug, servings, usePantry)` and
+  `readUsePantry(value)` for the meal plan, `listCookLog(query)`, `deleteCookLogEntry(id)`, `getRecipeRef(slug)` and `getRecipeRefs(ids)` (the
   short form other features show: `{ id, slug, name, image, totalMinutes,
   servings, archived }`; `getRecipeRefs` returns a map by id), and
   `getIngredientLines(slugs)` for groceries (map by slug of `{ id, servings,
@@ -119,10 +121,16 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   optional }`).
 - Export format: `export.js`; the JSON import reads it back.
 - Cook log (`cook-log.js`, repository `cook-log`):
-  - `POST /api/recipes/:slug/cooked` `{ date?, servings?, note?, rating? }` ->
-    `201 { entry }`. The date defaults to today in the profile time zone
-    (`app.js` passes the profile's `today` in; recipes does not depend on
-    profile); a future date is `400`. A rating also becomes the recipe's rating.
+  - `POST /api/recipes/:slug/cooked` `{ date?, servings?, note?, rating?, usePantry? }` ->
+    `201 { entry, pantry }`. The date defaults to today in the profile time
+    zone (`app.js` passes the profile's `today` and `removeUsedFromPantry` in;
+    recipes does not depend on profile); a future date is `400`. A rating also
+    becomes the recipe's rating. `usePantry` (else the setting: only `always`
+    takes) takes each required line's amount, scaled to the servings and at a
+    range's upper end, from the pantry after the cook is saved; `pantry` is
+    `null`, `{ used: [{ food, used, left }] }`, or `{ used: [], error }` (the
+    pantry rolled back, the cook kept). `POST /api/plan/:id/cooked` takes and
+    returns the same.
   - `GET /api/cook-log?recipe&from&to&limit&offset` -> `{ entries, total }`,
     newest first; `DELETE /api/cook-log/:id`.
   - Summaries carry `lastCooked` and `cookCount`; `GET /api/recipes` also sorts
@@ -205,8 +213,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   `coverage({ foodId, quantity, unit })` -> `{ covered: 'full' | 'partial' |
   'none', remaining }`. A quantity without a unit is a count; units like
   pinch say nothing about the amount and count as "have some".
-- Recipes may use this feature (ADR 005) for taking used amounts after a
-  cook (#85) and the "can make now" filter (#86).
+- Recipes may use this feature (ADR 005). `useStock({ foodId, quantity,
+  unit })` takes a cooked amount out (in the item's unit, removing an item
+  that reaches zero); it leaves staples, "have some" items and amounts that
+  do not compare, and returns null for them.
 
 ### groceries
 

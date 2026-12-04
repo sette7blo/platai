@@ -92,6 +92,25 @@ export function createPantryService(db, { ingredientService }) {
     return { item: toItem(row), created: false }
   }
 
+  // Takes a cooked amount out of the pantry. Returns what changed, or null
+  // when the item is left as it is: no item, a staple, "have some", a need
+  // without an amount, or amounts that do not compare. An item that reaches
+  // zero is removed (left: null).
+  function useStock({ foodId, quantity = null, unit = null }) {
+    const item = items.getByFoodId(foodId)
+    if (!item || item.staple === 1 || item.quantity === null || quantity === null) return null
+    if (!comparable(unit, item.unit) || !measured(unit)) return null
+    const take = unit === null ? quantity : convert(quantity, unit, item.unit)
+    const left = round(item.quantity - take)
+    const used = { quantity: round(Math.min(take, item.quantity)), unit: item.unit }
+    if (left <= 0) {
+      items.remove(Number(item.id))
+      return { food: item.food, used, left: null }
+    }
+    const row = items.update(Number(item.id), { quantity: left, unit: item.unit, note: item.note, staple: false })
+    return { food: row.food, used, left: { quantity: row.quantity, unit: row.unit } }
+  }
+
   // Merging foods: an item moves to the other food, or is added to the item
   // already there (a staple when either was; the kept item's note first).
   function reassignFood(fromId, intoId) {
@@ -190,5 +209,5 @@ export function createPantryService(db, { ingredientService }) {
     return { covered: 'partial', remaining: { quantity: missing, unit } }
   }
 
-  return { listItems, getItem, addItem, updateItem, removeItem, addStock, coverage, reassignFood }
+  return { listItems, getItem, addItem, updateItem, removeItem, addStock, useStock, coverage, reassignFood }
 }

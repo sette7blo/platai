@@ -1,3 +1,4 @@
+import type { CookPantry } from '../shared/cook-pantry.js'
 import { request } from '../shared/http.js'
 
 export interface PlanRecipe {
@@ -102,8 +103,8 @@ export function deleteEntry(id: number): Promise<void> {
   return request(`/api/plan/${id}`, { method: 'DELETE' })
 }
 
-export async function markCooked(id: number): Promise<PlanEntry> {
-  return (await request<{ entry: PlanEntry }>(`/api/plan/${id}/cooked`, { method: 'POST', body: {} })).entry
+export function markCooked(id: number, usePantry: boolean): Promise<{ entry: PlanEntry, pantry: CookPantry }> {
+  return request(`/api/plan/${id}/cooked`, { method: 'POST', body: { usePantry } })
 }
 
 export function clearRange(from: string, to: string): Promise<{ removed: number }> {
