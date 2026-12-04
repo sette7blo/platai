@@ -155,9 +155,12 @@ A line with no food is a heading or a free note and is never shopped.
 - Text lines are parsed into the structure above on import and when typed.
   The parser handles fractions (`1/2`, `½`), mixed numbers, ranges, metric and
   US units, and common abbreviations.
-- Parsing is deterministic and does not need AI. With AI enabled, lines the
-  parser could not resolve may be sent to the AI for a suggestion, which the user
-  still reviews.
+- Parsing is deterministic and never uses AI. Preparation after the food
+  becomes the note with or without a comma ("garlic, minced", "garlic minced",
+  "carrots peeled and diced", "olive oil plus extra for frying"), unless the word
+  is part of the food ("steel cut oats", "crushed tomatoes"). "Juice of 1 lemon"
+  is 1 lemon with the note "juice"; "half a lemon" is 0.5; a package size before
+  a can, jar or package ("1 15-ounce can") is a note.
 - The editor shows the parsed fields next to the original text so mistakes can
   be fixed before saving.
 
@@ -349,8 +352,7 @@ AI is off by default and configured with any OpenAI-compatible endpoint
 (`docs/configuration.md`). Requirements are described by capability, never by
 model name:
 
-- **Text**: chat completions. Enables text import, URL fallback, ingredient
-  parsing suggestions and plan suggestions.
+- **Text**: chat completions. Enables text import and URL fallback.
 - **Vision**: image input. Enables photo import.
 
 AI features:
@@ -359,15 +361,15 @@ AI features:
 |---|---|
 | Text import | An inbox item |
 | Photo import | An inbox item |
-| Ingredient suggestions | Proposed fields for lines the parser could not resolve |
-| Plan suggestions | A proposed set of plan entries for a date range, using the library, the pantry and recent cook history; the user accepts or edits them |
 
 Rules:
 
 - AI output is validated like user input and always reviewed before it changes
   the library, the plan or the pantry.
-- Only the data a feature needs is sent (for plan suggestions: recipe names,
-  tags and times, pantry foods, recent cook dates; never notes or keys).
+- Only the data a feature needs is sent: the pasted text or the photo, never
+  the library, notes or keys.
+- Ingredient parsing and meal suggestions are rules, not AI, so they work the
+  same with AI off.
 - An AI failure shows a clear message and leaves everything as it was.
 - `/api/capabilities` reports `ai` and `aiVision`; the client hides AI actions
   that are unavailable.
@@ -449,7 +451,7 @@ Each milestone is a release. Detail lives in GitHub issues; this is the order.
 | v0.1.0 | Foundation, recipes, structured ingredients, foods and units, URL and JSON import through the inbox, recipe export, profile, backup and restore |
 | v0.2.0 | Meal plan, templates, cook log, Today |
 | v0.3.0 | Pantry, grocery list generation and check-off |
-| v0.4.0 | Optional AI: text and photo import, ingredient suggestions, plan suggestions |
+| v0.4.0 | Optional AI text and photo import; a better ingredient parser and meal suggestions without AI |
 | v0.5.0 | Feedme importer; Platai replaces Feedme |
 | v0.6.0 | Agent skills, then the `platai-omarchy` plugin |
 

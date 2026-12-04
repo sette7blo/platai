@@ -1,5 +1,6 @@
 // Text ingredient line -> structured line. Pure and deterministic: no
 // database, no AI. instruction.md 6.1 and 6.2.
+import { isDescriptor } from './food-names.js'
 import { matchUnitAt } from './units.js'
 
 const UNICODE_FRACTIONS = {
@@ -23,6 +24,24 @@ const VAGUE_AMOUNT = /^(?:(?:a|an)\s+(?:little(?:\s+bit)?|few|bit|couple|splash|
 const UNNOTED = /^(?:some|several)\b/i
 // "a good pinch of salt" is a pinch of salt.
 const UNIT_ADJECTIVE = /^((?:a|an)\s+)(?:good|generous|big|large|small|heaping|heaped|level)\s+/i
+// "juice of 1 lemon": the part used is a note, the rest is what to buy.
+const PART_OF = /^((?:(?:finely\s+)?grated\s+)?(?:zest|juice|rind)(?:\s+(?:and|&)\s+(?:zest|juice|rind))?)\s+of\s+(?=\S)/i
+const HALF = /^half\s+(?:of\s+(?:an?\s+|the\s+)?|an?\s+)(?=\S)/i
+const SIZE = new RegExp(String.raw`^(?:[x×]\s*)?(${NUMBER})\s*-?\s*`, 'i')
+const PACKAGES = new Set(['can', 'jar', 'package'])
+
+// Preparation written after the food without a comma: "garlic minced",
+// "carrots peeled and diced". A participle only starts preparation at the end
+// of the line or before another preparation word, so "steel cut oats" and
+// "fire roasted crushed tomatoes" stay foods.
+const PREPARATION = new Set([
+  'minced', 'chopped', 'diced', 'sliced', 'grated', 'shredded', 'crushed', 'cubed', 'halved', 'quartered',
+  'julienned', 'peeled', 'pitted', 'seeded', 'deseeded', 'cored', 'trimmed', 'rinsed', 'drained', 'softened',
+  'melted', 'beaten', 'sifted', 'juiced', 'zested', 'deveined', 'torn', 'toasted', 'thawed', 'defrosted',
+  'mashed', 'warmed', 'chilled', 'separated', 'divided', 'cut', 'crumbled', 'squeezed', 'washed', 'scrubbed'
+])
+const PREPARATION_ADVERBS = new Set(['finely', 'roughly', 'coarsely', 'thinly', 'thickly', 'freshly', 'lightly', 'very', 'well'])
+const AFTER_PREPARATION = new Set(['and', 'or', 'into', 'in', 'then', 'until', 'with', 'to'])
 
 function emptyLine(original) {
   return { quantity: null, quantityMax: null, unit: null, food: null, note: null, optional: false, original }
@@ -62,6 +81,52 @@ function extractParentheses(text) {
     return ' '
   })
   return { rest: rest.replace(/\s+/g, ' ').trim(), notes }
+}
+
+function isPreparation(words, index) {
+  if (!PREPARATION.has(words[index]?.toLowerCase())) return false
+  const next = words[index + 1]?.toLowerCase()
+  return next === undefined || AFTER_PREPARATION.has(next) || PREPARATION.has(next) || PREPARATION_ADVERBS.has(next)
+}
+
+// The word index where preparation or serving notes begin, or -1. The first
+// word is always food.
+function preparationStart(words) {
+  for (let i = 1; i < words.length; i++) {
+    const word = words[i].toLowerCase()
+    const next = words[i + 1]?.toLowerCase() ?? ''
+    if (word === 'plus' || word === 'for') return i
+    if (word === 'to' && /^(?:serve|garnish|decorate|finish)$/.test(next)) return i
+    if (word === 'at' && next === 'room') return i
+    if (isPreparation(words, i) || (PREPARATION_ADVERBS.has(word) && isPreparation(words, i + 1))) return i
+  }
+  return -1
+}
+
+// "boneless, skinless chicken thighs": a comma after descriptors only is part
+// of the food. Returns the text without those commas and the first real comma.
+function foodComma(text) {
+  let rest = text
+  for (;;) {
+    const comma = rest.indexOf(',')
+    if (comma === -1) return { rest, comma }
+    const before = rest.slice(0, comma).trim().split(' ')
+    if (!before.every(isDescriptor) || !rest.slice(comma + 1).trim()) return { rest, comma }
+    rest = `${rest.slice(0, comma)}${rest.slice(comma + 1)}`
+  }
+}
+
+// A package size before a package unit: "15-ounce can", "x 400g tins".
+function readPackageSize(text) {
+  const size = SIZE.exec(text)
+  if (!size) return null
+  const sizeUnit = matchUnitAt(text.slice(size[0].length))
+  if (!sizeUnit || !['mass', 'volume'].includes(sizeUnit.unit.dimension)) return null
+  const end = size[0].length + sizeUnit.length
+  const rest = text.slice(end).replace(/^\s*-?\s*/, '')
+  const unit = matchUnitAt(rest)
+  if (!unit || !PACKAGES.has(unit.unit.key)) return null
+  return { note: clean(text.slice(0, end).replace(/^[x×]\s*/i, '')), rest }
 }
 
 function readQuantity(text) {
@@ -104,14 +169,27 @@ function interpret(text, original) {
   const parens = extractParentheses(rest)
   rest = parens.rest.replace(APPROXIMATE, '')
 
-  const amount = readQuantity(rest)
+  const notes = []
+  const part = PART_OF.exec(rest)
+  if (part) {
+    notes.push(part[1].toLowerCase())
+    rest = rest.slice(part[0].length)
+  }
+
+  let amount = readQuantity(rest)
+  const half = amount ? null : HALF.exec(rest)
+  if (half) amount = { quantity: 0.5, quantityMax: null, rest: rest.slice(half[0].length) }
   if (amount) {
     line.quantity = amount.quantity
     line.quantityMax = amount.quantityMax
     rest = amount.rest
+    const size = readPackageSize(rest)
+    if (size) {
+      notes.push(size.note)
+      rest = size.rest
+    }
   }
 
-  const notes = []
   if (!amount) {
     const vague = VAGUE_AMOUNT.exec(rest)
     if (vague) {
@@ -145,11 +223,17 @@ function interpret(text, original) {
   }
 
   // Everything after the first comma is preparation ("flour, sifted").
-  const comma = rest.indexOf(',')
-  if (comma !== -1) {
-    notes.push(clean(rest.slice(comma + 1)))
-    rest = rest.slice(0, comma)
+  const split = foodComma(rest)
+  rest = split.rest
+  const afterComma = split.comma === -1 ? null : clean(rest.slice(split.comma + 1))
+  if (split.comma !== -1) rest = rest.slice(0, split.comma)
+  const words = rest.trim().split(/\s+/)
+  const start = preparationStart(words)
+  if (start !== -1) {
+    notes.push(clean(words.slice(start).join(' ')))
+    rest = words.slice(0, start).join(' ')
   }
+  if (afterComma) notes.push(afterComma)
 
   if (TO_TASTE.test(rest)) {
     rest = rest.replace(TO_TASTE, ' ')
