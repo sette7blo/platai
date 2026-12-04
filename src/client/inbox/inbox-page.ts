@@ -16,7 +16,7 @@ export function sourceLabel(item: Pick<InboxItem, 'sourceType' | 'sourceUrl'>): 
       return item.sourceUrl
     }
   }
-  const labels: Record<string, string> = { json: 'JSON import', text: 'Pasted text', photo: 'Photo' }
+  const labels: Record<string, string> = { json: 'JSON import', text: 'Pasted text', photo: 'Photo', chef: 'Chef' }
   return labels[item.sourceType] ?? item.sourceType
 }
 

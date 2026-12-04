@@ -47,5 +47,5 @@ if (!root) {
 startTheme()
 void loadCapabilities().then((capabilities) => {
   mountShell(root, { capabilities, pages, badges })
-  if (capabilities.ai) mountChefButton()
+  if (capabilities.ai) mountChefButton(capabilities)
 })

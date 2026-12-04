@@ -18,12 +18,13 @@ test('an invalid port is refused at startup', () => {
 
 test('capabilities report AI only when it is enabled and configured', () => {
   const caps = (env) => getCapabilities(loadConfig(env))
-  assert.deepEqual(caps({}), { ai: false, aiVision: false })
-  assert.deepEqual(caps({ AI_ENABLED: 'true' }), { ai: false, aiVision: false })
+  assert.deepEqual(caps({}), { ai: false, aiVision: false, aiImage: false })
+  assert.deepEqual(caps({ AI_ENABLED: 'true' }), { ai: false, aiVision: false, aiImage: false })
   const text = { AI_ENABLED: 'true', AI_BASE_URL: 'http://ai.local/v1', AI_TEXT_MODEL: 'm' }
-  assert.deepEqual(caps(text), { ai: true, aiVision: false })
-  assert.deepEqual(caps({ ...text, AI_VISION_MODEL: 'v' }), { ai: true, aiVision: true })
-  assert.deepEqual(caps({ ...text, AI_ENABLED: 'false', AI_VISION_MODEL: 'v' }), { ai: false, aiVision: false })
+  assert.deepEqual(caps(text), { ai: true, aiVision: false, aiImage: false })
+  assert.deepEqual(caps({ ...text, AI_VISION_MODEL: 'v' }), { ai: true, aiVision: true, aiImage: false })
+  assert.deepEqual(caps({ ...text, AI_IMAGE_MODEL: 'i' }), { ai: true, aiVision: false, aiImage: true })
+  assert.deepEqual(caps({ ...text, AI_ENABLED: 'false', AI_VISION_MODEL: 'v' }), { ai: false, aiVision: false, aiImage: false })
 })
 
 test('capabilities never expose configuration values', () => {
@@ -31,5 +32,5 @@ test('capabilities never expose configuration values', () => {
     AI_ENABLED: 'true', AI_BASE_URL: 'http://ai.local/v1', AI_TEXT_MODEL: 'm', AI_API_KEY: 'secret-key'
   }))
   assert.ok(!JSON.stringify(caps).includes('secret-key'))
-  assert.deepEqual(Object.keys(caps), ['ai', 'aiVision'])
+  assert.deepEqual(Object.keys(caps), ['ai', 'aiVision', 'aiImage'])
 })

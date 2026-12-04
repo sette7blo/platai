@@ -270,6 +270,11 @@ export function createRecipeService(db, { ingredientService, pantryService = nul
     return storeImage(dataDir, buffer)
   }
 
+  // Whether a /media/recipes/ path names a stored image.
+  function hasImageFile(url) {
+    return resolveImage(dataDir, url) !== null
+  }
+
   // Recipes with the same source URL or the same name, case and spacing aside.
   function findDuplicates({ sourceUrl, name }) {
     const normalizedName = String(name ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
@@ -373,6 +378,7 @@ export function createRecipeService(db, { ingredientService, pantryService = nul
     setImage,
     removeImage,
     storeImageFile,
+    hasImageFile,
     listImageUrls,
     findDuplicates,
     exportRecipe,

@@ -35,7 +35,8 @@ export function loadConfig(env = process.env) {
       baseUrl: env.AI_BASE_URL || '',
       apiKey: env.AI_API_KEY || '',
       textModel: env.AI_TEXT_MODEL || '',
-      visionModel: env.AI_VISION_MODEL || ''
+      visionModel: env.AI_VISION_MODEL || '',
+      imageModel: env.AI_IMAGE_MODEL || ''
     }
   }
 }

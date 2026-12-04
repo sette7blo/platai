@@ -99,6 +99,17 @@ export function createImportService(db, { recipeService, aiService = null, allow
     }
   }
 
+  // A recipe Chef wrote, with its picture when one was made (instruction.md
+  // 14.1). The picture must be one Platai stored.
+  function importChefRecipe(node, { image = null } = {}) {
+    if (!node || typeof node !== 'object' || Array.isArray(node)) throw httpError('recipe must be a schema.org Recipe', 400)
+    if (image !== null && !recipeService.hasImageFile(image)) throw httpError('image must be a picture Platai stored', 400)
+    const [recipe] = findRecipes(node)
+    if (!recipe) throw httpError('No schema.org Recipe was found', 422)
+    const { draft, warnings } = recipeToDraft(recipe)
+    return addItem({ sourceType: 'chef', sourceUrl: null, draft, warnings, image })
+  }
+
   async function importUrl(value) {
     if (typeof value !== 'string' || !value.trim()) throw httpError('url is required', 400)
     const page = await fetch(value.trim(), {
@@ -194,6 +205,7 @@ export function createImportService(db, { recipeService, aiService = null, allow
 
   return {
     importJson,
+    importChefRecipe,
     importUrl,
     importText,
     importPhoto,

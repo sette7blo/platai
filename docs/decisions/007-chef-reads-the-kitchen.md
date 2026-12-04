@@ -34,6 +34,10 @@ the existing JSON import, so it lands in the inbox for review.
 
 The conversation is kept in the browser, not in the database.
 
+Later addition: "What can I cook now?" always sends the summary, since that is
+the question; it is unavailable while the switch is off. A picture request
+sends only the recipe's name, description and ingredients.
+
 ## Consequences
 
 - The chef can suggest what the pantry can make and the user's own recipes.

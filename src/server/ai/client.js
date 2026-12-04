@@ -1,6 +1,7 @@
-// The only code that calls the AI service: any OpenAI-compatible chat
-// completions endpoint (instruction.md 14, configuration.md). The API key is
-// sent as a Bearer token and never appears in an error or a log line.
+// The only code that calls the AI service: any OpenAI-compatible
+// chat completions and image generation endpoint (instruction.md 14,
+// configuration.md). The API key is sent as a Bearer token and never appears
+// in an error or a log line.
 import { httpError } from '../shared/http.js'
 
 const TIMEOUT_MS = 120 * 1000
@@ -35,15 +36,17 @@ function parseAnswer(content) {
 }
 
 export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS }) {
-  const endpoint = `${String(baseUrl).replace(/\/+$/, '')}/chat/completions`
+  const base = String(baseUrl).replace(/\/+$/, '')
 
-  async function chatJson({ model, messages }) {
+  // One POST to the service; answers the parsed JSON body or throws a 502
+  // (504 on a timeout) that never contains the key.
+  async function post(pathname, payload) {
     let response
     try {
-      response = await fetch(endpoint, {
+      response = await fetch(`${base}${pathname}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
-        body: JSON.stringify({ model, messages, response_format: { type: 'json_object' } }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(timeoutMs)
       })
     } catch (error) {
@@ -61,14 +64,25 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
       const detail = await providerMessage(response, apiKey)
       throw httpError(`The AI service answered ${response.status}${detail ? `: ${detail}` : ''}`, 502)
     }
-    let body
     try {
-      body = await response.json()
+      return await response.json()
     } catch {
       throw httpError('The AI answer could not be read', 502)
     }
+  }
+
+  async function chatJson({ model, messages }) {
+    const body = await post('/chat/completions', { model, messages, response_format: { type: 'json_object' } })
     return parseAnswer(body?.choices?.[0]?.message?.content)
   }
 
-  return { chatJson }
+  // One picture, as bytes: `{ data, mediaType }`.
+  async function generateImage({ model, prompt }) {
+    const body = await post('/images/generations', { model, prompt, n: 1, response_format: 'b64_json' })
+    const encoded = body?.data?.[0]?.b64_json
+    if (typeof encoded !== 'string' || !encoded) throw httpError('The AI service sent no picture', 502)
+    return { data: Buffer.from(encoded, 'base64') }
+  }
+
+  return { chatJson, generateImage }
 }

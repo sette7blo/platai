@@ -77,7 +77,10 @@ export function createApp({ config, db, clientDist }) {
     createIngredientRoutes(ingredientService),
     createRecipeRoutes(recipeService, { dataDir }),
     createImportRoutes(importService),
-    createChefRoutes(createChefService({ aiService, recipeService, pantryService, mealPlanService })),
+    createChefRoutes(createChefService({
+      aiService, recipeService, pantryService, mealPlanService, importService,
+      defaultServings: () => profileService.getProfile().defaultServings
+    })),
     createMealPlanRoutes(mealPlanService),
     createPantryRoutes(pantryService),
     createGroceryRoutes(groceryService),

@@ -1,85 +1,118 @@
-// Chef: a conversation about cooking with the AI (instruction.md 14.1). It
-// reads the kitchen to give the AI context and writes nothing: a recipe it
-// proposes is saved by the user through the JSON import, into the inbox.
+// Chef: cooking help from the AI (instruction.md 14.1). It reads the kitchen
+// to give the AI context (ADR 007) and writes nothing itself: a recipe goes to
+// the inbox only when the user saves it, and a picture is stored only to be
+// shown, then saved with a recipe or set by the user.
 import { httpError } from '../shared/http.js'
+import { kitchenSummary, recipeAsSchema, recipeDetails } from './kitchen.js'
+import {
+  PANTRY_RULES, readBody, readFlag, readMessages, readRecipe, readText, readWholeNumber
+} from './validation.js'
 
-const MAX_MESSAGES = 40
-const MAX_MESSAGE = 4000
-const MAX_TOTAL = 24000
-const MAX_RECIPES = 200
-
-function readMessages(value) {
-  if (!Array.isArray(value) || !value.length || value.length > MAX_MESSAGES) {
-    throw httpError(`messages must be a list of 1 to ${MAX_MESSAGES} messages`, 400)
-  }
-  const messages = value.map((message) => {
-    if (!message || typeof message !== 'object' || !['user', 'assistant'].includes(message.role) || typeof message.content !== 'string') {
-      throw httpError('Each message needs a role (user or assistant) and content', 400)
-    }
-    const content = message.content.trim()
-    if (!content) throw httpError('A message cannot be empty', 400)
-    if (content.length > MAX_MESSAGE) throw httpError(`A message can be at most ${MAX_MESSAGE} characters`, 400)
-    return { role: message.role, content }
-  })
-  if (messages.at(-1).role !== 'user') throw httpError('The last message must be from the user', 400)
-  // The oldest turns go first when the conversation grows too long.
-  let total = messages.reduce((sum, message) => sum + message.content.length, 0)
-  while (total > MAX_TOTAL && messages.length > 1) total -= messages.shift().content.length
-  if (messages[0].role !== 'user') messages.shift()
-  return messages
+const PANTRY_TEXT = {
+  only: 'only what is in the pantry',
+  mostly: 'mostly what is in the pantry',
+  any: 'any ingredients; ignore the pantry'
 }
 
-function amount(item) {
-  if (item.quantity === null) return item.staple ? 'staple' : 'some'
-  return `${item.quantity}${item.unit ? ` ${item.unit}` : ''}`
-}
+export function createChefService({ aiService, recipeService, pantryService, mealPlanService, importService, defaultServings = () => 2 }) {
+  const kitchen = () => kitchenSummary({ recipeService, pantryService, mealPlanService })
 
-function ingredientText(line) {
-  if (line.original) return line.original
-  return [line.quantity, line.unit, line.food, line.note].filter((part) => part !== null && part !== '').join(' ')
-}
-
-export function createChefService({ aiService, recipeService, pantryService, mealPlanService }) {
-  function kitchenSummary() {
-    const pantry = pantryService.listItems()
-    const { recipes, total } = recipeService.listRecipes({ limit: MAX_RECIPES })
-    const { from, to, entries } = mealPlanService.listEntries()
-    const lines = []
-    lines.push(`Pantry (${pantry.length} items): ${pantry.length ? pantry.map((item) => `${item.food} (${amount(item)})`).join(', ') : 'empty'}.`)
-    lines.push(`Recipe library (${total} recipes${total > recipes.length ? `, first ${recipes.length}` : ''}):`)
-    for (const recipe of recipes) {
-      const details = [recipe.category, recipe.totalMinutes ? `${recipe.totalMinutes} min` : null, recipe.favourite ? 'favourite' : null].filter(Boolean)
-      lines.push(`- ${recipe.name}${details.length ? ` (${details.join(', ')})` : ''}`)
-    }
-    const planned = entries.map((entry) => `${entry.date} ${entry.slot}: ${entry.recipe?.name ?? entry.note ?? ''}${entry.cooked ? ' (cooked)' : ''}`)
-    lines.push(`Meal plan ${from} to ${to}: ${planned.length ? planned.join('; ') : 'nothing planned'}.`)
-    return lines.join('\n')
-  }
-
-  function recipeDetails(slug) {
-    const recipe = recipeService.getRecipe(slug)
-    return [
-      `The user is looking at their recipe "${recipe.name}" (serves ${recipe.servings}${recipe.totalMinutes ? `, ${recipe.totalMinutes} min` : ''}).`,
-      'Ingredients:',
-      ...recipe.ingredients.map((line) => `- ${ingredientText(line)}${line.optional ? ' (optional)' : ''}`),
-      'Steps:',
-      ...recipe.steps.map((step, index) => `${index + 1}. ${typeof step === 'string' ? step : step.text ?? ''}`)
-    ].join('\n')
-  }
-
-  async function ask(body) {
+  function requireText() {
     if (!aiService?.textReady) throw httpError('AI is not set up: set AI_ENABLED, AI_BASE_URL and AI_TEXT_MODEL', 503)
-    if (!body || typeof body !== 'object') throw httpError('Body must be an object', 400)
+  }
+
+  // A recipe from the request: a library recipe by slug, or Chef's own.
+  function resolveRecipe(value) {
+    const read = readRecipe(value)
+    if (read.slug) {
+      const recipe = recipeService.getRecipe(read.slug)
+      return { schema: recipeAsSchema(recipe), library: recipe }
+    }
+    return { schema: read.object, library: null }
+  }
+
+  async function ask(input) {
+    requireText()
+    const body = readBody(input)
     const messages = readMessages(body.messages)
-    const useKitchen = body.useKitchen ?? true
-    if (typeof useKitchen !== 'boolean') throw httpError('useKitchen must be true or false', 400)
+    const useKitchen = readFlag(body.useKitchen, 'useKitchen', true)
     if (body.recipe !== undefined && body.recipe !== null && typeof body.recipe !== 'string') throw httpError('recipe must be a recipe slug', 400)
     // The open recipe is shared with the rest of the kitchen, under the same switch.
     const parts = []
-    if (useKitchen && body.recipe) parts.push(recipeDetails(body.recipe))
-    if (useKitchen) parts.push(kitchenSummary())
+    if (useKitchen && body.recipe) parts.push(recipeDetails(recipeService.getRecipe(body.recipe)))
+    if (useKitchen) parts.push(kitchen())
     return aiService.askChef({ kitchen: parts.length ? parts.join('\n\n') : null, messages })
   }
 
-  return { ask, kitchenSummary }
+  async function create(input) {
+    requireText()
+    const body = readBody(input)
+    const idea = readText(body.idea, 'idea', 300, { required: true })
+    const servings = readWholeNumber(body.servings, 'servings', 1, 50) ?? defaultServings()
+    const maxMinutes = readWholeNumber(body.maxMinutes, 'maxMinutes', 5, 1440)
+    const avoid = readText(body.avoid, 'avoid', 300)
+    const useKitchen = readFlag(body.useKitchen, 'useKitchen', true)
+    // "Try another" names what was already shown.
+    if (body.exclude !== undefined && (!Array.isArray(body.exclude) || body.exclude.length > 5)) throw httpError('exclude must be a list of at most 5 names', 400)
+    const exclude = (body.exclude ?? []).map((name) => readText(name, 'exclude', 200)).filter(Boolean)
+    const pantry = body.pantry ?? 'mostly'
+    if (!PANTRY_RULES.includes(pantry)) throw httpError(`pantry must be one of: ${PANTRY_RULES.join(', ')}`, 400)
+    const request = [
+      `Dish: ${idea}`,
+      `Servings: ${servings}`,
+      `Time limit: ${maxMinutes ? `${maxMinutes} minutes in total` : 'none'}`,
+      `Avoid: ${avoid || 'nothing'}`,
+      `Pantry: ${useKitchen ? `${pantry} (${PANTRY_TEXT[pantry]})` : 'any (ignore the pantry)'}`,
+      ...(exclude.length ? [`Make something different from: ${exclude.join('; ')}`] : [])
+    ].join('\n')
+    return aiService.createRecipe({ kitchen: useKitchen ? kitchen() : null, request })
+  }
+
+  // Ideas always read the kitchen: that is the question. Library ideas get
+  // their slug when the name matches a recipe.
+  async function ideas() {
+    requireText()
+    const { recipes } = recipeService.listRecipes({ limit: 200 })
+    const bySlug = new Map(recipes.map((recipe) => [recipe.name.trim().toLowerCase(), recipe.slug]))
+    const list = await aiService.suggestIdeas({ kitchen: kitchen() })
+    return {
+      ideas: list.map((idea) => {
+        const slug = bySlug.get(idea.name.toLowerCase()) ?? null
+        return { ...idea, library: slug !== null, slug }
+      })
+    }
+  }
+
+  async function change(input) {
+    requireText()
+    const body = readBody(input)
+    const wish = readText(body.change, 'change', 500, { required: true })
+    const useKitchen = readFlag(body.useKitchen, 'useKitchen', true)
+    const { schema } = resolveRecipe(body.recipe)
+    return aiService.changeRecipe({ kitchen: useKitchen ? kitchen() : null, recipe: schema, change: wish })
+  }
+
+  // Stored right away so it can be shown; unused pictures are swept after a
+  // day like any image no recipe or inbox item uses.
+  async function picture(input) {
+    if (!aiService?.imageReady) throw httpError('Pictures need AI with AI_IMAGE_MODEL set', 503)
+    const { schema } = resolveRecipe(readBody(input).recipe)
+    const data = await aiService.makePicture(schema)
+    try {
+      return { image: recipeService.storeImageFile(data) }
+    } catch {
+      throw httpError('The AI service sent a picture that could not be read', 502)
+    }
+  }
+
+  function save(input) {
+    const body = readBody(input)
+    const read = readRecipe(body.recipe)
+    if (!read.object) throw httpError('recipe must be a schema.org Recipe', 400)
+    const image = body.image === undefined || body.image === null ? null : body.image
+    if (image !== null && typeof image !== 'string') throw httpError('image must be a picture path', 400)
+    return importService.importChefRecipe(read.object, { image })
+  }
+
+  return { ask, create, ideas, change, picture, save, kitchenSummary: kitchen }
 }
