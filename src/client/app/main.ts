@@ -10,11 +10,13 @@ import '../settings/styles.css'
 import '../plan/styles.css'
 import '../pantry/styles.css'
 import '../groceries/styles.css'
+import '../chef/styles.css'
 
 import { loadCapabilities } from './capabilities.js'
 import type { Badge, PageRoute } from './pages.js'
 import { mountShell } from './shell.js'
 import { startTheme } from './theme.js'
+import { mountChefButton } from '../chef/chef-sheet.js'
 import { badges as inboxBadges, pages as inboxPages } from '../inbox/pages.js'
 import { pages as groceryPages } from '../groceries/pages.js'
 import { pages as pantryPages } from '../pantry/pages.js'
@@ -43,4 +45,7 @@ if (!root) {
 }
 
 startTheme()
-void loadCapabilities().then((capabilities) => mountShell(root, { capabilities, pages, badges }))
+void loadCapabilities().then((capabilities) => {
+  mountShell(root, { capabilities, pages, badges })
+  if (capabilities.ai) mountChefButton()
+})

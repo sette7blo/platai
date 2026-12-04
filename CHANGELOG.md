@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Chef: with AI set up, a round chef button in the corner of every page opens a chat about cooking: what to make, substitutions, techniques, scaling, ideas. With "Use my kitchen" on (the default) it knows your pantry, recipe names and this week's plan, and on a recipe page that recipe. A recipe Chef writes can be saved to the inbox for review. The conversation stays in the browser. API: `POST /api/chef`.
+- AI: a request the AI service declines now says so, instead of reporting a refused API key.
 - Pantry: "Select" lets you tick several items and remove them at once, and "Clear pantry" at the end of the list empties it, keeping staples unless you untick that. API: `POST /api/pantry/remove`, `POST /api/pantry/clear`.
 
 ## [v0.4.0] - 2026-12-04

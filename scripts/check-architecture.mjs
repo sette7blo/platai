@@ -73,7 +73,8 @@ const SERVER_FEATURES = new Set([
   'profile',
   'backup',
   'ai',
-  'auth'
+  'auth',
+  'chef'
 ])
 
 const CLIENT_FEATURES = new Set([
@@ -84,6 +85,7 @@ const CLIENT_FEATURES = new Set([
   'groceries',
   'pantry',
   'settings',
+  'chef',
   'shared'
 ])
 
@@ -98,7 +100,8 @@ const ALLOWED_SERVER_FEATURE_IMPORTS = {
   profile: new Set([]),
   backup: new Set([]),
   ai: new Set(['profile']),
-  auth: new Set([])
+  auth: new Set([]),
+  chef: new Set(['ai', 'recipes', 'pantry', 'meal-plan'])
 }
 
 const errors = []

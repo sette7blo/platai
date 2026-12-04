@@ -361,7 +361,7 @@ AI is off by default and configured with any OpenAI-compatible endpoint
 (`docs/configuration.md`). Requirements are described by capability, never by
 model name:
 
-- **Text**: chat completions. Enables text import and URL fallback.
+- **Text**: chat completions. Enables text import, URL fallback and Chef.
 - **Vision**: image input. Enables photo import.
 
 AI features:
@@ -370,18 +370,37 @@ AI features:
 |---|---|
 | Text import | An inbox item |
 | Photo import | An inbox item |
+| Chef (14.1) | An answer, and optionally a recipe to save to the inbox |
 
 Rules:
 
 - AI output is validated like user input and always reviewed before it changes
   the library, the plan or the pantry.
-- Only the data a feature needs is sent: the pasted text or the photo, never
-  the library, notes or keys.
+- Only the data a feature needs is sent: the pasted text or the photo for an
+  import; for Chef, the conversation and, while "Use my kitchen" is on, a
+  summary of the kitchen (14.1). Notes and keys are never sent.
 - Ingredient parsing and meal suggestions are rules, not AI, so they work the
   same with AI off.
 - An AI failure shows a clear message and leaves everything as it was.
 - `/api/capabilities` reports `ai` and `aiVision`; the client hides AI actions
   that are unavailable.
+
+## 14.1 Chef
+
+A round chef button (a chef hat and a whisk) floats in the corner of every
+page while AI is available. It opens a chat with Chef, a cooking assistant:
+what to cook, ideas, substitutions, techniques, scaling, pairings, plans.
+
+- "Use my kitchen", on by default, sends a summary with each question: pantry
+  foods and amounts, recipe names (category, time, favourite) and the current
+  week's plan, plus the open recipe's ingredients and steps on a recipe page.
+  Off, only the conversation is sent (ADR 007).
+- When an answer contains a full recipe, "Save to inbox" imports it as JSON
+  into the inbox for review. Chef never changes the library, plan or pantry.
+- The conversation lives in the browser until "New chat" or the app is
+  closed; it is not stored on the server.
+- API: `POST /api/chef` `{ messages, useKitchen?, recipe? }` -> `{ reply,
+  recipe }`.
 
 ---
 
@@ -461,7 +480,7 @@ Each milestone is a release. Detail lives in GitHub issues; this is the order.
 | v0.2.0 | Meal plan, templates, cook log, Today |
 | v0.3.0 | Pantry, grocery list generation and check-off |
 | v0.4.0 | Optional AI text and photo import; a better ingredient parser and meal suggestions without AI |
-| v0.5.0 | Agent skills, then the `platai-omarchy` plugin |
+| v0.5.0 | Chef, agent skills, then the `platai-omarchy` plugin |
 
 ---
 

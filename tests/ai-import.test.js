@@ -154,12 +154,14 @@ test('unreadable answers, provider errors and a refused key are clear and never 
     content('Sure! Here is your recipe.'),
     { status: 500, json: { error: { message: `upstream failed for key ${KEY}` } } },
     { status: 401, json: { error: { message: `Incorrect API key provided: ${KEY}` } } },
-    { status: 404, json: { error: { message: 'The model text-model does not exist' } } }
+    { status: 404, json: { error: { message: 'The model text-model does not exist' } } },
+    { status: 403, json: { code: 'permission-denied', error: "I'm sorry, I can't help with that request." } },
+    { status: 403, json: {} }
   ]
   return withAiServer(() => replies.shift(), async ({ baseUrl }) => {
     const ai = createAiService(aiConfig(baseUrl))
     await rejects(ai.structureRecipeText('a recipe'), 502, /could not be read/)
-    for (const pattern of [/500/, /API key/, /404: The model text-model does not exist/]) {
+    for (const pattern of [/500/, /API key/, /404: The model text-model does not exist/, /declined the request: I'm sorry/, /API key/]) {
       await assert.rejects(ai.structureRecipeText('a recipe'), (error) => {
         assert.equal(error.statusCode, 502)
         assert.match(error.message, pattern)
