@@ -265,6 +265,22 @@ Because Platai replaces Feedme, the Feedme importer is a first-class feature:
   from the pantry.
 - A recipe can also be marked cooked without a plan entry.
 
+## 8.4 Suggestions
+
+"Suggest meals" proposes recipes from the library for the empty slots of the
+shown week, from today on (dinner by default; other slots can be chosen). It is
+rules, not AI, so it works with AI off. Nothing is added until the user accepts;
+each proposal can be swapped or removed first.
+
+- A slot takes recipes of its kind: breakfast and snack their own categories,
+  lunch, dinner and other slots Main, Soup or Salad.
+- Ranking: recipes the pantry can make come first, then fewer missing foods;
+  favourites rise; a recipe cooked or planned within 14 days sinks; on
+  weekdays long recipes (over 45 minutes) sink and quick ones (30 or less)
+  rise; the same main meat or fish is avoided on consecutive days.
+- A recipe is proposed once per suggestion. Slots left over are reported.
+- The same request gives the same proposal; "Try again" changes the seed.
+
 ---
 
 # 9. Today

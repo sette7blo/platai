@@ -75,6 +75,34 @@ export interface NewEntry {
   note?: string
 }
 
+export interface SuggestionChoice {
+  recipe: PlanRecipe
+  reasons: string[]
+}
+
+export interface Suggestion extends SuggestionChoice {
+  date: string
+  slot: string
+  servings: number
+  alternatives: SuggestionChoice[]
+}
+
+export interface Suggestions {
+  from: string
+  to: string
+  slots: string[]
+  entries: Suggestion[]
+  unfilled: Array<{ date: string, slot: string }>
+}
+
+export function suggestMeals(from: string, to: string, slots: string[] | undefined, seed: number): Promise<Suggestions> {
+  return request<Suggestions>('/api/plan/suggest', { method: 'POST', body: { from, to, slots, seed } })
+}
+
+export async function addEntries(entries: NewEntry[]): Promise<PlanEntry[]> {
+  return (await request<{ entries: PlanEntry[] }>('/api/plan/batch', { method: 'POST', body: { entries } })).entries
+}
+
 export async function getPlanProfile(): Promise<PlanProfile> {
   return (await request<{ profile: PlanProfile }>('/api/profile')).profile
 }

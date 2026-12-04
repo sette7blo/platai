@@ -2,14 +2,16 @@ import { createPlanEntryRepository } from '../db/repositories/meal-plan/entries.
 import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import { toPlanRecipe } from './recipe-view.js'
+import { RECENT_DAYS, suggestMeals } from './suggest.js'
 import { createPlanTemplates } from './templates.js'
 import { readDate, readNote, readRange, readServings, readSlot } from './validation.js'
 import { addDays, startOfWeek } from './week.js'
 
 // How far ahead Today looks for the next planned day.
 const NEXT_DAY_WINDOW = 14
+const MAX_BATCH = 100
 
-export function createMealPlanService(db, { recipeService, profileService }) {
+export function createMealPlanService(db, { recipeService, profileService, pantryService = null }) {
   const repository = createPlanEntryRepository(db)
   const templates = createPlanTemplates(db, { recipeService, profileService })
 
@@ -155,5 +157,65 @@ export function createMealPlanService(db, { recipeService, profileService }) {
     return { date, entries, next }
   }
 
-  return { listEntries, getEntry, createEntry, updateEntry, copyEntry, deleteEntry, clearRange, getToday, markCooked, ...templates }
+  // Slots to suggest for, in profile order. Default: dinner, or else the
+  // first visible slot that is not breakfast or a snack.
+  function readSuggestSlots(value, slots) {
+    if (value === undefined) {
+      const visible = slots.filter((slot) => !slot.hidden)
+      const fallback = visible.find((slot) => slot.key === 'dinner') ?? visible.find((slot) => !['breakfast', 'snack'].includes(slot.key)) ?? slots[0]
+      return [fallback.key]
+    }
+    if (!Array.isArray(value) || !value.length) throw httpError('slots must be a list of meal slots', 400)
+    const chosen = new Set(value.map((slot) => readSlot(slot, slots)))
+    return slots.filter((slot) => chosen.has(slot.key)).map((slot) => slot.key)
+  }
+
+  // Proposes recipes for the empty slots of a range from today on. Writes
+  // nothing: accepted entries are added with addEntries.
+  function suggest(input = {}) {
+    const { from, to } = readRange(input.from, input.to)
+    const slots = readSuggestSlots(input.slots, profileService.getMealSlots())
+    const seed = input.seed ?? 0
+    if (!Number.isInteger(seed) || seed < 0 || seed > 2 ** 31) throw httpError('seed must be a whole number', 400)
+    const today = profileService.today()
+    const around = repository.listRange(addDays(from, -RECENT_DAYS), addDays(to, RECENT_DAYS))
+    const taken = new Set(around.map((row) => `${row.date}|${row.slot}`))
+    const cells = []
+    for (let date = from < today ? today : from; date <= to; date = addDays(date, 1)) {
+      for (const slot of slots) if (!taken.has(`${date}|${slot}`)) cells.push({ date, slot })
+    }
+    const result = suggestMeals({
+      cells,
+      candidates: recipeService.listPlanCandidates(),
+      pantryFoodIds: pantryService ? pantryService.listFoodIds() : [],
+      planned: around.filter((row) => row.recipe_id !== null).map((row) => ({ date: row.date, recipeId: Number(row.recipe_id) })),
+      seed
+    })
+    const servings = profileService.getProfile().defaultServings
+    return {
+      from,
+      to,
+      slots,
+      entries: result.entries.map((entry) => ({
+        date: entry.date,
+        slot: entry.slot,
+        servings,
+        recipe: toPlanRecipe(entry.recipe),
+        reasons: entry.reasons,
+        alternatives: entry.alternatives.map((choice) => ({ recipe: toPlanRecipe(choice.recipe), reasons: choice.reasons }))
+      })),
+      unfilled: result.unfilled
+    }
+  }
+
+  // Several entries at once, all or none (accepting suggestions).
+  function addEntries(input = {}) {
+    const list = input.entries
+    if (!Array.isArray(list) || !list.length || list.length > MAX_BATCH) {
+      throw httpError(`entries must be a list of 1 to ${MAX_BATCH} entries`, 400)
+    }
+    return { entries: inTransaction(db, () => list.map((entry) => createEntry(entry ?? {}))) }
+  }
+
+  return { listEntries, getEntry, createEntry, addEntries, suggest, updateEntry, copyEntry, deleteEntry, clearRange, getToday, markCooked, ...templates }
 }

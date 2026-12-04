@@ -141,6 +141,23 @@ export function createRecipeStore(db) {
     `).all(sourceUrl, sourceUrl, normalizedName)
   }
 
+  // Active recipes with their last cook date, and their required lines with
+  // a food and its shopping category, in recipe order. For meal suggestions.
+  function listCandidates() {
+    const recipes = db.prepare(`
+      SELECT r.*, ${COOK_STATS} FROM recipes r WHERE r.archived_at IS NULL ORDER BY r.id
+    `).all()
+    const lines = db.prepare(`
+      SELECT i.recipe_id, i.food_id, f.category AS food_category
+      FROM recipe_ingredients i
+      JOIN foods f ON f.id = i.food_id
+      JOIN recipes r ON r.id = i.recipe_id
+      WHERE r.archived_at IS NULL AND i.optional = 0
+      ORDER BY i.recipe_id, i.position
+    `).all()
+    return { recipes, lines }
+  }
+
   function listImages() {
     return db.prepare('SELECT image FROM recipes WHERE image IS NOT NULL').all().map((row) => row.image)
   }
@@ -149,5 +166,5 @@ export function createRecipeStore(db) {
     return db.prepare('DELETE FROM recipes WHERE id = ?').run(id).changes > 0
   }
 
-  return { getBySlug, listByIds, slugExists, listIngredients, reassignFood, countRecipesByFood, listTags, listSlugs, listImages, findDuplicates, insert, update, remove }
+  return { getBySlug, listByIds, slugExists, listIngredients, reassignFood, countRecipesByFood, listTags, listSlugs, listImages, listCandidates, findDuplicates, insert, update, remove }
 }

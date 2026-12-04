@@ -101,7 +101,7 @@ Other features import only `service.js` (or a documented pure module such as
 | `ingredients` | units, conversion, line parsing, foods and shopping categories | none |
 | `recipes` | recipes, images, tags, export, cook log | ingredients, pantry |
 | `imports` | inbox, URL, JSON, text, photo and Feedme import | recipes, ingredients, ai |
-| `meal-plan` | plan entries, slots, templates | recipes, profile |
+| `meal-plan` | plan entries, slots, templates, meal suggestions | recipes, profile, pantry |
 | `pantry` | pantry items and staples | ingredients |
 | `groceries` | grocery list generation and check-off | meal-plan, recipes, pantry, ingredients, profile |
 | `profile` | settings: time zone, units, week start, slots | none |
@@ -123,6 +123,8 @@ Rules:
   `recipeCounts` to merge foods.
 - Recipes use the pantry (ADR 005): taking used amounts after a cook runs
   after the cook is logged, and a pantry error never blocks the cook.
+- The meal plan reads the pantry (ADR 006) for meal suggestions; it never
+  changes it.
 - The table is mirrored in `scripts/check-architecture.mjs`. Change both in the
   same pull request, with the reason in the description.
 

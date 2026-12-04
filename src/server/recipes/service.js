@@ -214,6 +214,33 @@ export function createRecipeService(db, { ingredientService, pantryService = nul
     return result
   }
 
+  // What meal suggestions weigh, for every active recipe: its short form,
+  // category, favourite, last cook date, required foods and main protein
+  // (the first required food in the meat category).
+  function listPlanCandidates() {
+    const { recipes, lines } = store.listCandidates()
+    const foods = new Map()
+    for (const line of lines) {
+      const id = Number(line.recipe_id)
+      if (!foods.has(id)) foods.set(id, { ids: [], main: null })
+      const entry = foods.get(id)
+      const foodId = Number(line.food_id)
+      if (!entry.ids.includes(foodId)) entry.ids.push(foodId)
+      if (entry.main === null && line.food_category === 'meat') entry.main = foodId
+    }
+    return recipes.map((row) => {
+      const entry = foods.get(Number(row.id)) ?? { ids: [], main: null }
+      return {
+        ref: toRef(row),
+        category: row.category,
+        favourite: row.favourite === 1,
+        lastCooked: row.last_cooked ?? null,
+        foodIds: entry.ids,
+        mainFoodId: entry.main
+      }
+    })
+  }
+
   // The file is written before the recipe changes; if saving the reference
   // fails, the unreferenced file is swept later.
   function setImage(slug, buffer) {
@@ -338,6 +365,7 @@ export function createRecipeService(db, { ingredientService, pantryService = nul
     getRecipeRef,
     getRecipeRefs,
     getIngredientLines,
+    listPlanCandidates,
     // Merging foods (ingredients asks through app.js).
     reassignFood: (fromId, intoId) => store.reassignFood(fromId, intoId),
     countRecipesByFood: () => store.countRecipesByFood(),

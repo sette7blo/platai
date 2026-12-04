@@ -92,7 +92,7 @@ const ALLOWED_SERVER_FEATURE_IMPORTS = {
   ingredients: new Set([]),
   recipes: new Set(['ingredients', 'pantry']),
   imports: new Set(['recipes', 'ingredients', 'ai']),
-  'meal-plan': new Set(['recipes', 'profile']),
+  'meal-plan': new Set(['recipes', 'profile', 'pantry']),
   pantry: new Set(['ingredients']),
   groceries: new Set(['meal-plan', 'recipes', 'pantry', 'ingredients', 'profile']),
   profile: new Set([]),

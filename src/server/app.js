@@ -51,7 +51,7 @@ export function createApp({ config, db, clientDist }) {
     dataDir,
     today: () => profileService.today()
   })
-  const mealPlanService = createMealPlanService(db, { recipeService, profileService })
+  const mealPlanService = createMealPlanService(db, { recipeService, profileService, pantryService })
   const groceryService = createGroceryService(db, {
     mealPlanService, recipeService, pantryService, ingredientService, profileService
   })
