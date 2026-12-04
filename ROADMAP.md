@@ -29,17 +29,15 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 ## Where we are
 
 **Released:** `v0.1.0` (recipes, imports, backup), `v0.2.0` (meal plan,
-templates, cook log, cook mode, Plan and Today pages) and `v0.2.1` (cook mode
-as a keep-screen-on switch, amounts as written), as GitHub Releases only: no
+templates, cook log, cook mode, Plan and Today pages), `v0.2.1` (cook mode
+as a keep-screen-on switch, amounts as written) and `v0.3.0` (pantry, grocery
+list, merging foods, food names as written), as GitHub Releases only: no
 Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
-**On `main`, unreleased:** food names shown as each recipe wrote them.
-
-**Next:** `v0.3.0` (pantry and groceries), all `ready`, in this order: #19
-pantry API, #20 grocery list API, #22 Pantry and Groceries pages, #21 merge
-foods (it moves pantry and grocery rows, so it comes last). Removing pantry
-amounts when cooking and the "can make now" filter need a dependency decision
-and are not in `v0.3.0`.
+**Next:** `v0.4.0` (optional AI). #23 and #24 are `needs-spec`: they need
+briefs before work starts. Removing pantry amounts when cooking and the
+"can make now" filter need a dependency decision (recipes or meal-plan would
+depend on pantry) and are in no milestone yet.
 
 ## Sequence
 
@@ -48,8 +46,8 @@ and are not in `v0.3.0`.
 | `v0.1.0` | Profile, ingredients (units, parser, foods), recipes and images, inbox with URL and JSON import, export, backup and restore, web app pages for all of it | released |
 | `v0.2.0` | Meal plan, templates, cook log, Today | released |
 | `v0.2.1` | Cook mode as a switch, amounts as written, iPhone screen wake fixes | released |
-| `v0.3.0` | Pantry, grocery generation and check-off | next |
-| `v0.4.0` | Optional AI: text and photo import, ingredient suggestions, plan suggestions | planned |
+| `v0.3.0` | Pantry, grocery generation and check-off, merging foods | released |
+| `v0.4.0` | Optional AI: text and photo import, ingredient suggestions, plan suggestions | next |
 | `v0.5.0` | Feedme importer; Platai replaces Feedme | planned |
 | `v0.6.0` | Agent skills, then the `platai-omarchy` plugin (separate repo) | planned |
 
