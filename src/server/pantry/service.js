@@ -92,6 +92,11 @@ export function createPantryService(db, { ingredientService }) {
     return { item: toItem(row), created: false }
   }
 
+  // Every food with an item, whatever its amount: "can make now" is presence.
+  function listFoodIds() {
+    return items.listFoodIds()
+  }
+
   // Takes a cooked amount out of the pantry. Returns what changed, or null
   // when the item is left as it is: no item, a staple, "have some", a need
   // without an amount, or amounts that do not compare. An item that reaches
@@ -209,5 +214,5 @@ export function createPantryService(db, { ingredientService }) {
     return { covered: 'partial', remaining: { quantity: missing, unit } }
   }
 
-  return { listItems, getItem, addItem, updateItem, removeItem, addStock, useStock, coverage, reassignFood }
+  return { listItems, getItem, addItem, updateItem, removeItem, addStock, useStock, listFoodIds, coverage, reassignFood }
 }

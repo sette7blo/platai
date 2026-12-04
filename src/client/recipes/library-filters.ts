@@ -6,6 +6,7 @@ export interface LibraryFilters {
   category: string
   tag: string
   favourite: boolean
+  canMake: boolean
   maxMinutes: string
   sort: LibrarySort
   archived: boolean
@@ -27,6 +28,7 @@ export function readFilters(query: URLSearchParams): LibraryFilters {
     category: query.get('category') ?? '',
     tag: query.get('tag') ?? '',
     favourite: query.get('favourite') === '1',
+    canMake: query.get('canMake') === '1',
     maxMinutes: TIME_LIMITS.includes(maxMinutes) ? maxMinutes : '',
     sort: readSort(query.get('sort')),
     archived: query.get('archived') === '1'
@@ -40,6 +42,7 @@ export function filtersToQuery(filters: LibraryFilters): URLSearchParams {
   if (filters.category) query.set('category', filters.category)
   if (filters.tag) query.set('tag', filters.tag)
   if (filters.favourite) query.set('favourite', '1')
+  if (filters.canMake) query.set('canMake', '1')
   if (filters.maxMinutes) query.set('maxMinutes', filters.maxMinutes)
   if (filters.sort !== 'name') query.set('sort', filters.sort)
   if (filters.archived) query.set('archived', '1')

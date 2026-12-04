@@ -16,7 +16,7 @@ const SORTS: Array<[LibraryFilters['sort'], string]> = [['name', 'Name'], ['newe
 
 // Filters in the sheet (the search field and the favourites star sit in the toolbar).
 function sheetFilterCount(filters: LibraryFilters): number {
-  return [filters.category, filters.maxMinutes, filters.tag, filters.archived, filters.sort !== 'name'].filter(Boolean).length
+  return [filters.category, filters.maxMinutes, filters.canMake, filters.tag, filters.archived, filters.sort !== 'name'].filter(Boolean).length
 }
 
 function gridSkeleton(): HTMLElement {
@@ -56,6 +56,7 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
     const chips: Array<[string, Partial<LibraryFilters>]> = []
     if (filters.category) chips.push([categoryLabel(filters.category), { category: '' }])
     if (filters.maxMinutes) chips.push([`Under ${filters.maxMinutes} min`, { maxMinutes: '' }])
+    if (filters.canMake) chips.push(['Can make now', { canMake: false }])
     if (filters.tag) chips.push([`#${filters.tag}`, { tag: '' }])
     if (filters.archived) chips.push(['Archived', { archived: false }])
     active.replaceChildren(...chips.map(([label, change]) => {
@@ -114,7 +115,7 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
 
   function clearAll(): void {
     search.value = ''
-    update({ q: '', category: '', tag: '', favourite: false, maxMinutes: '', archived: false })
+    update({ q: '', category: '', tag: '', favourite: false, canMake: false, maxMinutes: '', archived: false })
   }
 
   function openFilters(): void {
@@ -122,6 +123,7 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
     const content = el('div', {},
       choiceGroup('Category', [['', 'Any'], ...CATEGORIES.map((item): [string, string] => [item.key, item.label])], draft.category, (value) => { draft.category = value }),
       choiceGroup('Total time', [['', 'Any'], ...TIME_LIMITS.map((minutes): [string, string] => [minutes, `Under ${minutes} min`])], draft.maxMinutes, (value) => { draft.maxMinutes = value }),
+      choiceGroup('Ingredients', [['', 'Any'], ['1', 'Can make now']], draft.canMake ? '1' : '', (value) => { draft.canMake = value === '1' }),
       choiceGroup('Sort by', SORTS, draft.sort, (value) => { draft.sort = readSort(value) }),
       choiceGroup('Show', [['', 'In use'], ['1', 'Archived']], draft.archived ? '1' : '', (value) => { draft.archived = value === '1' }))
     const reset = el('button', { type: 'button', class: 'button', text: 'Reset' })

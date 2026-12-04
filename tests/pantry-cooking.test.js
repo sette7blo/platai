@@ -157,3 +157,24 @@ test('the cooked route answers with the entry and the pantry change', () => with
   assert.ok(body.entry.id)
   assert.deepEqual(body.pantry.used, [{ food: 'egg', used: { quantity: 2, unit: null }, left: { quantity: 4, unit: null } }])
 }))
+
+test('can make now lists recipes whose required foods are all in the pantry', () => withKitchen(({ pantry, recipeService }) => {
+  recipeService.createRecipe({ name: 'Toast', servings: 1, ingredients: ['1 slice bread', 'butter (optional)'] })
+  recipeService.createRecipe({ name: 'Water', servings: 1, ingredients: [] })
+  const names = (query = {}) => recipeService.listRecipes({ canMake: '1', ...query }).recipes.map((recipe) => recipe.name)
+  assert.deepEqual(names(), [])
+  // Any item counts: an amount, "have some" or a staple.
+  pantry.addItem({ food: 'bread', quantity: 1 })
+  assert.deepEqual(names(), ['Toast'])
+  pantry.addItem({ food: 'flour', quantity: 1, unit: 'kg' })
+  pantry.addItem({ food: 'egg' })
+  pantry.addItem({ food: 'sugar', staple: true })
+  pantry.addItem({ food: 'salt', staple: true })
+  assert.deepEqual(names(), ['Toast'])
+  // Milk is the last required food for pancakes; butter there is optional.
+  pantry.addItem({ food: 'milk', quantity: 1, unit: 'l' })
+  assert.deepEqual(names(), ['Pancakes', 'Toast'])
+  assert.deepEqual(names({ q: 'toast' }), ['Toast'])
+  assert.equal(recipeService.listRecipes({ canMake: '1' }).total, 2)
+  assert.equal(recipeService.listRecipes({}).total, 3)
+}))
