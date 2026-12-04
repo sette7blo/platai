@@ -72,8 +72,11 @@ Primary destinations, in order:
 | Pantry | `/pantry` | What is in the kitchen |
 | Settings | `/settings` | Profile, units, API keys, AI status, backup |
 
-The inbox is reached from Today and from Recipes (`/recipes/inbox`) and shows a
-count badge when it holds items.
+The **+** on Recipes opens Add a recipe (`/recipes/add`): a link, a photo or
+pasted text (with AI), JSON, or writing it by hand. An import opens its review
+page. The inbox (`/recipes/inbox`) only lists imports waiting for review, is
+reached from Today and from Recipes, and shows a count badge when it holds
+items. Pages shared from other apps open Add a recipe with the link filled in.
 
 On narrow screens the navigation is a bottom bar; on wide screens a top bar.
 

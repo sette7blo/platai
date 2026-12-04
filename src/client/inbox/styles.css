@@ -30,3 +30,11 @@
   .inbox-review { grid-template-columns: 1fr; }
   .inbox-url .button { min-width: 88px; }
 }
+
+.add-write {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}

@@ -1,14 +1,12 @@
 import type { PageContext } from '../app/pages.js'
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
-import { sectionTitle } from '../shared/page-chrome.js'
+import { iconButton, sectionTitle } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { recipeImage } from '../recipes/recipe-card.js'
 import { recipesHeading } from '../recipes/section-heading.js'
 import { ApiError } from '../shared/http.js'
 import { discardItem, listInbox, type InboxItem } from './api.js'
-import { importForm } from './import-form.js'
-import { findUrl } from './shared-url.js'
 
 export function sourceLabel(item: Pick<InboxItem, 'sourceType' | 'sourceUrl'>): string {
   if (item.sourceUrl) {
@@ -62,7 +60,12 @@ function listSkeleton(): HTMLElement {
 }
 
 export function renderInbox(main: HTMLElement, context: PageContext): () => void {
-  const heading = recipesHeading(context, 'inbox')
+  // Shares used to arrive here; they belong on the add page now.
+  if (['url', 'text', 'title'].some((key) => context.query.has(key))) {
+    context.navigate(`/recipes/add?${context.query.toString()}`, { replace: true })
+    return () => {}
+  }
+  const heading = recipesHeading(context, 'inbox', [iconButton('plus', 'Add a recipe', { href: '/recipes/add', primary: true })])
   context.setTitle('Inbox')
   const count = el('span', { class: 'result-count' })
   const list = el('div', {}, listSkeleton())
@@ -73,21 +76,15 @@ export function renderInbox(main: HTMLElement, context: PageContext): () => void
       count.textContent = items.length ? `${items.length} waiting` : ''
       list.replaceChildren(items.length
         ? el('ul', { class: 'inbox-list' }, ...items.map((item) => itemCard(item, () => void reload())))
-        : pageEmpty({ compact: true, title: 'Nothing to review.', description: 'Imported recipes wait here until you approve them.' }))
+        : pageEmpty({ compact: true, title: 'Nothing to review.', description: 'Recipes you bring in from a link, a photo or text wait here until you approve them.', action: { label: 'Add a recipe', href: '/recipes/add', primary: false } }))
     } catch (error) {
       list.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The inbox could not be loaded.', () => void reload()))
     }
     context.refreshBadges()
   }
 
-  // A page shared from another app arrives as ?url= or ?text= (see the
-  // manifest's share_target). It is filled in, never fetched without a tap.
-  const shared = findUrl(context.query.get('url'), context.query.get('text'), context.query.get('title'))
-  if (shared) history.replaceState(null, '', '/recipes/inbox')
-
   main.append(
     heading.element,
-    importForm(shared, context.capabilities, () => void reload()),
     el('section', { class: 'inbox-queue', 'aria-labelledby': 'inbox-queue' },
       sectionTitle('To review', 'inbox-queue', count),
       list))

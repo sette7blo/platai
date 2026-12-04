@@ -137,7 +137,7 @@ export function importForm(initialUrl: string, capabilities: Capabilities, onImp
       el('details', { class: 'inbox-text' },
         el('summary', { text: 'Paste recipe text' }),
         el('div', { class: 'field' },
-          el('label', { class: 'field-hint', for: 'inbox-text', text: 'From a message, a note or a page without recipe data. AI reads it; you review it here before it reaches the library.' }),
+          el('label', { class: 'field-hint', for: 'inbox-text', text: 'From a message, a note or a page without recipe data. AI reads it; you review it before it reaches the library.' }),
           textForm)))
     : null
 
