@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Pantry: "Select" lets you tick several items and remove them at once, and "Clear pantry" at the end of the list empties it, keeping staples unless you untick that. API: `POST /api/pantry/remove`, `POST /api/pantry/clear`.
+
 ## [v0.4.0] - 2026-12-04
 
 - Plan: "Suggest meals" proposes recipes from your library for the week's empty dinners (or any meals you pick), preferring what the pantry can make, favourites, recipes not cooked lately and quick ones on weekdays, without repeating a main meat on consecutive days. Swap or remove proposals, then add them all at once. No AI needed. API: `POST /api/plan/suggest`, `POST /api/plan/batch`.

@@ -218,7 +218,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Endpoints: `GET /api/pantry?q&staple` -> `{ items }` (by shopping category,
   then food); `POST /api/pantry` `{ text }` or `{ food, quantity?, unit?,
   note?, staple? }` -> `201`, or `200` when the food was already there and
-  the stock is added to it; `PATCH|DELETE /api/pantry/:id`.
+  the stock is added to it; `PATCH|DELETE /api/pantry/:id`;
+  `POST /api/pantry/remove` `{ ids }` (1 to 500, in one transaction, ids no
+  longer there skipped) and `POST /api/pantry/clear` `{ keepStaples? }`,
+  both -> `{ removed }`.
 - Service contract for groceries: `addStock({ foodId, quantity, unit })`
   (sums amounts that convert, otherwise "have some") and
   `coverage({ foodId, quantity, unit })` -> `{ covered: 'full' | 'partial' |
@@ -330,7 +333,9 @@ kept for the one main action on a page (Save, Approve, Import).
 
 Pantry (`src/client/pantry/`): items by shopping category, an add field
 that takes a line ("2 kg flour"), search and a staples filter, and a sheet
-per item for amount, unit, note and staple.
+per item for amount, unit, note and staple. Select mode turns rows into
+checkboxes with Select all and Remove; Clear pantry, at the end, empties it
+with staples kept unless unticked.
 
 Settings has a Foods row (`settings/foods.ts`): search the catalog, open a
 food to rename it or change its category, or merge it into another food
