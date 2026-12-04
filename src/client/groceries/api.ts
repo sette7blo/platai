@@ -51,6 +51,10 @@ export function deleteGroceryLine(id: number): Promise<void> {
   return request(`/api/groceries/${id}`, { method: 'DELETE' })
 }
 
+export function clearGroceries(): Promise<{ removed: number }> {
+  return request('/api/groceries/clear', { method: 'POST', body: {} })
+}
+
 export function clearCheckedGroceries(): Promise<{ removed: number }> {
   return request('/api/groceries/clear-checked', { method: 'POST', body: {} })
 }

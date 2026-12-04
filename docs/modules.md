@@ -223,7 +223,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   `POST /api/groceries/generate` `{ from?, to? }` (default today to the end
   of the profile week, at most 62 days); `POST /api/groceries` `{ text }`
   (manual line); `PATCH|DELETE /api/groceries/:id`;
-  `POST /api/groceries/clear-checked`; `GET /api/groceries/export.txt`.
+  `POST /api/groceries/clear-checked`; `POST /api/groceries/clear` (every
+  line and the range); `GET /api/groceries/export.txt`.
 - Uses `recipeService.getIngredientLines(slugs)`, `mealPlanService.listEntries`,
   `pantryService.coverage` and `addStock`.
 - `merge_key` is the food and how its amounts combine (weight, volume, count,
@@ -316,6 +317,8 @@ shown to copy on plain HTTP) and Clear checked. Check-offs go through
 `check-queue.ts` (pure): the box flips at once, a failed save is retried
 with backoff (1 s doubling to 30 s) while the page is open and at once when
 the connection or the page comes back, and shows "Not saved" until it is.
+A generated line whose plan entries are all gone from the plan shows "No
+longer planned" and the page offers to make the list again (`isStale`).
 
 Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
 recipe page. Amounts are formatted client side from `src/shared/units.json`

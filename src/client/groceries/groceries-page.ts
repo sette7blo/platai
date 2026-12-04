@@ -6,14 +6,20 @@ import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { getPlanProfile, listPlan, type PlanProfile } from '../plan/api.js'
 import { addDays, formatDay, startOfWeek, todayIn } from '../plan/week.js'
-import { addGroceryLine, clearCheckedGroceries, exportGroceries, getGroceries, updateGroceryLine, type GroceryLine, type GroceryList } from './api.js'
+import { addGroceryLine, clearCheckedGroceries, clearGroceries, exportGroceries, getGroceries, updateGroceryLine, type GroceryLine, type GroceryList } from './api.js'
 import { createCheckQueue } from './check-queue.js'
-import { groupLines, lineText, sourceNames } from './groups.js'
+import { groupLines, isStale, lineText, sourceNames } from './groups.js'
 import { openGenerateSheet, openLineSheet, openShareText } from './sheets.js'
 
 function listSkeleton(): HTMLElement {
   return loadingRegion('Loading the grocery list', 'groceries-groups', ...Array.from({ length: 3 }, () =>
     el('div', { class: 'groceries-group' }, skeleton({ height: 14, width: '30%', radius: 'pill' }), skeleton({ height: 52 }), skeleton({ height: 52 }))))
+}
+
+function actionButton(label: string, onClick: () => void): HTMLElement {
+  const button = el('button', { type: 'button', class: 'button button--small', text: label })
+  button.addEventListener('click', onClick)
+  return button
 }
 
 const rangeText = (from: string, to: string): string => (from === to ? formatDay(from) : `${formatDay(from)} - ${formatDay(to)}`)
@@ -23,6 +29,9 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
   let list: GroceryList | null = null
   let profile: PlanProfile | null = null
   let names = new Map<number, string>()
+  // Plan entries in the list's range, once loaded: lines for others are stale.
+  let planned: Set<number> | null = null
+  const notice = el('div', { class: 'groceries-notice' })
   const status = el('div', { role: 'status', class: 'groceries-status' })
   const body = el('div', { class: 'groceries-groups' }, listSkeleton())
   const eyebrow = el('p', { class: 'eyebrow groceries-range-text' })
@@ -58,8 +67,13 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
   function lineRow(line: GroceryLine): HTMLElement {
     const checked = isChecked(line)
     const box = el('input', { type: 'checkbox', class: 'groceries-box', checked })
-    box.addEventListener('change', () => queue.set(line.id, box.checked))
-    const recipes = sourceNames(line, names)
+    box.addEventListener('change', () => {
+      // Kept locally too, so the row stays as tapped once the save is done.
+      line.checked = box.checked
+      queue.set(line.id, box.checked)
+    })
+    const stale = planned !== null && isStale(line, planned)
+    const recipes = stale ? ['No longer planned'] : sourceNames(line, names)
     const state = queue.state(line.id)
     const menu = el('button', { type: 'button', class: 'icon-button groceries-menu', 'aria-label': `Edit ${lineText(line)}` }, icon(ICONS.edit, 18))
     menu.addEventListener('click', () => openLineSheet(line, (message) => {
@@ -70,7 +84,7 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
       el('label', { class: 'groceries-check' }, box,
         el('span', { class: 'groceries-text' },
           el('span', { class: 'groceries-name', text: lineText(line) }),
-          recipes.length ? el('span', { class: 'groceries-sources', text: recipes.join(', ') }) : null),
+          recipes.length ? el('span', { class: `groceries-sources${stale ? ' groceries-sources--stale' : ''}`, text: recipes.join(', ') }) : null),
         state === 'unsaved' ? el('span', { class: 'pill pill--warning groceries-unsaved', text: 'Not saved' }) : null),
       menu)
   }
@@ -81,6 +95,12 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
     eyebrow.textContent = range ? rangeText(range.from, range.to) : ''
     clear.disabled = !list.lines.some(isChecked)
     share.disabled = !list.lines.length
+    clearAll.hidden = !list.lines.length
+    const current = planned
+    const stale = current !== null && list.lines.some((line) => isStale(line, current))
+    notice.replaceChildren(stale ? el('div', { class: 'message message--warning groceries-stale' },
+      el('p', { text: 'The plan changed since this list was made: some lines are for meals no longer planned.' }),
+      actionButton('Make the list again', generate)) : '')
     if (!list.lines.length) {
       body.replaceChildren(range
         ? pageEmpty({
@@ -108,11 +128,13 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
   // Recipe names for each line's sources, from the plan of the list's range.
   async function loadNames(): Promise<void> {
     const range = list?.range
+    planned = null
     if (!range) return
     try {
       const { entries } = await listPlan(range.from, range.to)
       if (left) return
       names = new Map(entries.filter((entry) => entry.recipe).map((entry) => [entry.id, entry.recipe?.name ?? '']))
+      planned = new Set(names.keys())
       draw()
     } catch {
       // The list reads fine without the recipe names.
@@ -159,6 +181,17 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
       say(problem instanceof Error ? problem.message : 'The list could not be shared.', 'error')
     }
   })
+  const clearAll = el('button', { type: 'button', class: 'button button--small button--quiet recipe-delete', hidden: true }, icon(ICONS.trash, 16), 'Clear list')
+  clearAll.addEventListener('click', async () => {
+    if (!list?.lines.length || !window.confirm('Empty the grocery list, lines you added included?')) return
+    try {
+      await clearGroceries()
+      say('The list is empty.')
+      await load()
+    } catch (problem) {
+      say(problem instanceof ApiError ? problem.message : 'The list could not be cleared.', 'error')
+    }
+  })
   const clear = el('button', { type: 'button', class: 'button button--small button--quiet recipe-delete' }, icon(ICONS.trash, 16), 'Clear checked')
   clear.addEventListener('click', async () => {
     const count = list?.lines.filter(isChecked).length ?? 0
@@ -198,7 +231,7 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
   heading.querySelector('.page-title')?.prepend(eyebrow)
   main.replaceChildren(heading,
     el('div', { class: 'groceries-toolbar' }, makeList, share, clear),
-    addForm, status, body)
+    addForm, status, notice, body, el('div', { class: 'groceries-footer' }, clearAll))
 
   const retry = (): void => queue.flush()
   const onVisible = (): void => { if (!document.hidden) queue.flush() }

@@ -26,3 +26,9 @@ export function sourceNames(line: Pick<GroceryLine, 'sources'>, names: Map<numbe
   }
   return result
 }
+
+// A generated line whose plan entries are all gone from the plan (the meal
+// was removed or moved out of the range): the list is out of date.
+export function isStale(line: Pick<GroceryLine, 'manual' | 'sources'>, planned: Set<number>): boolean {
+  return !line.manual && line.sources.length > 0 && line.sources.every((source) => !planned.has(source.entryId))
+}

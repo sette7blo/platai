@@ -33,6 +33,12 @@ export function createGroceryRoutes(groceryService) {
       return true
     }
 
+    if (url.pathname === '/api/groceries/clear') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 200, groceryService.clearAll())
+      return true
+    }
+
     if (url.pathname === '/api/groceries/export.txt') {
       if (req.method !== 'GET') return methodNotAllowed(res)
       const body = groceryService.exportText()

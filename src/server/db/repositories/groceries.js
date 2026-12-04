@@ -58,6 +58,13 @@ export function createGroceryRepository(db) {
     return Number(db.prepare('DELETE FROM grocery_lines WHERE checked = 1').run().changes)
   }
 
+  // The whole list and the range it was made for.
+  function removeAll() {
+    const removed = Number(db.prepare('DELETE FROM grocery_lines').run().changes)
+    db.prepare('DELETE FROM grocery_list').run()
+    return removed
+  }
+
   function removeGenerated() {
     db.prepare('DELETE FROM grocery_lines WHERE manual = 0').run()
   }
@@ -75,5 +82,5 @@ export function createGroceryRepository(db) {
     `).run(from, to)
   }
 
-  return { transaction, getById, list, listByFood, count, insert, update, relink, remove, removeChecked, removeGenerated, getRange, setRange }
+  return { transaction, getById, list, listByFood, count, insert, update, relink, remove, removeChecked, removeAll, removeGenerated, getRange, setRange }
 }

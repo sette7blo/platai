@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import type { GroceryLine } from '../../src/client/groceries/api.js'
-import { groupLines, lineText, sourceNames } from '../../src/client/groceries/groups.js'
+import { groupLines, isStale, lineText, sourceNames } from '../../src/client/groceries/groups.js'
 
 let nextId = 1
 function line(food: string | null, category: string, changes: Partial<GroceryLine> = {}): GroceryLine {
@@ -39,4 +39,13 @@ test('source names come once each, in order', () => {
   const names = new Map([[1, 'Pancakes'], [2, 'Bread'], [3, 'Pancakes']])
   const sources = [1, 2, 3, 9].map((entryId) => ({ entryId, recipeId: 1, date: '2026-03-03' }))
   assert.deepEqual(sourceNames({ sources }, names), ['Pancakes', 'Bread'])
+})
+
+test('a generated line is stale when none of its plan entries is planned any more', () => {
+  const source = (entryId: number) => ({ entryId, recipeId: 1, date: '2026-03-03' })
+  const planned = new Set([1])
+  assert.equal(isStale(line('egg', 'dairy', { sources: [source(2)] }), planned), true)
+  assert.equal(isStale(line('egg', 'dairy', { sources: [source(1), source(2)] }), planned), false)
+  assert.equal(isStale(line('egg', 'dairy', { sources: [source(2)], manual: true }), planned), false)
+  assert.equal(isStale(line(null, 'other', { sources: [] }), planned), false)
 })

@@ -244,6 +244,14 @@ test('clear checked and the text export', () => withGroceries(({ service }) => {
   assert.equal(service.listLines().lines.some((line) => line.food === 'sugar'), false)
 }))
 
+test('clearing empties the list and forgets the range', () => withGroceries(({ service }) => {
+  service.generate()
+  service.addLine({ text: 'batteries' })
+  const count = service.listLines().lines.length
+  assert.deepEqual(service.clearAll(), { removed: count })
+  assert.deepEqual(service.listLines(), { lines: [], range: null })
+}))
+
 test('the routes', () => withGroceries(async ({ routes }) => {
   const generated = await call(routes, 'POST', '/api/groceries/generate', {})
   assert.equal(generated.status, 200)
@@ -260,6 +268,7 @@ test('the routes', () => withGroceries(async ({ routes }) => {
 
   const cleared = await call(routes, 'POST', '/api/groceries/clear-checked')
   assert.deepEqual(JSON.parse(cleared.res.body), { removed: 1 })
+  assert.equal((await call(routes, 'GET', '/api/groceries/clear')).status, 405)
 
   const exported = await call(routes, 'GET', '/api/groceries/export.txt')
   assert.match(exported.res.headers['content-type'], /^text\/plain/)

@@ -239,6 +239,11 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return { removed: lines.removeChecked() }
   }
 
+  // Empties the list, lines added by hand too.
+  function clearAll() {
+    return { removed: lines.transaction(() => lines.removeAll()) }
+  }
+
   // Unchecked lines as plain text, grouped under category headings.
   function exportText() {
     const sections = []
@@ -253,5 +258,5 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return sections.map((section) => `${section.label}\n${section.items.join('\n')}`).join('\n\n') + (sections.length ? '\n' : '')
   }
 
-  return { listLines, getLine, generate, addLine, updateLine, removeLine, clearChecked, exportText, reassignFood }
+  return { listLines, getLine, generate, addLine, updateLine, removeLine, clearChecked, clearAll, exportText, reassignFood }
 }

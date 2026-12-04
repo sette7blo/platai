@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Grocery list: a checked line no longer unchecks itself a moment later. When meals were removed from the plan after the list was made, their lines say "No longer planned" and the page offers to make the list again. New "Clear list" at the end of the list empties it, lines added by hand included (asks first; `POST /api/groceries/clear`).
 ## [v0.3.0] - 2026-12-04
 
 - Foods in Settings: search the food catalog, see how many recipes use each food, rename a food or change its shopping category, and merge two names of one thing ("scallion" into "green onion"). Merging moves every recipe line, pantry item and grocery line and deletes the merged food, all at once; pantry items of both are added together. Renaming to a name that exists offers to merge instead. `POST /api/foods/:id/merge`.
