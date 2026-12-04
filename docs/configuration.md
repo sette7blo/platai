@@ -45,6 +45,18 @@ Platai does not recommend specific models.
 `GET /api/capabilities` shows the result: `ai` (text features available) and
 `aiVision` (photo import available).
 
+For example, a hosted provider with an API key:
+
+```bash
+AI_ENABLED=true
+AI_BASE_URL=https://api.x.ai/v1
+AI_API_KEY=<your key>
+AI_TEXT_MODEL=<a text model from the provider's list>
+AI_VISION_MODEL=<a model that accepts images>
+```
+
+Text and photo import send only the pasted text or the photo.
+
 ## Imports
 
 | Variable | Default | Meaning |

@@ -18,7 +18,8 @@ export function sourceLabel(item: Pick<InboxItem, 'sourceType' | 'sourceUrl'>): 
       return item.sourceUrl
     }
   }
-  return item.sourceType === 'json' ? 'JSON import' : item.sourceType
+  const labels: Record<string, string> = { json: 'JSON import', text: 'Pasted text', photo: 'Photo' }
+  return labels[item.sourceType] ?? item.sourceType
 }
 
 export function isDuplicateWarning(warning: string): boolean {
@@ -86,7 +87,7 @@ export function renderInbox(main: HTMLElement, context: PageContext): () => void
 
   main.append(
     heading.element,
-    importForm(shared, () => void reload()),
+    importForm(shared, context.capabilities, () => void reload()),
     el('section', { class: 'inbox-queue', 'aria-labelledby': 'inbox-queue' },
       sectionTitle('To review', 'inbox-queue', count),
       list))

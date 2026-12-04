@@ -5,6 +5,7 @@ import { createInboxRepository } from '../db/repositories/inbox.js'
 import { httpError } from '../shared/http.js'
 import { decodeText, fetchRemote } from './fetch-page.js'
 import { extractJsonLd, findRecipes } from './json-ld.js'
+import { sniffImageType } from '../recipes/media.js'
 import { recipeToDraft } from './schema-org.js'
 
 const DISCARDED_DAYS = 30
@@ -12,6 +13,8 @@ const MAX_RECIPES_PER_IMPORT = 500
 const MAX_DRAFT_BYTES = 512 * 1024
 const PAGE_TYPES = ['text/html', 'application/xhtml+xml', 'application/ld+json', 'application/json']
 const STATUSES = ['pending', 'discarded']
+const MAX_TEXT_CHARS = 20000
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 function toItem(row) {
   return {
@@ -36,7 +39,9 @@ function canonicalUrl(value) {
   }
 }
 
-export function createImportService(db, { recipeService, allowPrivateNetwork = false, fetch = fetchRemote }) {
+// `aiService` structures pasted text and photos; without it those sources
+// answer 503 like AI that is switched off.
+export function createImportService(db, { recipeService, aiService = null, allowPrivateNetwork = false, fetch = fetchRemote }) {
   const inbox = createInboxRepository(db)
 
   function requireRow(id) {
@@ -125,6 +130,25 @@ export function createImportService(db, { recipeService, allowPrivateNetwork = f
     return addItem({ sourceType: 'url', sourceUrl: page.url, draft, warnings, image })
   }
 
+  async function importText(value) {
+    if (typeof value !== 'string' || !value.trim()) throw httpError('text is required', 400)
+    if (value.length > MAX_TEXT_CHARS) throw httpError(`text must be at most ${MAX_TEXT_CHARS} characters`, 400)
+    if (!aiService?.textReady) throw httpError('Text import needs AI, which is not set up', 503)
+    const { draft, warnings } = recipeToDraft(await aiService.structureRecipeText(value.trim()))
+    return addItem({ sourceType: 'text', sourceUrl: draft.sourceUrl, draft, warnings })
+  }
+
+  // The photo is read, not kept: a picture of a recipe card is not a dish.
+  async function importPhoto(buffer) {
+    if (!Buffer.isBuffer(buffer) || !buffer.length) throw httpError('A photo is required', 400)
+    if (buffer.length > MAX_PHOTO_BYTES) throw httpError('The photo must be 10 MB or smaller', 413)
+    const mediaType = sniffImageType(buffer)
+    if (!mediaType) throw httpError('The photo must be a JPEG, PNG or WebP image', 400)
+    if (!aiService?.visionReady) throw httpError('Photo import needs AI with a vision model, which is not set up', 503)
+    const { draft, warnings } = recipeToDraft(await aiService.structureRecipePhoto({ data: buffer, mediaType }))
+    return addItem({ sourceType: 'photo', sourceUrl: draft.sourceUrl, draft, warnings })
+  }
+
   function listItems({ status = 'pending' } = {}) {
     if (!STATUSES.includes(status)) throw httpError(`status must be one of: ${STATUSES.join(', ')}`, 400)
     return inbox.list(status).map(toItem)
@@ -171,6 +195,8 @@ export function createImportService(db, { recipeService, allowPrivateNetwork = f
   return {
     importJson,
     importUrl,
+    importText,
+    importPhoto,
     listItems,
     getItem,
     updateItem,

@@ -1,8 +1,9 @@
-import { readJsonBody, sendJson } from '../shared/http.js'
+import { readJsonBody, readRequestBuffer, sendJson } from '../shared/http.js'
 
 const ITEM_PATH = /^\/api\/inbox\/(\d+)$/
 const APPROVE_PATH = /^\/api\/inbox\/(\d+)\/approve$/
 const MAX_JSON_IMPORT_BYTES = 5 * 1024 * 1024
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 function methodNotAllowed(res) {
   sendJson(res, 405, { error: 'Method not allowed' })
@@ -46,6 +47,20 @@ export function createImportRoutes(importService) {
       if (req.method !== 'POST') return methodNotAllowed(res)
       const body = await readJsonBody(req)
       sendJson(res, 201, { items: [await importService.importUrl(body.url)] })
+      return true
+    }
+
+    if (url.pathname === '/api/imports/text') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      const body = await readJsonBody(req)
+      sendJson(res, 201, { items: [await importService.importText(body.text)] })
+      return true
+    }
+
+    if (url.pathname === '/api/imports/photo') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      const buffer = await readRequestBuffer(req, { maxBytes: MAX_PHOTO_BYTES, tooLargeMessage: 'The photo must be 10 MB or smaller' })
+      sendJson(res, 201, { items: [await importService.importPhoto(buffer)] })
       return true
     }
 
