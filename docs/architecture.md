@@ -99,7 +99,7 @@ Other features import only `service.js` (or a documented pure module such as
 | Feature | Owns | May depend on |
 |---|---|---|
 | `ingredients` | units, conversion, line parsing, foods and shopping categories | none |
-| `recipes` | recipes, images, tags, export, cook log | ingredients |
+| `recipes` | recipes, images, tags, export, cook log | ingredients, pantry |
 | `imports` | inbox, URL, JSON, text, photo and Feedme import | recipes, ingredients, ai |
 | `meal-plan` | plan entries, slots, templates | recipes, profile |
 | `pantry` | pantry items and staples | ingredients |
@@ -119,7 +119,10 @@ Rules:
   `api-keys`.
 - A feature that must act on data of features depending on it gets the
   functions passed in by `app.js`, never an import: recipes get the profile's
-  `today`, ingredients get `reassignFood` and `recipeCounts` to merge foods.
+  `today` and pantry setting, ingredients get `reassignFood` and
+  `recipeCounts` to merge foods.
+- Recipes use the pantry (ADR 005): taking used amounts after a cook runs
+  after the cook is logged, and a pantry error never blocks the cook.
 - The table is mirrored in `scripts/check-architecture.mjs`. Change both in the
   same pull request, with the reason in the description.
 

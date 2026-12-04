@@ -91,7 +91,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 ### recipes
 
 - Directory: `src/server/recipes/`. Repositories: `recipes`, `cook-log`.
-- Depends on: ingredients.
+- Depends on: ingredients, pantry (ADR 005).
 - Spec: instruction.md sections 5, 8.3 (cook log), 13 (export).
 - Categories: `src/shared/recipe-categories.json`.
 - Endpoints:
@@ -205,9 +205,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   `coverage({ foodId, quantity, unit })` -> `{ covered: 'full' | 'partial' |
   'none', remaining }`. A quantity without a unit is a count; units like
   pinch say nothing about the amount and count as "have some".
-- Not yet: removing used amounts after cooking and "can make now" need
-  recipes or meal-plan to depend on pantry, which section 6 of
-  architecture.md does not allow.
+- Recipes may use this feature (ADR 005) for taking used amounts after a
+  cook (#85) and the "can make now" filter (#86).
 
 ### groceries
 

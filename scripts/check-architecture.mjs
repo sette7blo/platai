@@ -90,7 +90,7 @@ const CLIENT_FEATURES = new Set([
 // Mirrors the dependency table in docs/architecture.md. Change both together.
 const ALLOWED_SERVER_FEATURE_IMPORTS = {
   ingredients: new Set([]),
-  recipes: new Set(['ingredients']),
+  recipes: new Set(['ingredients', 'pantry']),
   imports: new Set(['recipes', 'ingredients', 'ai']),
   'meal-plan': new Set(['recipes', 'profile']),
   pantry: new Set(['ingredients']),
