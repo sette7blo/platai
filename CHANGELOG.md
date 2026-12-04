@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.3.1] - 2026-12-04
+
 - Grocery list: a checked line no longer unchecks itself a moment later. When meals were removed from the plan after the list was made, their lines say "No longer planned" and the page offers to make the list again. New "Clear list" at the end of the list empties it, lines added by hand included (asks first; `POST /api/groceries/clear`).
 ## [v0.3.0] - 2026-12-04
 
@@ -57,7 +59,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.3.1...HEAD
+[v0.3.1]: https://github.com/sette7blo/platai/compare/v0.3.0...v0.3.1
 [v0.3.0]: https://github.com/sette7blo/platai/compare/v0.2.1...v0.3.0
 [v0.2.1]: https://github.com/sette7blo/platai/compare/v0.2.0...v0.2.1
 [v0.2.0]: https://github.com/sette7blo/platai/compare/v0.1.0...v0.2.0
