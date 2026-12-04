@@ -1,5 +1,6 @@
 import { createRecipeStore } from '../db/repositories/recipes/store.js'
 import { createRecipeSearch } from '../db/repositories/recipes/search.js'
+import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import { foodCoreName, normalizeFoodName, pluralFoodName } from '../ingredients/food-names.js'
 import { createCookLog } from './cook-log.js'
@@ -56,7 +57,9 @@ function readFlag(value) {
 // Today's date in UTC, for callers (tests) that pass no profile clock.
 const utcToday = () => new Date().toISOString().slice(0, 10)
 
-export function createRecipeService(db, { ingredientService, dataDir, today = utcToday }) {
+// `pantryService` and `pantrySetting` (the profile's removeUsedFromPantry,
+// passed in by app.js) let a cook take its amounts from the pantry (ADR 005).
+export function createRecipeService(db, { ingredientService, pantryService = null, pantrySetting = () => 'never', dataDir, today = utcToday }) {
   const store = createRecipeStore(db)
   const search = createRecipeSearch(db)
 
@@ -280,8 +283,53 @@ export function createRecipeService(db, { ingredientService, dataDir, today = ut
 
   const cookLog = createCookLog(db, { requireRow, refsByIds: getRecipeRefs, today })
 
+  // `usePantry` from a cooked request: true, false, or left to the setting.
+  function readUsePantry(value) {
+    if (value === undefined || value === null) return undefined
+    if (typeof value !== 'boolean') throw httpError('usePantry must be true or false', 400)
+    return value
+  }
+
+  // Takes a cooked recipe's amounts out of the pantry: each required line with
+  // a food, scaled to the servings cooked, ranges at their upper end. Runs
+  // after the cook is logged; a failure is reported, never thrown, and leaves
+  // the pantry as it was. Returns { used } or { used: [], error }, or null
+  // when the pantry is not used.
+  function takeFromPantry(slug, servings, usePantry) {
+    const wanted = readUsePantry(usePantry) ?? pantrySetting() === 'always'
+    if (!wanted || !pantryService) return null
+    const row = requireRow(slug)
+    const factor = servings / row.servings
+    try {
+      return inTransaction(db, () => {
+        const used = []
+        for (const line of store.listIngredients(Number(row.id))) {
+          if (line.optional === 1 || line.food_id === null) continue
+          const amount = line.quantity_max ?? line.quantity
+          const quantity = amount === null ? null : amount * factor
+          const change = pantryService.useStock({ foodId: Number(line.food_id), quantity, unit: quantity === null ? null : line.unit })
+          if (change) used.push(change)
+        }
+        return { used }
+      })
+    } catch (error) {
+      console.error(error)
+      return { used: [], error: 'The pantry could not be updated.' }
+    }
+  }
+
+  // Logs a cook, then takes from the pantry when asked or set to always.
+  function cook(slug, input = {}) {
+    const usePantry = readUsePantry(input.usePantry)
+    const entry = cookLog.logCooked(slug, input)
+    return { entry, pantry: takeFromPantry(slug, entry.servings, usePantry) }
+  }
+
   return {
     ...cookLog,
+    cook,
+    readUsePantry,
+    takeFromPantry,
     createRecipe,
     getRecipe,
     updateRecipe,

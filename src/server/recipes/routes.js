@@ -103,7 +103,7 @@ export function createRecipeRoutes(recipeService, { dataDir } = {}) {
     const cooked = COOKED_PATH.exec(url.pathname)
     if (cooked) {
       if (req.method !== 'POST') return methodNotAllowed(res)
-      sendJson(res, 201, { entry: recipeService.logCooked(cooked[1], await readJsonBody(req)) })
+      sendJson(res, 201, recipeService.cook(cooked[1], await readJsonBody(req)))
       return true
     }
 

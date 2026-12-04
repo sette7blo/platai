@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Cooking can take the amounts used out of the pantry, following the "Remove used amounts from the pantry" setting: the Cooked sheet has a "Take from the pantry" option, and the plan's Mark cooked asks when the setting is "Ask each time". Amounts are scaled to the servings cooked; staples, "have some" items and amounts in units that do not compare are left alone, and an item used up is removed. A pantry problem never stops the cook being logged. API: `usePantry` on both cooked endpoints, and a `pantry` field in their response.
+
 ## [v0.3.1] - 2026-12-04
 
 - Grocery list: a checked line no longer unchecks itself a moment later. When meals were removed from the plan after the list was made, their lines say "No longer planned" and the page offers to make the list again. New "Clear list" at the end of the list empties it, lines added by hand included (asks first; `POST /api/groceries/clear`).

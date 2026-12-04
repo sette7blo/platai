@@ -40,10 +40,17 @@ export function createApp({ config, db, clientDist }) {
     recipeCounts: () => recipeService.countRecipesByFood()
   })
   const dataDir = config.server.dataDir
-  // Recipes do not depend on the profile; they get its clock for the cook log.
-  const recipeService = createRecipeService(db, { ingredientService, dataDir, today: () => profileService.today() })
-  const mealPlanService = createMealPlanService(db, { recipeService, profileService })
+  // Recipes do not depend on the profile; they get its clock for the cook log
+  // and its setting for taking cooked amounts from the pantry (ADR 005).
   const pantryService = createPantryService(db, { ingredientService })
+  const recipeService = createRecipeService(db, {
+    ingredientService,
+    pantryService,
+    pantrySetting: () => profileService.getProfile().removeUsedFromPantry,
+    dataDir,
+    today: () => profileService.today()
+  })
+  const mealPlanService = createMealPlanService(db, { recipeService, profileService })
   const groceryService = createGroceryService(db, {
     mealPlanService, recipeService, pantryService, ingredientService, profileService
   })
