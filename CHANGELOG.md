@@ -11,9 +11,11 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-04
+
 - Plan: "Suggest meals" proposes recipes from your library for the week's empty dinners (or any meals you pick), preferring what the pantry can make, favourites, recipes not cooked lately and quick ones on weekdays, without repeating a main meat on consecutive days. Swap or remove proposals, then add them all at once. No AI needed. API: `POST /api/plan/suggest`, `POST /api/plan/batch`.
 - Adding a recipe starts from the + on Recipes: one page offers a link, a photo, pasted text, JSON or writing it yourself, and an import opens its review straight away. The inbox now only lists recipes waiting for review. Pages shared from other apps open this page with the link filled in.
-- Optional AI, off by default: set `AI_ENABLED`, `AI_BASE_URL`, `AI_API_KEY` and `AI_TEXT_MODEL` (and `AI_VISION_MODEL` for photos) to any OpenAI-compatible service. The inbox then offers "Paste recipe text" and "From a photo"; the AI turns either into an inbox item to review like any other import. API: `POST /api/imports/text`, `POST /api/imports/photo`.
+- Optional AI, off by default: set `AI_ENABLED`, `AI_BASE_URL`, `AI_API_KEY` and `AI_TEXT_MODEL` (and `AI_VISION_MODEL` for photos) to any OpenAI-compatible service. Add a recipe then offers "Paste recipe text" and "From a photo"; the AI turns either into an inbox item to review like any other import. API: `POST /api/imports/text`, `POST /api/imports/photo`.
 - The ingredient reader understands more lines: preparation without a comma ("4 cloves garlic minced", "2 carrots peeled and diced"), "plus extra for frying" and "to serve", "juice of half a lemon" and "zest of 1 orange", "half an onion", can and jar sizes ("1 15-ounce can black beans", "2 x 400g tins tomatoes") and "boneless, skinless chicken thighs". Recipes already saved keep their lines as they are.
 
 ## [v0.3.2] - 2026-12-04
@@ -69,7 +71,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.4.0...HEAD
+[v0.4.0]: https://github.com/sette7blo/platai/compare/v0.3.2...v0.4.0
 [v0.3.2]: https://github.com/sette7blo/platai/compare/v0.3.1...v0.3.2
 [v0.3.1]: https://github.com/sette7blo/platai/compare/v0.3.0...v0.3.1
 [v0.3.0]: https://github.com/sette7blo/platai/compare/v0.2.1...v0.3.0
