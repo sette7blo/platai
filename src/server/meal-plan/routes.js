@@ -36,6 +36,18 @@ export function createMealPlanRoutes(mealPlanService) {
       if (await handleTemplateRoute(mealPlanService, req, res, url)) return true
     }
 
+    if (url.pathname === '/api/plan/suggest') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 200, mealPlanService.suggest(await readJsonBody(req)))
+      return true
+    }
+
+    if (url.pathname === '/api/plan/batch') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 201, mealPlanService.addEntries(await readJsonBody(req)))
+      return true
+    }
+
     if (url.pathname === '/api/plan/clear') {
       if (req.method !== 'POST') return methodNotAllowed(res)
       sendJson(res, 200, mealPlanService.clearRange(await readJsonBody(req)))

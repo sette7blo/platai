@@ -163,7 +163,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 ### meal-plan
 
 - Directory: `src/server/meal-plan/`. Repository: `meal-plan`.
-- Depends on: recipes, profile.
+- Depends on: recipes, profile, pantry (read only, ADR 006).
 - Spec: instruction.md sections 8, 9.
 - Endpoints:
   - `GET /api/plan?from&to` (both or neither; default the current week in the
@@ -173,6 +173,12 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
     `servings`/`note`; the recipe cannot change)
   - `POST /api/plan/:id/copy` `{ date, slot }` -> `201 { entry }`
   - `POST /api/plan/clear` `{ from, to }` -> `{ removed }`
+  - `POST /api/plan/suggest` `{ from, to, slots?, seed? }` -> `{ from, to,
+    slots, entries, unfilled }`, writing nothing. An entry is `{ date, slot,
+    servings, recipe, reasons, alternatives: [{ recipe, reasons }] }`;
+    `unfilled` lists `{ date, slot }` no recipe was left for.
+  - `POST /api/plan/batch` `{ entries: [...] }` (1-100, as `POST /api/plan`)
+    -> `201 { entries }`, all or none
   - `GET /api/today` -> `{ date, entries, next }` (`next` is the first planned
     day within 14 days when today is empty)
 - Entry: `{ id, date, slot, position, servings, note, recipe }`, `recipe` being
@@ -188,7 +194,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   is `{ day (0-6 from the week's first day), slot, position, servings, note,
   recipe }`. Deleting a recipe removes it from templates.
 - Modules: `week.js` (date arithmetic on `YYYY-MM-DD`), `validation.js`,
-  `templates.js` and `template-routes.js`, `recipe-view.js`.
+  `templates.js` and `template-routes.js`, `recipe-view.js`, `suggest.js`
+  (the suggestion rules, pure).
 - Repository folder `db/repositories/meal-plan/`: `entries.js`, `templates.js`.
   Writes made of several calls use `db/transaction.js` (`inTransaction`, a
   transaction that nests), shared with the recipe and grocery repositories so

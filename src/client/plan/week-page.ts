@@ -7,6 +7,7 @@ import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { clearRange, getPlanProfile, listPlan, type PlanEntry, type PlanProfile } from './api.js'
 import { openAddEntrySheet } from './entry-sheet.js'
 import { planEntryCard, type EntryContext } from './entry-view.js'
+import { openSuggestMeals } from './suggest-sheet.js'
 import { openApplyTemplate, openSaveTemplate } from './templates-sheet.js'
 import { addDays, formatDay, formatWeek, groupDay, readWeek, todayIn, weekDays } from './week.js'
 
@@ -73,6 +74,11 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
     const thisWeek = el('button', { type: 'button', class: 'button button--small', text: 'This week', disabled: week === current })
     thisWeek.addEventListener('click', () => goToWeek(current))
 
+    const suggest = el('button', { type: 'button', class: 'button button--small button--accent' }, icon(ICONS.sparkle, 16), 'Suggest meals')
+    suggest.addEventListener('click', () => openSuggestMeals(week, profile.mealSlots, (message) => {
+      say(message)
+      void load()
+    }))
     const save = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.download, 16), 'Save as template')
     save.addEventListener('click', () => openSaveTemplate(week, (message) => say(message)))
     const apply = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.copy, 16), 'Apply template')
@@ -94,7 +100,7 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
 
     main.replaceChildren(
       pageHeading(context, { title: 'Plan', eyebrow: formatWeek(week) }),
-      el('div', { class: 'plan-toolbar' }, el('div', { class: 'row' }, previous, thisWeek, next), el('div', { class: 'row' }, save, apply, clear)),
+      el('div', { class: 'plan-toolbar' }, el('div', { class: 'row' }, previous, thisWeek, next), el('div', { class: 'row' }, suggest, save, apply, clear)),
       status,
       grid)
     grid.replaceChildren(weekSkeleton())
