@@ -53,13 +53,17 @@ const DESCRIPTORS = new Set([
   'large', 'medium', 'small', 'big', 'jumbo', 'extra-large', 'medium-sized', 'large-sized', 'small-sized'
 ])
 
+export function isDescriptor(word) {
+  return DESCRIPTORS.has(String(word).toLowerCase().replace(/,$/, ''))
+}
+
 // A food as written without its leading descriptors, singular or plural as
 // written: "minced garlic" -> "garlic", "large eggs" -> "eggs". A name made
 // only of descriptors is kept whole.
 export function stripDescriptors(name) {
   const words = String(name ?? '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean)
   let start = 0
-  while (start < words.length - 1 && DESCRIPTORS.has(words[start].toLowerCase().replace(/,$/, ''))) start++
+  while (start < words.length - 1 && isDescriptor(words[start])) start++
   return words.slice(start).join(' ')
 }
 

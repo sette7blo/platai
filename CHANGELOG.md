@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ## [Unreleased]
 
 - Optional AI, off by default: set `AI_ENABLED`, `AI_BASE_URL`, `AI_API_KEY` and `AI_TEXT_MODEL` (and `AI_VISION_MODEL` for photos) to any OpenAI-compatible service. The inbox then offers "Paste recipe text" and "From a photo"; the AI turns either into an inbox item to review like any other import. API: `POST /api/imports/text`, `POST /api/imports/photo`.
+- The ingredient reader understands more lines: preparation without a comma ("4 cloves garlic minced", "2 carrots peeled and diced"), "plus extra for frying" and "to serve", "juice of half a lemon" and "zest of 1 orange", "half an onion", can and jar sizes ("1 15-ounce can black beans", "2 x 400g tins tomatoes") and "boneless, skinless chicken thighs". Recipes already saved keep their lines as they are.
 
 ## [v0.3.2] - 2026-12-04
 

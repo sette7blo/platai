@@ -36,10 +36,9 @@ that stay, clearing an old list) and `v0.3.2` (cooking takes from the
 pantry, can make now), as GitHub Releases only: no
 Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
-**Next:** `v0.4.0` (optional AI). #23 and #24 are `needs-spec`: they need
-briefs before work starts. Removing pantry amounts when cooking and the
-"can make now" filter need a dependency decision (recipes or meal-plan would
-depend on pantry) and are in no milestone yet.
+**Next:** `v0.4.0`. AI text and photo import (#23) is done. Left: a better
+ingredient reader (#24) and meal suggestions for a week (#92), both rules
+without AI.
 
 ## Sequence
 
@@ -51,7 +50,7 @@ depend on pantry) and are in no milestone yet.
 | `v0.3.0` | Pantry, grocery generation and check-off, merging foods | released |
 | `v0.3.1` | Grocery checks that stay, stale lines flagged, Clear list | released |
 | `v0.3.2` | Cooking takes from the pantry, can make now filter | released |
-| `v0.4.0` | Optional AI: text and photo import, ingredient suggestions, plan suggestions | next |
+| `v0.4.0` | Optional AI text and photo import; a better ingredient reader and meal suggestions without AI | next |
 | `v0.5.0` | Feedme importer; Platai replaces Feedme | planned |
 | `v0.6.0` | Agent skills, then the `platai-omarchy` plugin (separate repo) | planned |
 
