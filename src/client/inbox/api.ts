@@ -23,6 +23,11 @@ export async function saveDraft(id: number, draft: Record<string, unknown>): Pro
   return (await request<{ item: InboxItem }>(`/api/inbox/${id}`, { method: 'PATCH', body: { draft } })).item
 }
 
+// A picture Platai stored, or null to import without one.
+export async function setItemImage(id: number, image: string | null): Promise<InboxItem> {
+  return (await request<{ item: InboxItem }>(`/api/inbox/${id}`, { method: 'PATCH', body: { image } })).item
+}
+
 export async function approveItem(id: number): Promise<{ slug: string }> {
   return (await request<{ recipe: { slug: string } }>(`/api/inbox/${id}/approve`, { method: 'POST' })).recipe
 }

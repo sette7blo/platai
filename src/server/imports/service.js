@@ -184,6 +184,13 @@ export function createImportService(db, { recipeService, aiService = null, allow
       if (!STATUSES.includes(changes.status)) throw httpError(`status must be one of: ${STATUSES.join(', ')}`, 400)
       update.status = changes.status
     }
+    // A picture Platai stored (such as one Chef made), or null to remove it.
+    if (changes.image !== undefined) {
+      if (changes.image !== null && (typeof changes.image !== 'string' || !recipeService.hasImageFile(changes.image))) {
+        throw httpError('image must be a picture Platai stored, or null', 400)
+      }
+      update.image = changes.image
+    }
     return toItem(inbox.update(id, update))
   }
 
