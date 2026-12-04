@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.3.2] - 2026-12-04
+
 - Recipe library: a "Can make now" filter shows the recipes whose every required food is in the pantry (any amount, "have some" or a staple; optional ingredients are ignored). API: `GET /api/recipes?canMake=1`.
 - Cooking can take the amounts used out of the pantry, following the "Remove used amounts from the pantry" setting: the Cooked sheet has a "Take from the pantry" option, and the plan's Mark cooked asks when the setting is "Ask each time". Amounts are scaled to the servings cooked; staples, "have some" items and amounts in units that do not compare are left alone, and an item used up is removed. A pantry problem never stops the cook being logged. API: `usePantry` on both cooked endpoints, and a `pantry` field in their response.
 
@@ -62,7 +64,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.3.2...HEAD
+[v0.3.2]: https://github.com/sette7blo/platai/compare/v0.3.1...v0.3.2
 [v0.3.1]: https://github.com/sette7blo/platai/compare/v0.3.0...v0.3.1
 [v0.3.0]: https://github.com/sette7blo/platai/compare/v0.2.1...v0.3.0
 [v0.2.1]: https://github.com/sette7blo/platai/compare/v0.2.0...v0.2.1
