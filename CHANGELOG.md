@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+- Optional AI, off by default: set `AI_ENABLED`, `AI_BASE_URL`, `AI_API_KEY` and `AI_TEXT_MODEL` (and `AI_VISION_MODEL` for photos) to any OpenAI-compatible service. The inbox then offers "Paste recipe text" and "From a photo"; the AI turns either into an inbox item to review like any other import. API: `POST /api/imports/text`, `POST /api/imports/photo`.
+
 ## [v0.3.2] - 2026-12-04
 
 - Recipe library: a "Can make now" filter shows the recipes whose every required food is in the pantry (any amount, "have some" or a staple; optional ingredients are ignored). API: `GET /api/recipes?canMake=1`.

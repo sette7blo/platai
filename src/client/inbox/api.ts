@@ -2,7 +2,7 @@ import { request } from '../shared/http.js'
 
 export interface InboxItem {
   id: number
-  sourceType: 'url' | 'json' | string
+  sourceType: 'url' | 'json' | 'text' | 'photo' | string
   sourceUrl: string | null
   status: 'pending' | 'discarded'
   draft: Record<string, unknown> & { name?: string }
@@ -37,6 +37,14 @@ export async function importUrl(url: string): Promise<InboxItem[]> {
 
 export async function importJson(json: string): Promise<InboxItem[]> {
   return (await request<{ items: InboxItem[] }>('/api/imports/json', { method: 'POST', body: { json } })).items
+}
+
+export async function importText(text: string): Promise<InboxItem[]> {
+  return (await request<{ items: InboxItem[] }>('/api/imports/text', { method: 'POST', body: { text } })).items
+}
+
+export async function importPhoto(photo: Blob): Promise<InboxItem[]> {
+  return (await request<{ items: InboxItem[] }>('/api/imports/photo', { method: 'POST', raw: photo, headers: { 'Content-Type': photo.type || 'application/octet-stream' } })).items
 }
 
 export async function countPending(): Promise<number> {

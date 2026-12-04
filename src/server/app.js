@@ -16,6 +16,7 @@ import { createPantryService } from './pantry/service.js'
 import { createPantryRoutes } from './pantry/routes.js'
 import { createGroceryService } from './groceries/service.js'
 import { createGroceryRoutes } from './groceries/routes.js'
+import { createAiService } from './ai/service.js'
 import { createImportService } from './imports/service.js'
 import { createImportRoutes } from './imports/routes.js'
 import { createBackupService } from './backup/service.js'
@@ -56,6 +57,7 @@ export function createApp({ config, db, clientDist }) {
   })
   const importService = createImportService(db, {
     recipeService,
+    aiService: createAiService(config.ai),
     allowPrivateNetwork: config.imports.allowPrivateNetwork
   })
 

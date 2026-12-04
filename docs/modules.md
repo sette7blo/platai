@@ -150,8 +150,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   - `POST /api/inbox/:id/approve` -> `201 { recipe }`
   - `POST /api/imports/json` `{ json }` (object, list, `@graph`, Platai export,
     or the same as text; 5 MB), `POST /api/imports/url` `{ url }`
-- Endpoints *(planned)*: `POST /api/imports/text`, `POST /api/imports/photo`,
-  `POST /api/imports/feedme`
+  - `POST /api/imports/text` `{ text }` (at most 20,000 characters),
+    `POST /api/imports/photo` (raw JPEG, PNG or WebP body, 10 MB; the client
+    scales it to 2048 px first). Both go through the AI service and
+    `recipeToDraft`; inbox `sourceType` `text` or `photo`. The photo is not kept.
 - Modules: `fetch-page.js` (the only code that fetches remote content; follows
   security.md 6), `json-ld.js`, `schema-org.js` (Recipe node -> draft),
   `html-text.js`.
@@ -268,9 +270,15 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Directory: `src/server/ai/`. No repository.
 - Depends on: profile.
 - Spec: instruction.md section 14.
-- Service contract *(planned)*: `structureRecipeText(text)`,
-  `structureRecipePhoto(image)`, `suggestIngredientLines(lines)`,
-  `suggestPlan(context)`. Each returns validated data or throws a clear error.
+- `client.js` is the only code that calls the AI service: `POST
+  <AI_BASE_URL>/chat/completions` with the key as a Bearer token,
+  `response_format: json_object`, a 120 s timeout. Errors are 502 (504 on a
+  timeout) with the provider's message, the key redacted; a refused key says so.
+- Service: `createAiService(config.ai)` -> `{ textReady, visionReady,
+  structureRecipeText(text), structureRecipePhoto({ data, mediaType }) }`. Both
+  return a schema.org Recipe object for imports to convert; 503 when not set
+  up, 422 when the answer holds no recipe.
+- Planned: `suggestIngredientLines(lines)`, `suggestPlan(context)` (#24).
 
 ---
 

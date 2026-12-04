@@ -1,8 +1,11 @@
 .inbox-import .field { gap: 8px; }
 .inbox-url { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .inbox-url .button { min-width: 108px; }
-.inbox-json summary { display: inline-flex; align-items: center; min-height: 36px; color: var(--color-muted-strong); font-size: var(--text-meta); font-weight: var(--weight-medium); cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-strong); text-underline-offset: 3px; }
-.inbox-json[open] summary { margin-bottom: 10px; }
+.inbox-json summary, .inbox-text summary { display: inline-flex; align-items: center; min-height: 36px; color: var(--color-muted-strong); font-size: var(--text-meta); font-weight: var(--weight-medium); cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border-strong); text-underline-offset: 3px; }
+.inbox-json[open] summary, .inbox-text[open] summary { margin-bottom: 10px; }
+.inbox-ai .row { align-items: center; gap: 10px; }
+.inbox-ai .field-label { margin: 0; }
+.inbox-ai .is-busy { opacity: 0.6; pointer-events: none; }
 
 .inbox-queue { display: grid; gap: 12px; }
 .inbox-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
