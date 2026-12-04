@@ -63,9 +63,10 @@ function aiBody(context: PageContext): HTMLElement {
   const state = (on: boolean): HTMLElement => el('span', { class: on ? 'pill pill--accent' : 'pill', text: on ? 'Available' : 'Off' })
   return el('div', { class: 'settings-fields' },
     el('dl', { class: 'settings-facts' },
-      el('dt', { text: 'Text: import from text, suggestions' }), el('dd', {}, state(ai)),
+      el('dt', { text: 'Text: import from text, Chef' }), el('dd', {}, state(ai)),
       el('dt', { text: 'Vision: import from photos' }), el('dd', {}, state(aiVision))),
-    el('p', { class: 'field-hint', text: 'AI is optional and set up by whoever runs Platai, in the server configuration (AI_ENABLED and related settings in docs/configuration.md). Everything works without it.' }))
+    el('p', { class: 'field-hint', text: 'AI is optional and set up by whoever runs Platai, in the server configuration (AI_ENABLED and related settings in docs/configuration.md). Everything works without it.' }),
+    ai ? el('p', { class: 'field-hint', text: 'Chef, the round button in the corner, sends your question to the AI service. With "Use my kitchen" on, it also sends your pantry, recipe names and this week\'s plan, and on a recipe page that recipe.' }) : '')
 }
 
 function aboutBody(onVersion: (version: string) => void): HTMLElement {

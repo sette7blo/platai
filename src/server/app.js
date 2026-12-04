@@ -19,6 +19,8 @@ import { createGroceryRoutes } from './groceries/routes.js'
 import { createAiService } from './ai/service.js'
 import { createImportService } from './imports/service.js'
 import { createImportRoutes } from './imports/routes.js'
+import { createChefService } from './chef/service.js'
+import { createChefRoutes } from './chef/routes.js'
 import { createBackupService } from './backup/service.js'
 import { createBackupRoutes } from './backup/routes.js'
 import { assertSameOriginWrite, sendJson } from './shared/http.js'
@@ -55,9 +57,10 @@ export function createApp({ config, db, clientDist }) {
   const groceryService = createGroceryService(db, {
     mealPlanService, recipeService, pantryService, ingredientService, profileService
   })
+  const aiService = createAiService(config.ai)
   const importService = createImportService(db, {
     recipeService,
-    aiService: createAiService(config.ai),
+    aiService,
     allowPrivateNetwork: config.imports.allowPrivateNetwork
   })
 
@@ -74,6 +77,7 @@ export function createApp({ config, db, clientDist }) {
     createIngredientRoutes(ingredientService),
     createRecipeRoutes(recipeService, { dataDir }),
     createImportRoutes(importService),
+    createChefRoutes(createChefService({ aiService, recipeService, pantryService, mealPlanService })),
     createMealPlanRoutes(mealPlanService),
     createPantryRoutes(pantryService),
     createGroceryRoutes(groceryService),

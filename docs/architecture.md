@@ -108,6 +108,7 @@ Other features import only `service.js` (or a documented pure module such as
 | `backup` | backup archives and restore | none (works on the database file) |
 | `ai` | the OpenAI-compatible client and prompts | profile |
 | `auth` | API keys | none |
+| `chef` | the chef conversation and its kitchen summary (ADR 007) | ai, recipes, pantry, meal-plan |
 
 Rules:
 

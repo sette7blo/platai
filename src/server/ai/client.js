@@ -50,7 +50,11 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
       if (error?.name === 'TimeoutError') throw httpError('The AI service did not answer in time', 504)
       throw httpError('The AI service could not be reached', 502)
     }
+    // Some services answer 403 with a message when they decline a request;
+    // a bare 401 or 403 is a key problem.
     if (response.status === 401 || response.status === 403) {
+      const detail = response.status === 403 ? await providerMessage(response, apiKey) : ''
+      if (detail) throw httpError(`The AI service declined the request: ${detail}`, 502)
       throw httpError('The AI service refused the API key; check AI_API_KEY', 502)
     }
     if (!response.ok) {

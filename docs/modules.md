@@ -283,12 +283,27 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - `client.js` is the only code that calls the AI service: `POST
   <AI_BASE_URL>/chat/completions` with the key as a Bearer token,
   `response_format: json_object`, a 120 s timeout. Errors are 502 (504 on a
-  timeout) with the provider's message, the key redacted; a refused key says so.
+  timeout) with the provider's message, the key redacted; a refused key says
+  so, and a 403 with a message (a declined request) shows that message.
 - Service: `createAiService(config.ai)` -> `{ textReady, visionReady,
-  structureRecipeText(text), structureRecipePhoto({ data, mediaType }) }`. Both
-  return a schema.org Recipe object for imports to convert; 503 when not set
-  up, 422 when the answer holds no recipe.
-- Planned: `suggestIngredientLines(lines)`, `suggestPlan(context)` (#24).
+  structureRecipeText(text), structureRecipePhoto({ data, mediaType }),
+  askChef({ kitchen, messages }) }`. The structure functions return a
+  schema.org Recipe object for imports to convert; 503 when not set up, 422
+  when the answer holds no recipe. `askChef` returns `{ reply, recipe }`,
+  the recipe null unless it has a name and ingredients.
+
+### chef
+
+- Directory: `src/server/chef/`. No repository; writes nothing.
+- Depends on: ai, recipes, pantry, meal-plan, read only (ADR 007).
+- Spec: instruction.md section 14.1.
+- Endpoint: `POST /api/chef` `{ messages: [{ role: 'user' | 'assistant',
+  content }], useKitchen? (default true), recipe?: slug }` -> `{ reply,
+  recipe }`. Up to 40 messages of 4000 characters, the last from the user;
+  the oldest go first past 24000 characters. 503 without AI.
+- `kitchenSummary()` is plain text: pantry foods and amounts, up to 200
+  recipe names (category, minutes, favourite) and the current week's plan.
+  With `recipe`, that recipe's ingredients and steps come first.
 
 ---
 
@@ -303,6 +318,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 | `src/client/groceries/` | Grocery list | `/groceries` |
 | `src/client/pantry/` | Pantry list | `/pantry` |
 | `src/client/settings/` | Profile, API keys, AI status, backup | `/settings` |
+| `src/client/chef/` | The floating Chef button and chat sheet | none (mounted by `app/main.ts` when AI is available) |
 | `src/client/shared/` | UI pieces used by two or more features | none |
 
 Each client feature has its own `api.ts` for the endpoints it calls and its own
@@ -340,6 +356,12 @@ with staples kept unless unticked.
 Settings has a Foods row (`settings/foods.ts`): search the catalog, open a
 food to rename it or change its category, or merge it into another food
 (confirmed by name). A rename that clashes offers to merge instead.
+
+Chef (`src/client/chef/`): `mountChefButton()` adds the round button; the
+sheet keeps the conversation in `sessionStorage` and the "Use my kitchen"
+choice in `localStorage`. On `/recipes/:slug` it sends the slug. "Save to
+inbox" posts the answer's recipe to `/api/imports/json` and raises
+`platai:refresh-badges`, which the shell listens for.
 
 Groceries (`src/client/groceries/`): the list by category with checked
 lines last in their group (`groups.ts`, pure), each line's recipes from the

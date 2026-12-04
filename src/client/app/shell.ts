@@ -146,6 +146,8 @@ export function mountShell(root: HTMLElement, { capabilities, pages, badges }: S
   window.addEventListener('beforeunload', (event) => {
     if (leaveGuard?.()) event.preventDefault()
   })
+  // Raised by parts outside a page, such as Chef saving to the inbox.
+  document.addEventListener('platai:refresh-badges', refreshBadges)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') refreshBadges()
   })

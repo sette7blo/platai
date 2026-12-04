@@ -37,7 +37,9 @@ pantry, can make now) and `v0.4.0` (optional AI text and photo import, a
 better ingredient reader, meal suggestions, Add a recipe on the +), as GitHub Releases only: no
 Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
-**Next:** `v0.5.0`, agent skills (#26), then the `platai-omarchy` plugin (#27).
+**Next:** `v0.5.0`. Done: removing several pantry items and clearing the
+pantry (#99), Chef (#101). Left: agent skills (#26), then the `platai-omarchy`
+plugin (#27).
 The Feedme recipes worth keeping were moved by hand, so there is no Feedme
 importer.
 
@@ -52,7 +54,7 @@ importer.
 | `v0.3.1` | Grocery checks that stay, stale lines flagged, Clear list | released |
 | `v0.3.2` | Cooking takes from the pantry, can make now filter | released |
 | `v0.4.0` | Optional AI text and photo import; a better ingredient reader and meal suggestions without AI | released |
-| `v0.5.0` | Agent skills, then the `platai-omarchy` plugin (separate repo) | next |
+| `v0.5.0` | Pantry clean-up, Chef, agent skills, then the `platai-omarchy` plugin (separate repo) | next |
 
 ## Standing constraints
 
