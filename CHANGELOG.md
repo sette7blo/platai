@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-04
+
 - Foods in Settings: search the food catalog, see how many recipes use each food, rename a food or change its shopping category, and merge two names of one thing ("scallion" into "green onion"). Merging moves every recipe line, pantry item and grocery line and deletes the merged food, all at once; pantry items of both are added together. Renaming to a name that exists offers to merge instead. `POST /api/foods/:id/merge`.
 - Grocery lines name the food as the recipes wrote it, without preparation words: "berries", "2 cans tomatoes", "2 cloves garlic" (from "minced garlic") instead of the catalog's singular "berry" or "tomato". When recipes disagree the plural is used; counted foods follow their count ("4 eggs", "1 onion"); a renamed food shows its new name. Make the list again to update one made before.
 - Pantry and Groceries pages. Pantry: add "2 kg flour" or "olive oil", search, show staples, and tap an item to change its amount or note, mark it a staple or remove it. Groceries: make the list from the plan for a range of days, check lines off with large rows (checked lines move to the end and are struck through), add lines by hand, edit or delete a line, see which recipes a line is for, clear checked, and share the list as text. Check-offs made with no signal are kept, marked "Not saved", and saved when the connection returns.
@@ -54,7 +56,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.3.0...HEAD
+[v0.3.0]: https://github.com/sette7blo/platai/compare/v0.2.1...v0.3.0
 [v0.2.1]: https://github.com/sette7blo/platai/compare/v0.2.0...v0.2.1
 [v0.2.0]: https://github.com/sette7blo/platai/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/sette7blo/platai/releases/tag/v0.1.0
