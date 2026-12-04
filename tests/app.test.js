@@ -30,7 +30,7 @@ test('capabilities are served without a key', async () => {
   await withApp(async (base) => {
     const response = await fetch(`${base}/api/capabilities`)
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { ai: false, aiVision: false })
+    assert.deepEqual(await response.json(), { ai: false, aiVision: false, aiImage: false })
   })
 })
 

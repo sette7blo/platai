@@ -281,29 +281,45 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Depends on: profile.
 - Spec: instruction.md section 14.
 - `client.js` is the only code that calls the AI service: `POST
-  <AI_BASE_URL>/chat/completions` with the key as a Bearer token,
-  `response_format: json_object`, a 120 s timeout. Errors are 502 (504 on a
-  timeout) with the provider's message, the key redacted; a refused key says
-  so, and a 403 with a message (a declined request) shows that message.
+  <AI_BASE_URL>/chat/completions` (`response_format: json_object`) and
+  `/images/generations` (`response_format: b64_json`), the key as a Bearer
+  token, a 120 s timeout. Errors are 502 (504 on a timeout) with the
+  provider's message, the key redacted; a refused key says so, and a 403 with
+  a message (a declined request) shows that message.
 - Service: `createAiService(config.ai)` -> `{ textReady, visionReady,
-  structureRecipeText(text), structureRecipePhoto({ data, mediaType }),
-  askChef({ kitchen, messages }) }`. The structure functions return a
+  imageReady, structureRecipeText(text), structureRecipePhoto({ data,
+  mediaType }), askChef({ kitchen, messages }), createRecipe({ kitchen,
+  request }), suggestIdeas({ kitchen }), changeRecipe({ kitchen, recipe,
+  change }), makePicture(recipe) }`. The structure functions return a
   schema.org Recipe object for imports to convert; 503 when not set up, 422
-  when the answer holds no recipe. `askChef` returns `{ reply, recipe }`,
-  the recipe null unless it has a name and ingredients.
+  when the answer holds no recipe. Chef answers are checked: a recipe needs a
+  name and ingredients. Chef prompts are in `chef-prompts.js`.
 
 ### chef
 
-- Directory: `src/server/chef/`. No repository; writes nothing.
-- Depends on: ai, recipes, pantry, meal-plan, read only (ADR 007).
+- Directory: `src/server/chef/`. No repository.
+- Depends on: ai, recipes, pantry, meal-plan, read only (ADR 007); `app.js`
+  passes the import service (to save) and the profile's default servings.
 - Spec: instruction.md section 14.1.
-- Endpoint: `POST /api/chef` `{ messages: [{ role: 'user' | 'assistant',
-  content }], useKitchen? (default true), recipe?: slug }` -> `{ reply,
-  recipe }`. Up to 40 messages of 4000 characters, the last from the user;
-  the oldest go first past 24000 characters. 503 without AI.
-- `kitchenSummary()` is plain text: pantry foods and amounts, up to 200
-  recipe names (category, minutes, favourite) and the current week's plan.
-  With `recipe`, that recipe's ingredients and steps come first.
+- Endpoints, all `POST`, 503 without AI:
+  - `/api/chef` `{ messages: [{ role, content }], useKitchen?, recipe?: slug }`
+    -> `{ reply, recipe }`. Up to 40 messages of 4000 characters, the last
+    from the user; the oldest go first past 24000 characters.
+  - `/api/chef/create` `{ idea, servings?, maxMinutes?, pantry?: only |
+    mostly | any, avoid?, useKitchen?, exclude?: names }` -> `{ recipe, note }`.
+  - `/api/chef/ideas` -> `{ ideas: [{ name, why, missing, library, slug }] }`;
+    always reads the kitchen; `slug` when the name matches a library recipe.
+  - `/api/chef/change` `{ recipe: slug | Recipe, change, useKitchen? }` ->
+    `{ recipe, changes }`.
+  - `/api/chef/picture` `{ recipe: slug | Recipe }` -> `{ image }`, stored in
+    `/media/recipes/` (swept after a day if nothing uses it). 503 without
+    `AI_IMAGE_MODEL`.
+  - `/api/chef/save` `{ recipe: Recipe, image? }` -> `201 { item }`, an inbox
+    item with source `chef` (`importChefRecipe`); `image` must be a stored
+    picture.
+- `kitchen.js`: the plain-text summary (pantry foods and amounts, up to 200
+  recipe names with category, minutes and favourite, the current week's
+  plan), the open recipe's details, and a library recipe as schema.org.
 
 ---
 
@@ -357,11 +373,15 @@ Settings has a Foods row (`settings/foods.ts`): search the catalog, open a
 food to rename it or change its category, or merge it into another food
 (confirmed by name). A rename that clashes offers to merge instead.
 
-Chef (`src/client/chef/`): `mountChefButton()` adds the round button; the
-sheet keeps the conversation in `sessionStorage` and the "Use my kitchen"
-choice in `localStorage`. On `/recipes/:slug` it sends the slug. "Save to
-inbox" posts the answer's recipe to `/api/imports/json` and raises
-`platai:refresh-badges`, which the shell listens for.
+Chef (`src/client/chef/`): `mountChefButton(capabilities)` adds the round
+button. `chef-sheet.ts` is the sheet: a start screen with the four choices
+and "Use my kitchen" (kept in `localStorage`), and a stack of views with
+Back. Views: `create-view.ts`, `ideas-view.ts`, `change-view.ts` (a recipe
+picker unless on a recipe page) and `chat-view.ts` (conversation in
+`sessionStorage`). `recipe-card.ts` is the full card with its actions; saving
+raises `platai:refresh-badges`, which the shell listens for. Links close the
+sheet and push the URL for the shell. `picture-sheet.ts` makes a picture for
+a library recipe (from the recipe page) and hands it back as a file to upload.
 
 Groceries (`src/client/groceries/`): the list by category with checked
 lines last in their group (`groups.ts`, pure), each line's recipes from the

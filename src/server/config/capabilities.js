@@ -4,6 +4,7 @@ export function getCapabilities(config) {
   const ai = config.ai.enabled && Boolean(config.ai.baseUrl && config.ai.textModel)
   return {
     ai,
-    aiVision: ai && Boolean(config.ai.visionModel)
+    aiVision: ai && Boolean(config.ai.visionModel),
+    aiImage: ai && Boolean(config.ai.imageModel)
   }
 }

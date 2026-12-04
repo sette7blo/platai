@@ -363,6 +363,7 @@ model name:
 
 - **Text**: chat completions. Enables text import, URL fallback and Chef.
 - **Vision**: image input. Enables photo import.
+- **Image**: image generation. Enables Chef's pictures of dishes.
 
 AI features:
 
@@ -370,7 +371,7 @@ AI features:
 |---|---|
 | Text import | An inbox item |
 | Photo import | An inbox item |
-| Chef (14.1) | An answer, and optionally a recipe to save to the inbox |
+| Chef (14.1) | Recipes, ideas and answers to save to the inbox; pictures of dishes |
 
 Rules:
 
@@ -388,19 +389,44 @@ Rules:
 ## 14.1 Chef
 
 A round chef button (a chef hat and a whisk) floats in the corner of every
-page while AI is available. It opens a chat with Chef, a cooking assistant:
-what to cook, ideas, substitutions, techniques, scaling, pairings, plans.
+page while AI is available. It opens Chef on four choices:
 
-- "Use my kitchen", on by default, sends a summary with each question: pantry
+- **Create a recipe**: what you would like, servings (the household's by
+  default), a time limit, how much to use the pantry (only, mostly, anything)
+  and what to avoid. The result is a full recipe card; "Try another" asks for
+  something different, "Change something" reworks it.
+- **What can I cook now?**: three ideas from the pantry and the library, the
+  user's own recipes first, each with what is missing. A library idea opens
+  the recipe; a new one can be created. It always reads the kitchen, so it is
+  off while "Use my kitchen" is off.
+- **Change a recipe**: one of the user's recipes (the open one on a recipe
+  page) made vegetarian, vegan, lighter, dairy- or gluten-free,
+  kid-friendly, halved, doubled, for the Instant Pot or slow cooker, with
+  missing ingredients swapped for what the pantry has, or a change in the
+  user's words. The result lists what changed; saving makes a new recipe and
+  the original stays.
+- **Ask a question**: a chat for everything else. "Ask about this" on any
+  card opens it about that recipe.
+
+Every recipe card shows ingredients and steps with "Save to inbox" (an inbox
+item to review, source "Chef"), "Change something", "Ask about this" and,
+when an image model is set, "Make a picture".
+
+- "Use my kitchen", on by default, sends a summary with each request: pantry
   foods and amounts, recipe names (category, time, favourite) and the current
-  week's plan, plus the open recipe's ingredients and steps on a recipe page.
-  Off, only the conversation is sent (ADR 007).
-- When an answer contains a full recipe, "Save to inbox" imports it as JSON
-  into the inbox for review. Chef never changes the library, plan or pantry.
+  week's plan, plus the open recipe on a recipe page. Off, only the request
+  or conversation is sent (ADR 007).
+- Pictures (`AI_IMAGE_MODEL`) are made only on request, from the recipe's
+  name, description and ingredients: a photo of the finished dish with no
+  text or people. A picture saved with a recipe becomes its image; a recipe
+  without a photo has "Make a picture" on its page, and nothing changes until
+  "Use this picture". Unused pictures are deleted after a day.
+- Chef never changes the library, plan or pantry by itself.
 - The conversation lives in the browser until "New chat" or the app is
   closed; it is not stored on the server.
-- API: `POST /api/chef` `{ messages, useKitchen?, recipe? }` -> `{ reply,
-  recipe }`.
+- API: `POST /api/chef` (chat), `/api/chef/create`, `/api/chef/ideas`,
+  `/api/chef/change`, `/api/chef/picture` and `/api/chef/save`
+  (docs/modules.md).
 
 ---
 

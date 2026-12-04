@@ -11,7 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
-- Chef: with AI set up, a round chef button in the corner of every page opens a chat about cooking: what to make, substitutions, techniques, scaling, ideas. With "Use my kitchen" on (the default) it knows your pantry, recipe names and this week's plan, and on a recipe page that recipe. A recipe Chef writes can be saved to the inbox for review. The conversation stays in the browser. API: `POST /api/chef`.
+- Chef: with AI set up, a round chef button in the corner of every page opens Chef with four choices. Create a recipe (what you feel like, servings, time, how much to use the pantry, what to avoid) gives a full recipe; What can I cook now? gives three ideas from your pantry and recipes; Change a recipe makes one of yours vegetarian, lighter, halved, Instant Pot and more, as a new recipe; Ask a question is a chat. Every recipe can be changed further and saved to the inbox for review. With "Use my kitchen" on (the default) Chef knows your pantry, recipe names and this week's plan. API: `POST /api/chef`, `/api/chef/create`, `/ideas`, `/change`, `/picture`, `/save`.
+- Pictures of dishes: set `AI_IMAGE_MODEL` to an image generation model and Chef's recipes get "Make a picture"; the picture is saved with the recipe. A recipe without a photo gets "Make a picture" on its page too. Pictures are made only when asked, since each one is billed by the provider.
 - AI: a request the AI service declines now says so, instead of reporting a refused API key.
 - Pantry: "Select" lets you tick several items and remove them at once, and "Clear pantry" at the end of the list empties it, keeping staples unless you untick that. API: `POST /api/pantry/remove`, `POST /api/pantry/clear`.
 

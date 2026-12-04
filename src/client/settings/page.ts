@@ -64,9 +64,10 @@ function aiBody(context: PageContext): HTMLElement {
   return el('div', { class: 'settings-fields' },
     el('dl', { class: 'settings-facts' },
       el('dt', { text: 'Text: import from text, Chef' }), el('dd', {}, state(ai)),
-      el('dt', { text: 'Vision: import from photos' }), el('dd', {}, state(aiVision))),
+      el('dt', { text: 'Vision: import from photos' }), el('dd', {}, state(aiVision)),
+      el('dt', { text: 'Pictures: photos of dishes' }), el('dd', {}, state(context.capabilities.aiImage))),
     el('p', { class: 'field-hint', text: 'AI is optional and set up by whoever runs Platai, in the server configuration (AI_ENABLED and related settings in docs/configuration.md). Everything works without it.' }),
-    ai ? el('p', { class: 'field-hint', text: 'Chef, the round button in the corner, sends your question to the AI service. With "Use my kitchen" on, it also sends your pantry, recipe names and this week\'s plan, and on a recipe page that recipe.' }) : '')
+    ai ? el('p', { class: 'field-hint', text: 'Chef, the round button in the corner, sends your question to the AI service. With "Use my kitchen" on, it also sends your pantry, recipe names and this week\'s plan, and on a recipe page that recipe. A picture sends the recipe\'s name, description and ingredients.' }) : '')
 }
 
 function aboutBody(onVersion: (version: string) => void): HTMLElement {

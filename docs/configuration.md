@@ -41,9 +41,10 @@ Platai does not recommend specific models.
 | `AI_API_KEY` | empty | Secret. Leave empty for local servers that need none |
 | `AI_TEXT_MODEL` | empty | A model that supports chat/text generation |
 | `AI_VISION_MODEL` | empty | A model that accepts image input; enables photo import |
+| `AI_IMAGE_MODEL` | empty | A model for `/images/generations`; enables Chef's pictures of dishes |
 
-`GET /api/capabilities` shows the result: `ai` (text features available) and
-`aiVision` (photo import available).
+`GET /api/capabilities` shows the result: `ai` (text features available),
+`aiVision` (photo import available) and `aiImage` (pictures available).
 
 For example, a hosted provider with an API key:
 
@@ -53,9 +54,14 @@ AI_BASE_URL=https://api.x.ai/v1
 AI_API_KEY=<your key>
 AI_TEXT_MODEL=<a text model from the provider's list>
 AI_VISION_MODEL=<a model that accepts images>
+AI_IMAGE_MODEL=<an image generation model>
 ```
 
-Text and photo import send only the pasted text or the photo.
+Text and photo import send only the pasted text or the photo. Chef sends the
+request or conversation and, while "Use my kitchen" is on, a summary of the
+pantry, recipe names and this week's plan. A picture request sends the
+recipe's name, description and ingredients. Each picture is billed by the
+provider, so Platai makes one only when asked.
 
 ## Imports
 

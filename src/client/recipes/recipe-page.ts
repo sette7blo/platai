@@ -4,7 +4,8 @@ import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
 import { iconButton, pageHeading, sectionTitle } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, type Recipe, type Step } from './api.js'
+import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, uploadImage, type Recipe, type Step } from './api.js'
+import { openPictureSheet } from '../chef/picture-sheet.js'
 import { getPlanProfile } from '../plan/api.js'
 import { openAddEntrySheet } from '../plan/entry-sheet.js'
 import { todayIn } from '../plan/week.js'
@@ -203,6 +204,18 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
 
+  // Without a photo, Chef can make one when the server has an image model.
+  const pictureButton = (): HTMLElement | string => {
+    if (!context.capabilities.aiImage) return ''
+    const make = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.sparkle, 16), 'Make a picture')
+    make.addEventListener('click', () => openPictureSheet(recipe, async (file) => {
+      recipe = await uploadImage(recipe.slug, file)
+      main.replaceChildren()
+      render(main, context, recipe, system, awake, cooking, servings)
+    }))
+    return el('div', { class: 'recipe-picture-empty' }, el('p', { class: 'muted', text: 'No photo yet.' }), make)
+  }
+
   const eyebrow = [categoryLabel(recipe.category), recipe.cuisine].filter(Boolean).join(' \u00b7 ')
   const tags = recipe.tags.length ? el('div', { class: 'row' }, ...recipe.tags.map((tag) => el('a', { class: 'chip', href: `/recipes?tag=${encodeURIComponent(tag)}`, text: `#${tag}` }))) : null
 
@@ -214,7 +227,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
       recipe.description ? el('p', { class: 'recipe-description', text: recipe.description }) : '',
       el('div', { class: 'recipe-main-actions' }, cook, plan, cooked),
       error),
-    recipe.image ? el('img', { class: 'recipe-hero', src: recipe.image, alt: '' }) : '',
+    recipe.image ? el('img', { class: 'recipe-hero', src: recipe.image, alt: '' }) : pictureButton(),
     el('div', { class: 'recipe-columns' },
       el('section', { class: 'card recipe-ingredients', 'aria-labelledby': 'recipe-ingredients' },
         sectionTitle('Ingredients', 'recipe-ingredients'),
