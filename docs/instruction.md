@@ -199,8 +199,8 @@ A line with no food is a heading or a free note and is never shopped.
 # 7. Inbox and imports
 
 Every import creates an **inbox item**, never a library recipe directly. The
-two exceptions are restoring a Platai export and the Feedme migration (7.3),
-whose recipes were already reviewed in the app they came from.
+one exception is restoring a Platai export, whose recipes were already
+reviewed.
 
 ## 7.1 Inbox
 
@@ -219,24 +219,12 @@ whose recipes were already reviewed in the app they came from.
 | URL | No | Reads schema.org Recipe JSON-LD from the page. If a page has none and AI is enabled, the page text may be sent to the AI |
 | schema.org JSON | No | Pasted or uploaded; one recipe or a list |
 | Platai export | No | The export format of section 13; restores everything except personal notes if the user chooses |
-| Feedme data | No | Feedme's `recipes/*.json` and database: recipes, pantry, meal plan and cook log (see section 7.3) |
 | Text | Yes | Pasted recipe text, structured by the AI |
 | Photo | Yes, with vision | A photo of a recipe card or page |
 | RSS feed | No | Later milestone; feed items become inbox items |
 
 URL fetching follows the remote content rules in `docs/security.md` (timeouts,
 size limits, no private network addresses unless allowed).
-
-## 7.3 Feedme migration
-
-Because Platai replaces Feedme, the Feedme importer is a first-class feature:
-
-- Input: a Feedme data folder or its backup archive.
-- Recipes are imported straight into the library (they were already approved in
-  Feedme), keeping slugs where possible and images.
-- Pantry, meal plan entries, meal plan templates and cook log are imported.
-- The import is idempotent: running it twice does not duplicate anything.
-- A report lists what was imported, skipped and why.
 
 ---
 
@@ -471,8 +459,7 @@ Each milestone is a release. Detail lives in GitHub issues; this is the order.
 | v0.2.0 | Meal plan, templates, cook log, Today |
 | v0.3.0 | Pantry, grocery list generation and check-off |
 | v0.4.0 | Optional AI text and photo import; a better ingredient parser and meal suggestions without AI |
-| v0.5.0 | Feedme importer; Platai replaces Feedme |
-| v0.6.0 | Agent skills, then the `platai-omarchy` plugin |
+| v0.5.0 | Agent skills, then the `platai-omarchy` plugin |
 
 ---
 
