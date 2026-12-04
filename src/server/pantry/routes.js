@@ -27,6 +27,17 @@ export function createPantryRoutes(pantryService) {
       return methodNotAllowed(res)
     }
 
+    if (url.pathname === '/api/pantry/remove') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 200, pantryService.removeItems(await readJsonBody(req)))
+      return true
+    }
+    if (url.pathname === '/api/pantry/clear') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 200, pantryService.clearItems(await readJsonBody(req)))
+      return true
+    }
+
     const match = ITEM_PATH.exec(url.pathname)
     if (!match) return false
     const id = Number(match[1])

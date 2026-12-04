@@ -3,10 +3,13 @@ import { createPantryRepository } from '../db/repositories/pantry.js'
 import { parseIngredientLine } from '../ingredients/parse.js'
 import { canConvert, convert, getUnit } from '../ingredients/units.js'
 import { normalizeFoodName } from '../ingredients/food-names.js'
+import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import {
   MAX_ITEMS, MAX_QUANTITY, checkAmount, readFoodName, readNote, readQuantity, readStaple, readText, readUnit
 } from './validation.js'
+
+const MAX_REMOVE = 500
 
 const round = (value) => Math.round(value * 1e6) / 1e6
 
@@ -196,6 +199,21 @@ export function createPantryService(db, { ingredientService }) {
     items.remove(id)
   }
 
+  // Ids no longer in the pantry are skipped: another device may have removed
+  // them first.
+  function removeItems(body) {
+    const ids = body?.ids
+    if (!Array.isArray(ids) || !ids.length || ids.length > MAX_REMOVE) throw httpError(`ids must be a list of 1 to ${MAX_REMOVE} item ids`, 400)
+    if (!ids.every((id) => Number.isSafeInteger(id) && id > 0)) throw httpError('ids must be item ids', 400)
+    return { removed: inTransaction(db, () => items.removeMany([...new Set(ids)])) }
+  }
+
+  function clearItems(body = {}) {
+    const keepStaples = body?.keepStaples ?? false
+    if (typeof keepStaples !== 'boolean') throw httpError('keepStaples must be true or false', 400)
+    return { removed: items.clear({ keepStaples }) }
+  }
+
   // How far the pantry covers a need, for the grocery list:
   // { covered: 'full' | 'partial' | 'none', remaining }. `remaining` is what
   // is still to buy, in the need's unit: the whole need when nothing is
@@ -214,5 +232,5 @@ export function createPantryService(db, { ingredientService }) {
     return { covered: 'partial', remaining: { quantity: missing, unit } }
   }
 
-  return { listItems, getItem, addItem, updateItem, removeItem, addStock, useStock, listFoodIds, coverage, reassignFood }
+  return { listItems, getItem, addItem, updateItem, removeItem, removeItems, clearItems, addStock, useStock, listFoodIds, coverage, reassignFood }
 }

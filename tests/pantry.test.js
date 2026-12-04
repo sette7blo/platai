@@ -259,3 +259,39 @@ test('the routes list, add, update and delete', () => withPantry(async ({ routes
   assert.equal(wrong.statusCode, 405)
   assert.equal(await routes.handle(request('GET'), response(), url('/api/pantryx')), false)
 }))
+
+test('several items are removed at once and unknown ids are skipped', () => withPantry(({ service }) => {
+  const ids = ['flour', 'rice', 'milk', 'salt'].map((food) => service.addItem({ food }).item.id)
+  assert.deepEqual(service.removeItems({ ids: [ids[0], ids[1], ids[1], 9999] }), { removed: 2 })
+  assert.deepEqual(service.listItems().map((item) => item.food).sort(), ['milk', 'salt'])
+  for (const body of [{}, { ids: [] }, { ids: ['1'] }, { ids: [0] }, { ids: Array.from({ length: 501 }, (_, i) => i + 1) }, null]) {
+    assert.throws(() => service.removeItems(body), (error) => error.statusCode === 400)
+  }
+  assert.equal(service.listItems().length, 2)
+}))
+
+test('clearing the pantry can keep the staples', () => withPantry(({ service }) => {
+  service.addItem({ food: 'flour', quantity: 1, unit: 'kg' })
+  service.addItem({ food: 'egg' })
+  service.addItem({ food: 'salt', staple: true })
+  assert.throws(() => service.clearItems({ keepStaples: 'yes' }), (error) => error.statusCode === 400)
+  assert.deepEqual(service.clearItems({ keepStaples: true }), { removed: 2 })
+  assert.deepEqual(service.listItems().map((item) => item.food), ['salt'])
+  assert.deepEqual(service.clearItems({}), { removed: 1 })
+  assert.equal(service.listItems().length, 0)
+}))
+
+test('the remove and clear routes', () => withPantry(async ({ service, routes }) => {
+  const flour = service.addItem({ food: 'flour' }).item
+  service.addItem({ food: 'salt', staple: true })
+  const removed = response()
+  await routes.handle(request('POST', { ids: [flour.id] }), removed, new URL('http://platai.test/api/pantry/remove'))
+  assert.equal(removed.statusCode, 200)
+  assert.deepEqual(JSON.parse(removed.body), { removed: 1 })
+  const cleared = response()
+  await routes.handle(request('POST'), cleared, new URL('http://platai.test/api/pantry/clear'))
+  assert.deepEqual(JSON.parse(cleared.body), { removed: 1 })
+  const wrong = response()
+  await routes.handle(request('GET'), wrong, new URL('http://platai.test/api/pantry/clear'))
+  assert.equal(wrong.statusCode, 405)
+}))

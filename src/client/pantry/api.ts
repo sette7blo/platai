@@ -35,3 +35,11 @@ export async function updatePantryItem(id: number, changes: PantryChanges): Prom
 export function deletePantryItem(id: number): Promise<void> {
   return request(`/api/pantry/${id}`, { method: 'DELETE' })
 }
+
+export function removePantryItems(ids: number[]): Promise<{ removed: number }> {
+  return request('/api/pantry/remove', { method: 'POST', body: { ids } })
+}
+
+export function clearPantry(keepStaples: boolean): Promise<{ removed: number }> {
+  return request('/api/pantry/clear', { method: 'POST', body: { keepStaples } })
+}

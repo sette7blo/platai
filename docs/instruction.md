@@ -294,6 +294,8 @@ Today shows, for the current date in the profile time zone:
   otherwise they count as "have some".
 - Checking off a grocery item can add it to the pantry (a profile setting,
   on by default).
+- Several items can be removed at once, and the pantry can be cleared, with
+  or without its staples. Both ask first.
 
 ---
 

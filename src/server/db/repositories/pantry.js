@@ -63,5 +63,15 @@ export function createPantryRepository(db) {
     return Number(db.prepare('DELETE FROM pantry_items WHERE id = ?').run(id).changes) > 0
   }
 
-  return { getById, getByFoodId, listFoodIds, list, count, insert, update, moveToFood, remove }
+  function removeMany(ids) {
+    const remove = db.prepare('DELETE FROM pantry_items WHERE id = ?')
+    return ids.reduce((total, id) => total + Number(remove.run(id).changes), 0)
+  }
+
+  function clear({ keepStaples }) {
+    const where = keepStaples ? 'WHERE staple = 0' : ''
+    return Number(db.prepare(`DELETE FROM pantry_items ${where}`).run().changes)
+  }
+
+  return { getById, getByFoodId, listFoodIds, list, count, insert, update, moveToFood, remove, removeMany, clear }
 }
