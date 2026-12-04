@@ -35,7 +35,7 @@
     }
   ],
   "share_target": {
-    "action": "/recipes/inbox",
+    "action": "/recipes/add",
     "method": "GET",
     "params": {
       "title": "title",

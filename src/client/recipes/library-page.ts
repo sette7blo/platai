@@ -33,7 +33,7 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
   const search = el('input', { type: 'search', placeholder: 'Search recipes', value: filters.q, 'aria-label': 'Search recipes', enterkeyhint: 'search' })
   const favourites = iconButton('star', 'Favourites only', { pressed: filters.favourite })
   const filterButton = iconButton('filter', 'Filters')
-  const create = iconButton('plus', 'New recipe', { href: '/recipes/new', primary: true })
+  const create = iconButton('plus', 'Add a recipe', { href: '/recipes/add', primary: true })
   const active = el('div', { class: 'active-filters' })
   const count = el('p', { class: 'result-count', role: 'status' })
   const results = el('div')
@@ -107,9 +107,8 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
     return pageEmpty({
       eyebrow: 'Your library',
       title: 'No recipes yet',
-      description: 'Write one down, or bring one in from a recipe website through the inbox.',
-      action: { label: 'New recipe', href: '/recipes/new' },
-      secondary: { label: 'Import from a website', href: '/recipes/inbox' }
+      description: 'Bring one in from a recipe website, or write one down.',
+      action: { label: 'Add a recipe', href: '/recipes/add' }
     })
   }
 

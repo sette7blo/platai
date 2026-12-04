@@ -149,6 +149,7 @@ test('slugs are unique, avoid reserved paths and never change on rename', () => 
   assert.equal(service.createRecipe({ name: 'Export' }).slug, 'export-2')
   assert.equal(service.createRecipe({ name: 'New' }).slug, 'new-2')
   assert.equal(service.createRecipe({ name: 'Inbox' }).slug, 'inbox-2')
+  assert.equal(service.createRecipe({ name: 'Add' }).slug, 'add-2')
   const renamed = service.updateRecipe('pancakes', { name: 'Waffles' })
   assert.equal(renamed.slug, 'pancakes')
   assert.equal(renamed.name, 'Waffles')

@@ -288,7 +288,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 |---|---|---|
 | `src/client/app/` | Shell, navigation, capabilities, tokens | all primary routes |
 | `src/client/recipes/` | Library, recipe page with cook mode, editor | `/recipes`, `/recipes/:slug`, `/recipes/new`, `/recipes/:slug/edit` (`/recipes/:slug/cook` redirects) |
-| `src/client/inbox/` | Inbox list and review, import forms | `/recipes/inbox` |
+| `src/client/inbox/` | Add a recipe (import forms), inbox list and review | `/recipes/add`, `/recipes/inbox`, `/recipes/inbox/:id` |
 | `src/client/plan/` | Week grid, templates, Today | `/plan`, `/today`, `/` |
 | `src/client/groceries/` | Grocery list | `/groceries` |
 | `src/client/pantry/` | Pantry list | `/pantry` |
