@@ -271,6 +271,7 @@ export function createRecipeService(db, { ingredientService, pantryService = nul
       category,
       tag: query.tag ? query.tag.trim().toLowerCase() : undefined,
       favourite: readFlag(query.favourite),
+      pantryFoodIds: readFlag(query.canMake) ? pantryService?.listFoodIds() ?? [] : undefined,
       maxMinutes: readInteger(query.maxMinutes ?? null, 'maxMinutes', 0, 10000),
       archived: readFlag(query.archived),
       sort,

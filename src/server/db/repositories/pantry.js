@@ -14,6 +14,10 @@ export function createPantryRepository(db) {
     return db.prepare(`SELECT ${COLUMNS} FROM ${FROM} WHERE pantry_items.food_id = ?`).get(foodId) ?? null
   }
 
+  function listFoodIds() {
+    return db.prepare('SELECT food_id FROM pantry_items').all().map((row) => Number(row.food_id))
+  }
+
   // Unsorted: the service orders by shopping category.
   function list({ terms = [], staple } = {}) {
     const where = []
@@ -59,5 +63,5 @@ export function createPantryRepository(db) {
     return Number(db.prepare('DELETE FROM pantry_items WHERE id = ?').run(id).changes) > 0
   }
 
-  return { getById, getByFoodId, list, count, insert, update, moveToFood, remove }
+  return { getById, getByFoodId, listFoodIds, list, count, insert, update, moveToFood, remove }
 }

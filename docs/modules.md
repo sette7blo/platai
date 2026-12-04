@@ -96,6 +96,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Categories: `src/shared/recipe-categories.json`.
 - Endpoints:
   - `GET /api/recipes` (`q`, `category`, `tag`, `favourite=1`, `maxMinutes`,
+    `canMake=1` for recipes whose required foods all have a pantry item (any
+    amount, "have some" or a staple; a recipe without food lines is left out),
     `archived=1` for archived only, `sort=name|newest|recent|most`, `limit`, `offset`;
     returns `{ recipes, total }` summaries), `POST /api/recipes`
   - `GET|PATCH|DELETE /api/recipes/:slug` (`PATCH { archived }` archives)
@@ -216,7 +218,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Recipes may use this feature (ADR 005). `useStock({ foodId, quantity,
   unit })` takes a cooked amount out (in the item's unit, removing an item
   that reaches zero); it leaves staples, "have some" items and amounts that
-  do not compare, and returns null for them.
+  do not compare, and returns null for them. `listFoodIds()` feeds the
+  library's "can make now".
 
 ### groceries
 

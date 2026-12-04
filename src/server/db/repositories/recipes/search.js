@@ -23,7 +23,9 @@ function like(text) {
 
 export function createRecipeSearch(db) {
   // `foodIds` are the foods matching `q`, found by the ingredients feature.
-  function list({ q, foodIds = [], category, tag, favourite, maxMinutes, archived = false, sort = 'name', limit = 50, offset = 0 }) {
+  // `pantryFoodIds`, when given, keeps recipes with at least one required
+  // food line and every required food among them ("can make now").
+  function list({ q, foodIds = [], pantryFoodIds, category, tag, favourite, maxMinutes, archived = false, sort = 'name', limit = 50, offset = 0 }) {
     const where = [archived ? 'r.archived_at IS NOT NULL' : 'r.archived_at IS NULL']
     const params = []
 
@@ -48,6 +50,13 @@ export function createRecipeSearch(db) {
       params.push(tag)
     }
     if (favourite) where.push('r.favourite = 1')
+    if (pantryFoodIds) {
+      const required = 'i.recipe_id = r.id AND i.optional = 0 AND i.food_id IS NOT NULL'
+      where.push(`EXISTS (SELECT 1 FROM recipe_ingredients i WHERE ${required})`)
+      where.push(`NOT EXISTS (SELECT 1 FROM recipe_ingredients i WHERE ${required}
+        AND i.food_id NOT IN (SELECT value FROM json_each(?)))`)
+      params.push(JSON.stringify(pantryFoodIds))
+    }
     if (maxMinutes !== undefined) {
       where.push(`${TOTAL_MINUTES} <= ?`)
       params.push(maxMinutes)
