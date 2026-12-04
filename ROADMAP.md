@@ -30,15 +30,14 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 **Released:** `v0.1.0` (recipes, imports, backup), `v0.2.0` (meal plan,
 templates, cook log, cook mode, Plan and Today pages), `v0.2.1` (cook mode
-as a keep-screen-on switch, amounts as written) and `v0.3.0` (pantry, grocery
-list, merging foods, food names as written) `v0.3.1` (grocery checks
-that stay, clearing an old list) and `v0.3.2` (cooking takes from the
-pantry, can make now), as GitHub Releases only: no
+as a keep-screen-on switch, amounts as written) `v0.3.0` (pantry, grocery
+list, merging foods, food names as written), `v0.3.1` (grocery checks
+that stay, clearing an old list), `v0.3.2` (cooking takes from the
+pantry, can make now) and `v0.4.0` (optional AI text and photo import, a
+better ingredient reader, meal suggestions, Add a recipe on the +), as GitHub Releases only: no
 Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
-**Next:** `v0.4.0`. AI text and photo import (#23) is done. Left: a better
-ingredient reader (#24) and meal suggestions for a week (#92), both rules
-without AI.
+**Next:** `v0.5.0`, the Feedme importer (#25, needs a spec first).
 
 ## Sequence
 
@@ -50,8 +49,8 @@ without AI.
 | `v0.3.0` | Pantry, grocery generation and check-off, merging foods | released |
 | `v0.3.1` | Grocery checks that stay, stale lines flagged, Clear list | released |
 | `v0.3.2` | Cooking takes from the pantry, can make now filter | released |
-| `v0.4.0` | Optional AI text and photo import; a better ingredient reader and meal suggestions without AI | next |
-| `v0.5.0` | Feedme importer; Platai replaces Feedme | planned |
+| `v0.4.0` | Optional AI text and photo import; a better ingredient reader and meal suggestions without AI | released |
+| `v0.5.0` | Feedme importer; Platai replaces Feedme | next |
 | `v0.6.0` | Agent skills, then the `platai-omarchy` plugin (separate repo) | planned |
 
 ## Standing constraints
