@@ -26,6 +26,8 @@ export interface Draft {
   prepMinutes: string
   cookMinutes: string
   totalMinutes: string
+  calories: string
+  caloriesEstimated: boolean
   category: string
   cuisine: string
   tags: string
@@ -118,7 +120,7 @@ export function isUnresolved(line: EditableLine): boolean {
 export function emptyDraft(): Draft {
   return {
     name: '', description: '', servings: '4', yieldText: '', prepMinutes: '', cookMinutes: '', totalMinutes: '',
-    category: 'main', cuisine: '', tags: '', rating: '', favourite: false, sourceUrl: '', sourceName: '', notes: '',
+    calories: '', caloriesEstimated: false, category: 'main', cuisine: '', tags: '', rating: '', favourite: false, sourceUrl: '', sourceName: '', notes: '',
     ingredients: [], steps: []
   }
 }
@@ -136,6 +138,8 @@ export function draftFromRecipe(recipe: Recipe): Draft {
     prepMinutes: text(recipe.prepMinutes),
     cookMinutes: text(recipe.cookMinutes),
     totalMinutes: derived ? '' : text(recipe.totalMinutes),
+    calories: text(recipe.calories ?? null),
+    caloriesEstimated: Boolean(recipe.calories && recipe.caloriesEstimated),
     category: recipe.category,
     cuisine: text(recipe.cuisine),
     tags: recipe.tags.join(', '),
@@ -154,6 +158,7 @@ export function draftFromRecipe(recipe: Recipe): Draft {
 export function draftFromImport(input: Record<string, unknown>): Draft {
   const base: Recipe = {
     id: 0, slug: '', name: '', description: null, servings: 4, prepMinutes: null, cookMinutes: null, totalMinutes: null,
+    calories: null, caloriesEstimated: false,
     category: 'other', cuisine: null, tags: [], image: null, favourite: false, rating: null, archived: false, lastCooked: null, cookCount: 0,
     createdAt: '', updatedAt: '', yieldText: null, ingredients: [], steps: [], sourceUrl: null, sourceName: null, notes: null
   }
@@ -167,6 +172,17 @@ export function draftFromImport(input: Record<string, unknown>): Draft {
     typeof step === 'string' ? { group: null, text: step } : { group: (step as EditableStep).group ?? null, text: String((step as EditableStep).text ?? '') })
   if (!Array.isArray(recipe.tags)) recipe.tags = []
   return draftFromRecipe(recipe)
+}
+
+// Whole kcal per serving; an estimate stays marked until the number changes.
+function caloriesPayload(draft: Draft, problems: Problems): { calories: number | null, caloriesEstimated: boolean } {
+  if (!draft.calories.trim()) return { calories: null, caloriesEstimated: false }
+  const number = Number(draft.calories)
+  if (!Number.isInteger(number) || number < 1 || number > 5000) {
+    problems.calories = 'Enter whole kcal per serving, from 1 to 5000.'
+    return { calories: null, caloriesEstimated: false }
+  }
+  return { calories: number, caloriesEstimated: draft.caloriesEstimated }
 }
 
 function minutes(value: string, field: string, problems: Problems): number | null {
@@ -213,6 +229,7 @@ export function draftToPayload(draft: Draft): { payload: Record<string, unknown>
     prepMinutes: minutes(draft.prepMinutes, 'prepMinutes', problems),
     cookMinutes: minutes(draft.cookMinutes, 'cookMinutes', problems),
     totalMinutes: minutes(draft.totalMinutes, 'totalMinutes', problems),
+    ...caloriesPayload(draft, problems),
     category: draft.category,
     cuisine: optional(draft.cuisine),
     tags: draft.tags.split(',').map((tag) => tag.trim()).filter(Boolean),

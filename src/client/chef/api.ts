@@ -104,6 +104,11 @@ export async function makePicture(recipe: RecipeRef): Promise<string> {
   return (await request<{ image: string }>('/api/chef/picture', { method: 'POST', body: { recipe } })).image
 }
 
+// kcal per serving, estimated; nothing is saved.
+export async function estimateCalories(recipe: RecipeRef): Promise<number> {
+  return (await request<{ calories: number }>('/api/chef/calories', { method: 'POST', body: { recipe } })).calories
+}
+
 export async function saveRecipe(recipe: ChefRecipe, image: string | null): Promise<InboxItem> {
   return (await request<{ item: InboxItem }>('/api/chef/save', { method: 'POST', body: { recipe, image } })).item
 }

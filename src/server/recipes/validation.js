@@ -169,7 +169,14 @@ const FIELDS = {
     if (!Number.isInteger(value) || value < 1 || value > 5) throw invalid('rating must be a whole number from 1 to 5')
     return value
   },
-  archived: (value) => boolean(value, 'archived')
+  archived: (value) => boolean(value, 'archived'),
+  // Per serving, in kcal (ADR 008).
+  calories: (value) => {
+    if (value === null) return null
+    if (!Number.isInteger(value) || value < 1 || value > 5000) throw invalid('calories must be a whole number from 1 to 5000 (kcal per serving)')
+    return value
+  },
+  caloriesEstimated: (value) => boolean(value, 'caloriesEstimated')
 }
 
 // Normalizes the known fields present in `input`; unknown fields are ignored.
@@ -181,5 +188,8 @@ export function validateRecipe(input, { partial }) {
     if (Object.hasOwn(input, field) && input[field] !== undefined) result[field] = normalize(input[field])
   }
   if (!partial && result.name === undefined) throw invalid('name is required')
+  // A number given without the flag is the user's own, not an estimate.
+  if (result.calories !== undefined && (result.caloriesEstimated === undefined || result.calories === null)) result.caloriesEstimated = false
+  if (result.caloriesEstimated && result.calories === undefined) throw invalid('caloriesEstimated needs calories')
   return result
 }

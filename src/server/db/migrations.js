@@ -303,6 +303,17 @@ export const MIGRATIONS = [
         );
       `)
     }
+  },
+  {
+    version: 12,
+    name: 'recipe calories',
+    up(db) {
+      // Calories per serving (ADR 008); estimated when the AI worked it out.
+      db.exec(`
+        ALTER TABLE recipes ADD COLUMN calories INTEGER CHECK (calories IS NULL OR calories BETWEEN 1 AND 5000);
+        ALTER TABLE recipes ADD COLUMN calories_estimated INTEGER NOT NULL DEFAULT 0 CHECK (calories_estimated IN (0, 1));
+      `)
+    }
   }
 ]
 

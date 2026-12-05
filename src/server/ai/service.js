@@ -4,7 +4,7 @@
 // and, when the user allows it, a summary of the kitchen (ADR 007); for a
 // picture, the recipe's name, description and ingredients.
 import { httpError } from '../shared/http.js'
-import { CHANGE_PROMPT, CHAT_PROMPT, CREATE_PROMPT, IDEAS_PROMPT, PANTRY_PHOTO_PROMPT, PLAN_PROMPT, picturePrompt } from './chef-prompts.js'
+import { CALORIES_PROMPT, CHANGE_PROMPT, CHAT_PROMPT, CREATE_PROMPT, IDEAS_PROMPT, PANTRY_PHOTO_PROMPT, PLAN_PROMPT, picturePrompt } from './chef-prompts.js'
 import { createAiClient } from './client.js'
 
 const RECIPE_RULES = `Answer with one JSON object: a schema.org Recipe with these fields when known:
@@ -12,7 +12,8 @@ const RECIPE_RULES = `Answer with one JSON object: a schema.org Recipe with thes
 "prepTime", "cookTime", "totalTime" (ISO 8601 durations such as "PT20M"),
 "recipeCategory", "recipeCuisine", "keywords" (comma-separated text),
 "recipeIngredient" (a list of strings, one ingredient per string, with its amount and unit as written),
-"recipeInstructions" (a list of strings, one step per string).
+"recipeInstructions" (a list of strings, one step per string),
+"nutrition": {"calories": "kcal per serving, only when the source prints it"}.
 Copy amounts, units and wording from the source; do not invent ingredients, steps or times, and leave a field out when the source does not give it.
 The one exception: when the source gives no prep time and no total time, add "estimatedPrepTime" (ISO 8601), your estimate of the hands-on preparation before cooking (washing, peeling, chopping, grating, measuring) at a home cook's pace.
 Keep the source's language.
@@ -148,11 +149,22 @@ export function createAiService(config, { fetch } = {}) {
     return { recipe: changed, changes: lines(answer.changes, 6) }
   }
 
+  // kcal per serving, or null when the AI could not tell.
+  async function estimateCalories(recipe) {
+    if (!textReady) throw notReady()
+    const answer = await client.chatJson({
+      model: config.textModel,
+      messages: [{ role: 'system', content: CALORIES_PROMPT }, { role: 'user', content: JSON.stringify(recipe) }]
+    })
+    const calories = Math.round(Number(answer?.calories))
+    return Number.isFinite(calories) && calories >= 1 && calories <= 5000 ? calories : null
+  }
+
   // The bytes of a picture of the dish; the caller stores and checks them.
   async function makePicture(recipe) {
     if (!imageReady) throw httpError('Pictures need AI with AI_IMAGE_MODEL set', 503)
     return (await client.generateImage({ model: config.imageModel, prompt: picturePrompt(recipe) })).data
   }
 
-  return { textReady, visionReady, imageReady, structureRecipeText, structureRecipePhoto, readPantryPhoto, askChef, createRecipe, suggestIdeas, planMeals, changeRecipe, makePicture }
+  return { textReady, visionReady, imageReady, structureRecipeText, structureRecipePhoto, readPantryPhoto, askChef, createRecipe, suggestIdeas, planMeals, changeRecipe, estimateCalories, makePicture }
 }

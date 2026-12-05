@@ -36,6 +36,19 @@ export function parseDuration(value) {
   return total <= 10000 ? total : null
 }
 
+// schema.org NutritionInformation calories, per serving: "350 calories",
+// "350 kcal", 350, "1470 kJ".
+export function parseCalories(nutrition) {
+  const node = list(nutrition)[0]
+  const value = node && typeof node === 'object' ? node.calories : null
+  const raw = typeof value === 'number' ? String(value) : typeof value === 'string' ? value : ''
+  const match = /(\d+(?:[.,]\d+)?)\s*(kj|kilojoules?)?/i.exec(raw)
+  if (!match) return null
+  const amount = Number(match[1].replace(',', '.')) / (match[2] ? 4.184 : 1)
+  const calories = Math.round(amount)
+  return calories >= 1 && calories <= 5000 ? calories : null
+}
+
 // recipeYield as "4", 4, "4 servings", ["4", "4 loaves"], "Makes 24 cookies", "6-8".
 export function parseYield(value) {
   let servings = null
@@ -119,7 +132,7 @@ function sourceName(node, sourceUrl) {
 function fromPlatai(node, draft) {
   const p = node.platai
   const keep = (field) => { if (p[field] !== undefined && p[field] !== null) draft[field] = p[field] }
-  for (const field of ['servings', 'yieldText', 'prepMinutes', 'cookMinutes', 'totalMinutes', 'category', 'tags', 'rating', 'favourite', 'sourceName', 'notes']) keep(field)
+  for (const field of ['servings', 'yieldText', 'prepMinutes', 'cookMinutes', 'totalMinutes', 'calories', 'caloriesEstimated', 'category', 'tags', 'rating', 'favourite', 'sourceName', 'notes']) keep(field)
   if (Array.isArray(p.ingredients)) draft.ingredients = p.ingredients
   if (Array.isArray(p.steps)) draft.steps = p.steps
   return draft
@@ -158,6 +171,8 @@ export function recipeToDraft(node, { sourceUrl = null } = {}) {
     prepMinutes: parseDuration(node.prepTime),
     cookMinutes: parseDuration(node.cookTime),
     totalMinutes: parseDuration(node.totalTime),
+    calories: parseCalories(node.nutrition),
+    caloriesEstimated: false,
     category: mapCategory(node.recipeCategory),
     cuisine: text(list(node.recipeCuisine)[0] ?? '', LIMITS.cuisine) || null,
     tags: tags(node.keywords),

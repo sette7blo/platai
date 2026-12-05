@@ -5,6 +5,7 @@ import { pageHeading, sectionTitle } from '../shared/page-chrome.js'
 import { CATEGORIES } from './categories.js'
 import type { ChefRecipe } from '../chef/api.js'
 import { draftToPayload, type Draft, type EditableLine, type Problems } from './editor-model.js'
+import { caloriesField } from './calories-field.js'
 import { imageField, type ImageChange } from './image-field.js'
 import { ingredientEditor } from './ingredient-editor.js'
 import { stepEditor } from './step-editor.js'
@@ -28,7 +29,7 @@ const lineText = (line: EditableLine): string => [line.amount, line.unit, line.f
 
 type TextKey = { [K in keyof Draft]: Draft[K] extends string ? K : never }[keyof Draft]
 
-const FIELDS = ['name', 'description', 'servings', 'yieldText', 'prepMinutes', 'cookMinutes', 'totalMinutes', 'category',
+const FIELDS = ['name', 'description', 'servings', 'yieldText', 'prepMinutes', 'cookMinutes', 'totalMinutes', 'calories', 'category',
   'cuisine', 'tags', 'rating', 'sourceUrl', 'sourceName', 'notes', 'ingredients', 'steps']
 
 export function mountRecipeForm(main: HTMLElement, context: PageContext, options: RecipeFormOptions): void {
@@ -150,6 +151,11 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
         field('Prep', text('prepMinutes', minutes), 'prepMinutes'),
         field('Cook', text('cookMinutes', minutes), 'cookMinutes'),
         field('Total', text('totalMinutes', minutes), 'totalMinutes', 'Empty: prep + cook.'))),
+    section('recipe-energy', 'Calories',
+      caloriesField(draft, errorSlot('calories'), context.capabilities.ai ? () => {
+        const recipe = describe()
+        return recipe && { ...recipe, recipeYield: `${draft.servings.trim() || '4'} servings` }
+      } : null)),
     image ? section('recipe-image', 'Image', image.element) : null,
     section('recipe-ingredients', 'Ingredients', ingredients.element),
     section('recipe-steps', 'Steps', steps.element),
