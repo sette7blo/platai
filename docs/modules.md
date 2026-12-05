@@ -306,8 +306,9 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   - `/api/chef` `{ messages: [{ role, content }], useKitchen?, recipe?: slug }`
     -> `{ reply, recipe }`. Up to 40 messages of 4000 characters, the last
     from the user; the oldest go first past 24000 characters.
-  - `/api/chef/create` `{ idea, servings?, maxMinutes?, pantry?: only |
-    mostly | any, avoid?, useKitchen?, exclude?: names }` -> `{ recipe, note }`.
+  - `/api/chef/create` `{ idea, servings?, maxMinutes?, method?: slow-cooker |
+    make-ahead, pantry?: only | mostly | any, avoid?, useKitchen?, exclude?:
+    names }` -> `{ recipe, note }`.
   - `/api/chef/ideas` -> `{ ideas: [{ name, why, missing, library, slug }] }`;
     always reads the kitchen; `slug` when the name matches a library recipe.
   - `/api/chef/change` `{ recipe: slug | Recipe, change, useKitchen? }` ->

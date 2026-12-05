@@ -21,7 +21,7 @@ When your answer gives one complete recipe, also put it in "recipe" as ${RECIPE_
 When there is a recipe, "reply" is one or two sentences introducing it: never repeat its ingredients or steps there, the app shows the recipe itself.`
 
 export const CREATE_PROMPT = `${VOICE}
-Write one original recipe for the request in the user message. Follow its servings, time limit and things to avoid exactly.
+Write one original recipe for the request in the user message. Follow its servings, time limit, method and things to avoid exactly.
 Pantry rule from the request: "only" means use only foods in the pantry, plus water, salt, pepper and cooking oil; "mostly" means build the dish around pantry foods and add at most 4 other ingredients; "any" means ignore the pantry.
 Answer with one JSON object: {"recipe": ${RECIPE_SHAPE}, "note": "one short sentence on what to buy, or an empty string"}.`
 

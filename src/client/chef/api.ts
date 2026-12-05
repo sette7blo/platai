@@ -26,6 +26,7 @@ export interface CreateRequest {
   idea: string
   servings?: number
   maxMinutes?: number
+  method?: 'slow-cooker' | 'make-ahead'
   pantry?: 'only' | 'mostly' | 'any'
   avoid?: string
   useKitchen: boolean

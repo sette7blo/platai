@@ -4,7 +4,8 @@ import { createRecipe, type CreateRequest } from './api.js'
 import { errorMessage, errorText, working, type Chef } from './context.js'
 import { recipeCard } from './recipe-card.js'
 
-const TIMES: Array<[string, number | undefined]> = [['Any time', undefined], ['30 min', 30], ['1 hour', 60]]
+const TIMES: Array<[string, number | undefined]> = [['15 min', 15], ['30 min', 30], ['45 min', 45], ['1 hour', 60], ['2 hours', 120], ['Any time', undefined]]
+const METHODS: Array<[string, CreateRequest['method']]> = [['Any way', undefined], ['Slow cooker', 'slow-cooker'], ['Make ahead', 'make-ahead']]
 const PANTRY: Array<[string, CreateRequest['pantry']]> = [['Only what I have', 'only'], ['Mostly what I have', 'mostly'], ['Anything', 'any']]
 
 function choices<T>(name: string, options: Array<[string, T]>, initial: T, onPick: (value: T) => void): HTMLElement {
@@ -65,6 +66,8 @@ export function showCreateForm(chef: Chef, idea = ''): void {
       el('div', { class: 'field' }, el('label', { class: 'field-label', for: 'chef-servings', text: 'Servings' }), servings),
       el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Time' }),
         choices('Time', TIMES, request.maxMinutes, (value) => { request.maxMinutes = value }))),
+    el('div', { class: 'field' }, el('span', { class: 'field-label', text: 'Cooking' }),
+      choices('Cooking', METHODS, request.method, (value) => { request.method = value })),
     pantryField,
     el('div', { class: 'field' }, el('label', { class: 'field-label', for: 'chef-avoid', text: 'Avoid or diet' }), avoid),
     problem,
