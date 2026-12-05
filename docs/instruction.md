@@ -221,7 +221,6 @@ reviewed.
 | Platai export | No | The export format of section 13; restores everything except personal notes if the user chooses |
 | Text | Yes | Pasted recipe text, structured by the AI |
 | Photo | Yes, with vision | A photo of a recipe card or page |
-| RSS feed | No | Later milestone; feed items become inbox items |
 
 URL fetching follows the remote content rules in `docs/security.md` (timeouts,
 size limits, no private network addresses unless allowed).
