@@ -439,8 +439,10 @@ approves it). Exports the pending count badge for Recipes. The manifest's
 never fetched without a tap. Recipe slugs `new` and `inbox` are reserved.
 
 Plan (`src/client/plan/`): `/plan?week=` (`week-page.ts`; days stacked on
-phones, a grid of day cards on wide screens; previous, next, This week, save
-and apply templates, clear week) and `/today` (also `/`, `today-page.ts`:
+phones, a grid of day cards on wide screens; a week bar with previous, next
+and the dates, which go back to this week when another is shown; Suggest
+meals and Plan with Chef side by side; the More button opens `week-menu.ts`
+with save and apply templates and clear week) and `/today` (also `/`, `today-page.ts`:
 today's entries by slot with Open, Cook and Cooked, else the next planned day,
 and the inbox count from the Recipes badge). Entry cards and their action
 sheet (move, copy, servings, cooked, remove; no hover or drag) are in

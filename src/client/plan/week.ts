@@ -61,6 +61,16 @@ export function formatWeek(from: string): string {
   return from.slice(5, 7) === to.slice(5, 7) ? `${format(from, false)} - ${format(to, true)}` : `${format(from, true)} - ${format(to, true)}`
 }
 
+// A week next to the current one, in words: "This week", "Next week",
+// "In 3 weeks", "2 weeks ago".
+export function relativeWeek(week: string, current: string): string {
+  const weeks = Math.round((toUtc(week) - toUtc(current)) / (7 * DAY_MS))
+  if (weeks === 0) return 'This week'
+  if (weeks === 1) return 'Next week'
+  if (weeks === -1) return 'Last week'
+  return weeks > 0 ? `In ${weeks} weeks` : `${-weeks} weeks ago`
+}
+
 export interface SlotGroup {
   key: string
   label: string

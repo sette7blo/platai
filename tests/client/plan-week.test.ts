@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import type { MealSlot, PlanEntry } from '../../src/client/plan/api.js'
-import { addDays, filledSlots, formatDay, formatWeek, groupDay, isDate, readWeek, startOfWeek, todayIn, weekDays } from '../../src/client/plan/week.js'
+import { addDays, filledSlots, formatDay, formatWeek, groupDay, isDate, readWeek, relativeWeek, startOfWeek, todayIn, weekDays } from '../../src/client/plan/week.js'
 
 const SLOTS: MealSlot[] = [
   { key: 'breakfast', label: 'Breakfast', hidden: false },
@@ -43,6 +43,11 @@ test('days and weeks are labelled without the device time zone shifting them', (
   assert.equal(formatDay('2026-03-02', 'long'), 'Monday 2 March')
   assert.equal(formatWeek('2026-03-02'), '2 - 8 Mar')
   assert.equal(formatWeek('2026-03-30'), '30 Mar - 5 Apr')
+  assert.equal(relativeWeek('2026-03-02', '2026-03-02'), 'This week')
+  assert.equal(relativeWeek('2026-03-09', '2026-03-02'), 'Next week')
+  assert.equal(relativeWeek('2026-02-23', '2026-03-02'), 'Last week')
+  assert.equal(relativeWeek('2026-03-30', '2026-03-02'), 'In 4 weeks')
+  assert.equal(relativeWeek('2026-02-16', '2026-03-02'), '2 weeks ago')
 })
 
 test('a day groups entries by slot order, hidden slots only when used, unknown slots last', () => {

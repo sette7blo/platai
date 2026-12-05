@@ -244,6 +244,9 @@ size limits, no private network addresses unless allowed).
 - Entries can be moved between days and slots, and copied.
 - A week can be saved as a template and applied to another week.
 - "Clear week" removes a week's entries after confirmation.
+- The page shows the week's dates between previous and next (tapping the dates
+  goes back to this week), the two ways of filling it (Suggest meals, Plan
+  with Chef), and keeps templates and Clear week behind a More button.
 
 ## 8.3 Cooked
 

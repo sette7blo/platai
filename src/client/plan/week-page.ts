@@ -3,6 +3,7 @@ import { el, icon } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
+import { openWeekMenu } from './week-menu.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { clearRange, getPlanProfile, listPlan, type PlanEntry, type PlanProfile } from './api.js'
 import { openAddEntrySheet } from './entry-sheet.js'
@@ -11,7 +12,7 @@ import { openSuggestMeals } from './suggest-sheet.js'
 import { openChef } from '../chef/chef-sheet.js'
 import { openPlan } from '../chef/plan-view.js'
 import { openApplyTemplate, openSaveTemplate } from './templates-sheet.js'
-import { addDays, formatDay, formatWeek, groupDay, readWeek, todayIn, weekDays } from './week.js'
+import { addDays, formatDay, formatWeek, groupDay, readWeek, relativeWeek, todayIn, weekDays } from './week.js'
 
 function weekSkeleton(): HTMLElement {
   return loadingRegion('Loading the week', 'plan-week', ...Array.from({ length: 4 }, () =>
@@ -68,31 +69,28 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
   }
 
   function draw(): void {
+    const current = readWeek(null, today, profile.weekStart)
     const previous = iconButton('back', 'Previous week')
     const next = iconButton('chevronRight', 'Next week')
     previous.addEventListener('click', () => goToWeek(addDays(week, -7)))
     next.addEventListener('click', () => goToWeek(addDays(week, 7)))
-    const current = readWeek(null, today, profile.weekStart)
-    const thisWeek = el('button', { type: 'button', class: 'button button--small', text: 'This week', disabled: week === current })
-    thisWeek.addEventListener('click', () => goToWeek(current))
+    // The dates between the arrows; away from this week, a tap goes back.
+    const away = week !== current
+    const range = el('button', { type: 'button', class: 'plan-range', disabled: !away, title: away ? 'Go to this week' : null },
+      el('span', { class: 'plan-range-dates', text: formatWeek(week) }),
+      el('span', { class: 'plan-range-when', text: away ? `${relativeWeek(week, current)} · back to this week` : 'This week' }))
+    range.addEventListener('click', () => goToWeek(current))
 
-    const suggest = el('button', { type: 'button', class: 'button button--small button--accent' }, icon(ICONS.sparkle, 16), 'Suggest meals')
+    const suggest = el('button', { type: 'button', class: 'button button--accent' }, icon(ICONS.sparkle, 18), 'Suggest meals')
     suggest.addEventListener('click', () => openSuggestMeals(week, profile.mealSlots, (message) => {
       say(message)
       void load()
     }))
     // Chef plans with AI; Suggest meals is the quick rules-only fill.
-    const chef = context.capabilities.ai ? el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.chef, 16), 'Plan with Chef') : null
+    const chef = context.capabilities.ai ? el('button', { type: 'button', class: 'button' }, icon(ICONS.chef, 18), 'Plan with Chef') : null
     chef?.addEventListener('click', () => openChef(context.capabilities, openPlan))
-    const save = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.download, 16), 'Save as template')
-    save.addEventListener('click', () => openSaveTemplate(week, (message) => say(message)))
-    const apply = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.copy, 16), 'Apply template')
-    apply.addEventListener('click', () => openApplyTemplate(week, (message, skipped) => {
-      say(message, skipped.length ? ['Skipped:', ...skipped] : [])
-      void load()
-    }))
-    const clear = el('button', { type: 'button', class: 'button button--small button--quiet recipe-delete' }, icon(ICONS.trash, 16), 'Clear week')
-    clear.addEventListener('click', async () => {
+
+    const clearWeek = async (): Promise<void> => {
       if (!window.confirm(`Remove every meal planned for ${formatWeek(week)}?`)) return
       try {
         const { removed } = await clearRange(week, addDays(week, 6))
@@ -101,12 +99,23 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
       } catch (problem) {
         say(problem instanceof ApiError ? problem.message : 'The week could not be cleared.')
       }
-    })
+    }
+    const more = iconButton('more', 'More for this week')
+    more.addEventListener('click', () => openWeekMenu(formatWeek(week), {
+      save: () => openSaveTemplate(week, (message) => say(message)),
+      apply: () => openApplyTemplate(week, (message, skipped) => {
+        say(message, skipped.length ? ['Skipped:', ...skipped] : [])
+        void load()
+      }),
+      clear: () => void clearWeek()
+    }))
 
     main.replaceChildren(
-      pageHeading(context, { title: 'Plan', eyebrow: formatWeek(week) }),
-      el('div', { class: 'plan-toolbar' }, el('div', { class: 'row' }, previous, thisWeek, next), el('div', { class: 'row' }, suggest, chef ?? '', save, apply, clear)),
-      status,
+      pageHeading(context, { title: 'Plan', actions: [more] }),
+      el('div', { class: 'plan-toolbar' },
+        el('div', { class: 'plan-weekbar' }, previous, range, next),
+        el('div', { class: `plan-fill${chef ? '' : ' plan-fill--one'}` }, suggest, chef ?? '')),
+    status,
       grid)
     grid.replaceChildren(weekSkeleton())
     void load()
