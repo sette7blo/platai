@@ -88,7 +88,7 @@ test('create sends the request with the kitchen and returns the recipe', () => w
     assert.match(requests[1].body.messages[1].content, /Make something different from: Cabbage Stir Fry$/)
     assert.doesNotMatch(requests[1].body.messages[0].content, /cabbage/)
     assert.match(requests[1].body.messages[1].content, /Pantry: any/)
-    for (const body of [{}, { idea: ' ' }, { idea: 'x', pantry: 'some' }, { idea: 'x', servings: 0 }, { idea: 'x', maxMinutes: 2 }, { idea: 'x'.repeat(301) }, { idea: 'x', exclude: 'a' }, { idea: 'x', exclude: [1] }]) {
+    for (const body of [{}, { idea: ' ' }, { idea: 'x', pantry: 'some' }, { idea: 'x', servings: 0 }, { idea: 'x', maxMinutes: 2 }, { idea: 'x', method: 'grill' }, { idea: 'x'.repeat(301) }, { idea: 'x', exclude: 'a' }, { idea: 'x', exclude: [1] }]) {
       await rejects400(service.create(body))
     }
   })
@@ -178,5 +178,14 @@ test('an inbox item can take a new picture or lose it', () => withAi(() => ({}),
     for (const bad of ['/media/recipes/nothere-0123456789abcdef.jpg', 'https://example.com/a.jpg', 5]) {
       assert.throws(() => importService.updateItem(item.id, { image: bad }), (error) => error.statusCode === 400)
     }
+  })
+}))
+
+test('create can ask for a slow cooker or make-ahead recipe', () => withAi(() => ({ recipe: RECIPE }), async ({ baseUrl, requests }) => {
+  await withChef(baseUrl, async ({ service }) => {
+    await service.create({ idea: 'pulled pork', maxMinutes: 30, method: 'slow-cooker', useKitchen: false })
+    assert.match(requests[0].body.messages[1].content, /Time limit: 30 minutes of hands-on work\nMethod: slow cooker: about 15 minutes of hands-on work/)
+    await service.create({ idea: 'lasagna', maxMinutes: 120, method: 'make-ahead', useKitchen: false })
+    assert.match(requests[1].body.messages[1].content, /Time limit: 120 minutes in total\nMethod: make ahead/)
   })
 }))

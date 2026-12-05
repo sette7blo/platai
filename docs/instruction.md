@@ -392,8 +392,10 @@ A round chef button (a chef hat and a whisk) floats in the corner of every
 page while AI is available. It opens Chef on four choices:
 
 - **Create a recipe**: what you would like, servings (the household's by
-  default), a time limit, how much to use the pantry (only, mostly, anything)
-  and what to avoid. The result is a full recipe card; "Try another" asks for
+  default), a time limit (15, 30 or 45 minutes, 1 or 2 hours, or any), a way
+  of cooking (slow cooker, where the limit is the hands-on time, or make
+  ahead), how much to use the pantry (only, mostly, anything) and what to
+  avoid. The result is a full recipe card; "Try another" asks for
   something different, "Change something" reworks it.
 - **What can I cook now?**: three ideas from the pantry and the library, the
   user's own recipes first, each with what is missing. A library idea opens

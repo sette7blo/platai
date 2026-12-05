@@ -8,6 +8,13 @@ import {
   PANTRY_RULES, readBody, readFlag, readMessages, readRecipe, readText, readWholeNumber
 } from './validation.js'
 
+// A way of cooking that a time limit cannot say: hands-off for hours, or
+// cooked ahead and served later.
+const METHODS = {
+  'slow-cooker': 'slow cooker: about 15 minutes of hands-on work, then hours in the slow cooker',
+  'make-ahead': 'make ahead: cooked in advance and kept in the fridge, quick to serve or reheat'
+}
+
 const PANTRY_TEXT = {
   only: 'only what is in the pantry',
   mostly: 'mostly what is in the pantry',
@@ -51,6 +58,10 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     const servings = readWholeNumber(body.servings, 'servings', 1, 50) ?? defaultServings()
     const maxMinutes = readWholeNumber(body.maxMinutes, 'maxMinutes', 5, 1440)
     const avoid = readText(body.avoid, 'avoid', 300)
+    if (body.method !== undefined && body.method !== null && !Object.hasOwn(METHODS, body.method)) {
+      throw httpError(`method must be one of: ${Object.keys(METHODS).join(', ')}`, 400)
+    }
+    const method = body.method ? METHODS[body.method] : null
     const useKitchen = readFlag(body.useKitchen, 'useKitchen', true)
     // "Try another" names what was already shown.
     if (body.exclude !== undefined && (!Array.isArray(body.exclude) || body.exclude.length > 5)) throw httpError('exclude must be a list of at most 5 names', 400)
@@ -60,7 +71,9 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     const request = [
       `Dish: ${idea}`,
       `Servings: ${servings}`,
-      `Time limit: ${maxMinutes ? `${maxMinutes} minutes in total` : 'none'}`,
+      // A slow cooker takes hours whatever the limit; the limit is the work.
+      `Time limit: ${maxMinutes ? `${maxMinutes} minutes ${body.method === 'slow-cooker' ? 'of hands-on work' : 'in total'}` : 'none'}`,
+      ...(method ? [`Method: ${method}`] : []),
       `Avoid: ${avoid || 'nothing'}`,
       `Pantry: ${useKitchen ? `${pantry} (${PANTRY_TEXT[pantry]})` : 'any (ignore the pantry)'}`,
       ...(exclude.length ? [`Make something different from: ${exclude.join('; ')}`] : [])
