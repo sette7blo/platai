@@ -27,6 +27,11 @@ export function createPantryRoutes(pantryService) {
       return methodNotAllowed(res)
     }
 
+    if (url.pathname === '/api/pantry/batch') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 201, pantryService.addItems(await readJsonBody(req)))
+      return true
+    }
     if (url.pathname === '/api/pantry/remove') {
       if (req.method !== 'POST') return methodNotAllowed(res)
       sendJson(res, 200, pantryService.removeItems(await readJsonBody(req)))

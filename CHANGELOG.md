@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Pictures of dishes: set `AI_IMAGE_MODEL` to an image generation model and Chef's recipes get "Make a picture"; the picture is saved with the recipe. "Make a picture" is also in the recipe editor's Image section (to add or replace a photo), on the inbox review (with Remove picture) and on a recipe page without a photo. Pictures are made only when asked, since each one is billed by the provider.
 - AI: a request the AI service declines now says so, instead of reporting a refused API key.
 - Pantry: "Select" lets you tick several items and remove them at once, and "Clear pantry" at the end of the list empties it, keeping staples unless you untick that. API: `POST /api/pantry/remove`, `POST /api/pantry/clear`.
+- Pantry: "Add from a photo" (with an AI vision model) lists the food Chef sees in a photo of a cupboard, fridge or freezer, as lines like "3 cans chickpeas". Tick and correct them, add more photos, then add them in one go; foods already in the pantry start unticked so their amounts are kept. API: `POST /api/chef/pantry-photo`, `POST /api/pantry/batch`.
 - Recipe page: Cook mode, Add to plan and Mark cooked fit on one row on a phone. Cook mode shows it is on by its filled button and a check.
 
 ## [v0.4.0] - 2026-12-04

@@ -1,4 +1,5 @@
-import { readJsonBody, sendJson } from '../shared/http.js'
+import { readJsonBody, readRequestBuffer, sendJson } from '../shared/http.js'
+import { MAX_PHOTO_BYTES } from './pantry-photo.js'
 
 export function createChefRoutes(chefService) {
   const actions = {
@@ -11,6 +12,15 @@ export function createChefRoutes(chefService) {
   }
 
   async function handle(req, res, url) {
+    if (url.pathname === '/api/chef/pantry-photo') {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { error: 'Method not allowed' })
+        return true
+      }
+      const buffer = await readRequestBuffer(req, { maxBytes: MAX_PHOTO_BYTES, tooLargeMessage: 'The photo must be 10 MB or smaller' })
+      sendJson(res, 200, await chefService.pantryPhoto(buffer))
+      return true
+    }
     const action = actions[url.pathname]
     const saving = url.pathname === '/api/chef/save'
     if (!action && !saving) return false

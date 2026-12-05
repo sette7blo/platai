@@ -222,7 +222,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   the stock is added to it; `PATCH|DELETE /api/pantry/:id`;
   `POST /api/pantry/remove` `{ ids }` (1 to 500, in one transaction, ids no
   longer there skipped) and `POST /api/pantry/clear` `{ keepStaples? }`,
-  both -> `{ removed }`.
+  both -> `{ removed }`; `POST /api/pantry/batch` `{ items: [{ text } | {
+  food, ... }] }` (1 to 100, all or none) -> `201 { items, created }`.
+- `matchFoods(names)` -> `[{ food, item }]`: each name as the catalog writes
+  it, with its pantry item or null; nothing is created (chef's pantry photo).
 - Service contract for groceries: `addStock({ foodId, quantity, unit })`
   (sums amounts that convert, otherwise "have some") and
   `coverage({ foodId, quantity, unit })` -> `{ covered: 'full' | 'partial' |
@@ -323,6 +326,11 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   - `/api/chef/picture` `{ recipe: slug | Recipe }` -> `{ image }`, stored in
     `/media/recipes/` (swept after a day if nothing uses it). 503 without
     `AI_IMAGE_MODEL`.
+  - `/api/chef/pantry-photo`, the photo as the raw body (JPEG, PNG or WebP,
+    10 MB) -> `{ items: [{ text, food, inPantry }] }`, at most 60 foods, one
+    line each; 503 without `AI_VISION_MODEL`, 422 when no food is seen.
+    Writes nothing; the client adds the lines kept with `POST
+    /api/pantry/batch`. `chef/pantry-photo.js` checks the answer.
   - `/api/chef/save` `{ recipe: Recipe, image? }` -> `201 { item }`, an inbox
     item with source `chef` (`importChefRecipe`); `image` must be a stored
     picture.
@@ -376,7 +384,9 @@ Pantry (`src/client/pantry/`): items by shopping category, an add field
 that takes a line ("2 kg flour"), search and a staples filter, and a sheet
 per item for amount, unit, note and staple. Select mode turns rows into
 checkboxes with Select all and Remove; Clear pantry, at the end, empties it
-with staples kept unless unticked.
+with staples kept unless unticked. With AI vision, Add from a photo
+(`photo-sheet.ts`) lists what Chef read from one or more photos as editable,
+ticked lines, and adds the ticked ones in one request.
 
 Settings has a Foods row (`settings/foods.ts`): search the catalog, open a
 food to rename it or change its category, or merge it into another food

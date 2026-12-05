@@ -4,7 +4,7 @@
 // and, when the user allows it, a summary of the kitchen (ADR 007); for a
 // picture, the recipe's name, description and ingredients.
 import { httpError } from '../shared/http.js'
-import { CHANGE_PROMPT, CHAT_PROMPT, CREATE_PROMPT, IDEAS_PROMPT, PLAN_PROMPT, picturePrompt } from './chef-prompts.js'
+import { CHANGE_PROMPT, CHAT_PROMPT, CREATE_PROMPT, IDEAS_PROMPT, PANTRY_PHOTO_PROMPT, PLAN_PROMPT, picturePrompt } from './chef-prompts.js'
 import { createAiClient } from './client.js'
 
 const RECIPE_RULES = `Answer with one JSON object: a schema.org Recipe with these fields when known:
@@ -57,6 +57,24 @@ export function createAiService(config, { fetch } = {}) {
       ]
     })
     return toRecipe(answer, 'photo')
+  }
+
+  // The foods seen in a photo, as the AI listed them; the chef feature
+  // checks each one.
+  async function readPantryPhoto({ data, mediaType }) {
+    if (!visionReady) throw httpError('Reading a pantry photo needs AI with AI_VISION_MODEL set', 503)
+    const answer = await client.chatJson({
+      model: config.visionModel,
+      messages: [
+        { role: 'system', content: PANTRY_PHOTO_PROMPT },
+        { role: 'user', content: [
+          { type: 'text', text: 'Here is the photo.' },
+          { type: 'image_url', image_url: { url: `data:${mediaType};base64,${data.toString('base64')}` } }
+        ] }
+      ]
+    })
+    if (!Array.isArray(answer?.items)) throw httpError('The AI answer could not be read', 502)
+    return answer.items
   }
 
   const notReady = () => httpError('AI is not set up: set AI_ENABLED, AI_BASE_URL and AI_TEXT_MODEL', 503)
@@ -135,5 +153,5 @@ export function createAiService(config, { fetch } = {}) {
     return (await client.generateImage({ model: config.imageModel, prompt: picturePrompt(recipe) })).data
   }
 
-  return { textReady, visionReady, imageReady, structureRecipeText, structureRecipePhoto, askChef, createRecipe, suggestIdeas, planMeals, changeRecipe, makePicture }
+  return { textReady, visionReady, imageReady, structureRecipeText, structureRecipePhoto, readPantryPhoto, askChef, createRecipe, suggestIdeas, planMeals, changeRecipe, makePicture }
 }
