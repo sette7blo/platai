@@ -9,7 +9,7 @@ import { openAddEntrySheet } from './entry-sheet.js'
 import { planEntryCard, type EntryContext } from './entry-view.js'
 import { openSuggestMeals } from './suggest-sheet.js'
 import { openChef } from '../chef/chef-sheet.js'
-import { showPlanForm } from '../chef/plan-view.js'
+import { openPlan } from '../chef/plan-view.js'
 import { openApplyTemplate, openSaveTemplate } from './templates-sheet.js'
 import { addDays, formatDay, formatWeek, groupDay, readWeek, todayIn, weekDays } from './week.js'
 
@@ -83,7 +83,7 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
     }))
     // Chef plans with AI; Suggest meals is the quick rules-only fill.
     const chef = context.capabilities.ai ? el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.chef, 16), 'Plan with Chef') : null
-    chef?.addEventListener('click', () => openChef(context.capabilities, showPlanForm))
+    chef?.addEventListener('click', () => openChef(context.capabilities, openPlan))
     const save = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.download, 16), 'Save as template')
     save.addEventListener('click', () => openSaveTemplate(week, (message) => say(message)))
     const apply = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.copy, 16), 'Apply template')

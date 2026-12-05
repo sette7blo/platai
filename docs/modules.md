@@ -385,7 +385,7 @@ food to rename it or change its category, or merge it into another food
 Chef (`src/client/chef/`): `mountChefButton(capabilities)` adds the round
 button. `chef-sheet.ts` is the sheet: a start screen with the five choices
 and "Use my kitchen" (kept in `localStorage`), and a stack of views with
-Back. Views: `create-view.ts`, `ideas-view.ts`, `plan-view.ts` (Plan my meals, also opened by "Plan with Chef" on the Plan page through `openChef(capabilities, showPlanForm)`), `change-view.ts` (a recipe
+Back. Views: `create-view.ts`, `ideas-view.ts`, `plan-view.ts` (Plan my meals, kept in `sessionStorage` by `plan-store.ts`, which the inbox review tells about an approved dish; also opened by "Plan with Chef" on the Plan page through `openChef(capabilities, showPlanForm)`), `change-view.ts` (a recipe
 picker unless on a recipe page) and `chat-view.ts` (conversation in
 `sessionStorage`). `recipe-card.ts` is the full card with its actions; saving
 raises `platai:refresh-badges`, which the shell listens for. Links close the

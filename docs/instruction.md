@@ -404,14 +404,16 @@ page while AI is available. It opens Chef on five choices:
 - **Plan my meals** (also "Plan with Chef" on the Plan page): days (the rest
   of this week, or next week when two days or fewer are left), meals (the
   shown meal slots, Dinner by default), Use what I have, Quick on weeknights
-  (30 minutes Monday to Thursday), Include 1 new recipe to try, and wishes
+  (45 minutes Monday to Thursday), Include 1 new recipe to try, and wishes
   ("pizza on Friday"). Chef plans only meals that are empty, from library
   recipes whose category fits the meal, avoiding repeats and what was cooked
   in the last two weeks; a lunch can be leftovers of the dinner the day
   before. Each meal shows why, with Swap and Remove; a meal Chef left empty
   has "Fill it". "Add to plan" adds the library recipes and leftovers (as a
   note). A new dish is not added: "Write it" opens it as a recipe to save to
-  the inbox and plan once approved. It always reads the kitchen.
+  the inbox; approving it there brings Chef back to the plan with the dish
+  ready to add. The plan is kept for the browser tab ("Continue your meal
+  plan"; "New plan" starts again). It always reads the kitchen.
 - **Change a recipe**: one of the user's recipes (the open one on a recipe
   page) made vegetarian, vegan, lighter, dairy- or gluten-free,
   kid-friendly, halved, doubled, for the Instant Pot or slow cooker, with
