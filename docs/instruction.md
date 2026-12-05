@@ -222,6 +222,12 @@ reviewed.
 | Text | Yes | Pasted recipe text, structured by the AI |
 | Photo | Yes, with vision | A photo of a recipe card or page |
 
+A recipe that gives no cook time and no total time gets the times named in its
+steps added up as its cook time (the upper end of a range, "3 minutes per side"
+twice, plus about 10 minutes to come up to pressure for a pressure cooker). One
+read by the AI (text or photo) without a prep time gets the AI's estimate of
+the hands-on preparation. Either is flagged on the review; the total follows.
+
 URL fetching follows the remote content rules in `docs/security.md` (timeouts,
 size limits, no private network addresses unless allowed).
 

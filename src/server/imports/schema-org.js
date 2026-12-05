@@ -3,6 +3,7 @@
 // to the recipe limits; approving the draft validates it again.
 import { parseIngredientLine } from '../ingredients/parse.js'
 import { plainText } from './html-text.js'
+import { stepsMinutes } from './step-times.js'
 
 const LIMITS = { name: 200, description: 2000, yieldText: 100, cuisine: 60, sourceName: 200, notes: 5000, ingredients: 100, line: 300, steps: 60, step: 2000, group: 100, tags: 20, tag: 30 }
 
@@ -124,6 +125,26 @@ function fromPlatai(node, draft) {
   return draft
 }
 
+// A recipe that gives no cooking time gets the times its steps name, added
+// up; one without a prep time gets the AI's estimate when an AI read it.
+// Either is flagged for the review. The total follows from the two.
+function estimateTimes(node, draft, warnings) {
+  if (draft.cookMinutes === null && draft.totalMinutes === null) {
+    const counted = stepsMinutes(draft.steps)
+    if (counted) {
+      draft.cookMinutes = counted.minutes
+      warnings.push(`Cook time added up from the steps (${counted.minutes} min${counted.pressure ? ', with about 10 to come up to pressure' : ''}); check it`)
+    }
+  }
+  if (draft.prepMinutes === null && draft.totalMinutes === null) {
+    const estimate = parseDuration(node.estimatedPrepTime)
+    if (estimate) {
+      draft.prepMinutes = Math.min(estimate, 240)
+      warnings.push(`Prep time estimated (${draft.prepMinutes} min); check it`)
+    }
+  }
+}
+
 // Returns { draft, warnings, imageUrl }.
 export function recipeToDraft(node, { sourceUrl = null } = {}) {
   const warnings = []
@@ -151,6 +172,8 @@ export function recipeToDraft(node, { sourceUrl = null } = {}) {
   // a deliberate note, not a parsing failure.
   const isPlatai = Boolean(node.platai && typeof node.platai === 'object' && !Array.isArray(node.platai))
   if (isPlatai) fromPlatai(node, draft)
+
+  if (!isPlatai) estimateTimes(node, draft, warnings)
 
   if (!text(node.name, LIMITS.name)) warnings.push('The recipe has no name')
   if (draft.ingredients.length > LIMITS.ingredients) {
