@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - AI: a request the AI service declines now says so, instead of reporting a refused API key.
 - Pantry: "Select" lets you tick several items and remove them at once, and "Clear pantry" at the end of the list empties it, keeping staples unless you untick that. API: `POST /api/pantry/remove`, `POST /api/pantry/clear`.
 - Pantry: "Add from a photo" (with an AI vision model) lists the food Chef sees in a photo of a cupboard, fridge or freezer, as lines like "3 cans chickpeas". Tick and correct them, add more photos, then add them in one go; foods already in the pantry start unticked so their amounts are kept. API: `POST /api/chef/pantry-photo`, `POST /api/pantry/batch`.
+- Plan: a tidier top. The week's dates sit between the arrows (tap them to go back to this week), Suggest meals and Plan with Chef share one row, and Save as template, Apply template and Clear week moved to the ... button beside the title.
 - Recipe page: Cook mode, Add to plan and Mark cooked fit on one row on a phone. Cook mode shows it is on by its filled button and a check.
 
 ## [v0.4.0] - 2026-12-04

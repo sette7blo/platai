@@ -1,6 +1,32 @@
 /* Plan and Today: days stacked on phones, a grid of days on wide screens. */
 
-.plan-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-4); }
+.plan-toolbar { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+/* The week: arrows either side of the dates; the dates go back to this week. */
+.plan-weekbar { display: flex; align-items: center; gap: var(--space-2); padding: 4px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.plan-weekbar .icon-button { flex: none; border-color: transparent; background: transparent; }
+.plan-range { display: grid; flex: 1; gap: 2px; justify-items: center; min-width: 0; min-height: var(--touch); padding: 4px var(--space-2); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text); font: inherit; cursor: pointer; }
+.plan-range:disabled { cursor: default; }
+.plan-range:not(:disabled):hover { background: var(--color-surface-strong); }
+.plan-range-dates { font-size: var(--text-body); font-weight: var(--weight-bold); }
+.plan-range-when { color: var(--color-muted-strong); font-size: var(--text-meta); }
+.plan-range:not(:disabled) .plan-range-when { color: var(--color-accent); font-weight: var(--weight-medium); }
+/* The two ways of filling the week, side by side. */
+.plan-fill { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.plan-fill--one { grid-template-columns: minmax(0, 1fr); }
+.plan-fill .button { padding: 0 var(--space-2); }
+@media (min-width: 720px) {
+  .plan-toolbar { grid-template-columns: minmax(280px, 380px) auto; justify-content: space-between; align-items: center; }
+  .plan-fill { grid-template-columns: repeat(2, auto); }
+}
+/* More for this week: a list of actions in a sheet. */
+.plan-menu { display: grid; gap: 4px; }
+.plan-menu-item { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+.plan-menu-item:hover, .plan-menu-item:focus-visible { background: var(--color-surface-strong); }
+.plan-menu-item svg { flex: none; color: var(--color-muted-strong); }
+.plan-menu-item--danger, .plan-menu-item--danger svg { color: var(--color-danger); }
+.plan-menu-text { display: grid; gap: 2px; }
+.plan-menu-label { font-weight: var(--weight-medium); }
+.plan-menu-hint { color: var(--color-muted-strong); font-size: var(--text-meta); }
 .plan-status:empty { display: none; }
 .plan-status { margin-bottom: var(--space-3); }
 .plan-skipped { margin: var(--space-2) 0 0; padding-left: 1.1em; font-size: var(--text-meta); }
