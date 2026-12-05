@@ -51,6 +51,14 @@ Adjust the name when the dish changes (such as "Vegetarian Chili"). When scaling
 When a kitchen summary is given and the change is about missing ingredients, use what the pantry has.
 Answer with one JSON object: {"recipe": ${RECIPE_SHAPE}, "changes": ["a short line for each thing you changed, at most 6; only real changes"]}.`
 
+// Reading a photo of a cupboard, fridge or freezer into pantry items.
+export const PANTRY_PHOTO_PROMPT = `You look at a photo of a kitchen cupboard, shelf, fridge or freezer and list the food in it, for the user's pantry list.
+List only food and drink ingredients you can identify: read the labels. Skip what you cannot tell, anything that is not food, and containers whose contents you cannot see. Never list a food that is not in the photo.
+Name each food as a shopping list would, in English, without brands or sizes: "chickpeas", "canned tomatoes", "olive oil", "spaghetti", "eggs".
+Give a quantity only when you can count it: loose items (6 eggs, 3 lemons) with no unit, or unopened packages with the unit "can", "jar" or "package". Never guess a weight, a volume or how full something is: then the quantity and unit are null.
+One entry per food; add up packages of the same food. At most 60 entries.
+Answer with one JSON object: {"items": [{"food": "name", "quantity": 3, "unit": "can"}]}. If there is no food in the photo, answer {"items": []}.`
+
 // The picture of a dish, from the recipe alone.
 export function picturePrompt(recipe) {
   const ingredients = (Array.isArray(recipe.recipeIngredient) ? recipe.recipeIngredient : []).slice(0, 8).join('; ')

@@ -32,3 +32,13 @@
 @media (min-width: 720px) {
   .pantry-select-bar { top: var(--space-3); }
 }
+
+/* Add from a photo: the page button and the review sheet. */
+.pantry-photo { margin: calc(-1 * var(--space-1)) 0 var(--space-3); }
+.pantry-photo .is-busy, .sheet-footer .is-busy { opacity: 0.6; pointer-events: none; }
+.pantry-photo-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.pantry-photo-list:empty { display: none; }
+.pantry-photo-row { display: flex; align-items: flex-start; gap: var(--space-2); }
+.pantry-photo-row input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 12px 0 0; accent-color: var(--color-text); }
+.pantry-photo-line { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.pantry-photo-status:empty { display: none; }

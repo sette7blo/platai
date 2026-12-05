@@ -43,3 +43,19 @@ export function removePantryItems(ids: number[]): Promise<{ removed: number }> {
 export function clearPantry(keepStaples: boolean): Promise<{ removed: number }> {
   return request('/api/pantry/clear', { method: 'POST', body: { keepStaples } })
 }
+
+// A line Chef read from a photo; nothing is added until the user chooses.
+export interface PhotoItem {
+  text: string
+  food: string
+  inPantry: { id: number, quantity: number | null, unit: string | null } | null
+}
+
+export async function readPantryPhoto(photo: Blob): Promise<PhotoItem[]> {
+  return (await request<{ items: PhotoItem[] }>('/api/chef/pantry-photo', { method: 'POST', raw: photo, headers: { 'Content-Type': photo.type || 'application/octet-stream' } })).items
+}
+
+// Lines like "3 cans chickpeas", added together or not at all.
+export function addPantryItems(texts: string[]): Promise<{ items: PantryItem[], created: number }> {
+  return request('/api/pantry/batch', { method: 'POST', body: { items: texts.map((text) => ({ text })) } })
+}

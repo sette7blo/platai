@@ -2,7 +2,7 @@
 import { createPantryRepository } from '../db/repositories/pantry.js'
 import { parseIngredientLine } from '../ingredients/parse.js'
 import { canConvert, convert, getUnit } from '../ingredients/units.js'
-import { normalizeFoodName } from '../ingredients/food-names.js'
+import { foodCoreName, normalizeFoodName } from '../ingredients/food-names.js'
 import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import {
@@ -10,6 +10,7 @@ import {
 } from './validation.js'
 
 const MAX_REMOVE = 500
+const MAX_ADD = 100
 
 const round = (value) => Math.round(value * 1e6) / 1e6
 
@@ -178,6 +179,31 @@ export function createPantryService(db, { ingredientService }) {
     return { item: toItem(row), created }
   }
 
+  // Several lines at once, all or none: the review of a pantry photo.
+  function addItems(body) {
+    const list = body?.items
+    if (!Array.isArray(list) || !list.length || list.length > MAX_ADD) throw httpError(`items must be a list of 1 to ${MAX_ADD} items`, 400)
+    const added = inTransaction(db, () => list.map((entry, index) => {
+      try {
+        return addItem(entry)
+      } catch (problem) {
+        if (problem.statusCode === 400) problem.message = `Item ${index + 1}: ${problem.message}`
+        throw problem
+      }
+    }))
+    return { items: added.map((result) => result.item), created: added.filter((result) => result.created).length }
+  }
+
+  // Each name as the food catalog writes it, with its pantry item if there is
+  // one. Nothing is created.
+  function matchFoods(names) {
+    const byFood = new Map(items.list({ terms: [] }).map((row) => [row.food.toLowerCase(), toItem(row)]))
+    return names.map((name) => {
+      const food = foodCoreName(name)
+      return { food, item: byFood.get(food.toLowerCase()) ?? null }
+    })
+  }
+
   function updateItem(id, changes) {
     const current = toItem(requireItem(id))
     if (changes === null || typeof changes !== 'object' || Array.isArray(changes)) throw httpError('Body must be an object', 400)
@@ -232,5 +258,5 @@ export function createPantryService(db, { ingredientService }) {
     return { covered: 'partial', remaining: { quantity: missing, unit } }
   }
 
-  return { listItems, getItem, addItem, updateItem, removeItem, removeItems, clearItems, addStock, useStock, listFoodIds, coverage, reassignFood }
+  return { listItems, getItem, addItem, addItems, matchFoods, updateItem, removeItem, removeItems, clearItems, addStock, useStock, listFoodIds, coverage, reassignFood }
 }

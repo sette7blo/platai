@@ -9,6 +9,7 @@ import { formatAmount } from '../recipes/quantity-format.js'
 import { addPantryText, listPantry, removePantryItems, type PantryItem } from './api.js'
 import { openClearPantry } from './clear-sheet.js'
 import { openPantryItemSheet } from './item-sheet.js'
+import { pantryPhotoButton } from './photo-sheet.js'
 
 export function amountText(item: Pick<PantryItem, 'quantity' | 'unit'>): string {
   return item.quantity === null ? 'Have some' : formatAmount(item.quantity, null, item.unit, 'original')
@@ -189,7 +190,11 @@ export function renderPantryPage(main: HTMLElement, context: PageContext): () =>
     void load()
   }))
 
-  main.replaceChildren(pageHeading(context, { title: 'Pantry' }), addForm, tools, selectBar, status, list, footer)
+  const photo = context.capabilities.aiVision ? pantryPhotoButton((message) => {
+    say(message)
+    void load()
+  }) : ''
+  main.replaceChildren(pageHeading(context, { title: 'Pantry' }), addForm, photo, tools, selectBar, status, list, footer)
   void load()
   return () => { left = true }
 }

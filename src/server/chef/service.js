@@ -4,6 +4,7 @@
 // shown, then saved with a recipe or set by the user.
 import { httpError } from '../shared/http.js'
 import { kitchenSummary, recipeAsSchema, recipeDetails } from './kitchen.js'
+import { readPantryAnswer, readPhoto } from './pantry-photo.js'
 import { fittingRecipes, planCells, planContext, planWindow, readPlanAnswer, readPlanRequest } from './plan.js'
 import {
   PANTRY_RULES, readBody, readFlag, readMessages, readRecipe, readText, readWholeNumber
@@ -141,6 +142,15 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     }
   }
 
+  // The foods in a photo of a cupboard or fridge, for the user to review.
+  async function pantryPhoto(buffer) {
+    const photo = readPhoto(buffer)
+    if (!aiService?.visionReady) throw httpError('Reading a pantry photo needs AI with a vision model, which is not set up', 503)
+    const items = readPantryAnswer(await aiService.readPantryPhoto(photo), pantryService.matchFoods)
+    if (!items.length) throw httpError('No food could be made out in that photo; try one closer up, with the labels showing', 422)
+    return { items }
+  }
+
   function save(input) {
     const body = readBody(input)
     const read = readRecipe(body.recipe)
@@ -150,5 +160,5 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     return importService.importChefRecipe(read.object, { image })
   }
 
-  return { ask, create, ideas, plan, change, picture, save, kitchenSummary: kitchen }
+  return { ask, create, ideas, plan, change, picture, pantryPhoto, save, kitchenSummary: kitchen }
 }
