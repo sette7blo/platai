@@ -93,8 +93,8 @@ export function planContext({ request, cells, slots, pantry, recipes, entries, s
     `Household: ${servings} servings a meal.`,
     'Meals to plan:',
     ...cells.map((cell) => `- ${cell.date} (${weekday(cell.date)}) ${cell.slot}: a ${slotLabel(slots, cell.slot).toLowerCase()}`),
-    `Quick on weeknights: ${request.quickWeeknights ? 'yes, at most 30 minutes Monday to Thursday; longer dishes fit Friday to Sunday' : 'no'}.`,
-    `New recipes: ${request.tryNew ? 'include exactly 1 new dish that is not in the library' : 'none; use only library recipes'}.`,
+    `Quick on weeknights: ${request.quickWeeknights ? 'yes, at most 45 minutes in total Monday to Thursday (use the minutes listed in the library); longer dishes fit Friday to Sunday' : 'no'}.`,
+    `New recipes: ${request.tryNew ? 'exactly 1 meal must be a new dish that is NOT in the recipe library, with "library": false; every other meal comes from the library' : 'none; use only library recipes'}.`,
     `Wishes: ${request.notes || 'none'}.`
   ]
   if (request.swap) {

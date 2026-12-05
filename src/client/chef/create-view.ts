@@ -28,7 +28,7 @@ function choices<T>(name: string, options: Array<[string, T]>, initial: T, onPic
 
 // Writes a recipe for `request` and shows it; "Try another" asks again for
 // something different from what was shown.
-export function showCreated(chef: Chef, request: CreateRequest): void {
+export function showCreated(chef: Chef, request: CreateRequest, saved?: { onSaved: (inboxId: number) => void, text: string }): void {
   const body = el('div', { class: 'chef-result' })
   const shown: string[] = []
   chef.show({ title: 'Your recipe', body })
@@ -38,7 +38,7 @@ export function showCreated(chef: Chef, request: CreateRequest): void {
     try {
       const { recipe, note } = await createRecipe({ ...request, useKitchen: chef.useKitchen(), exclude: shown.slice(-5) })
       shown.push(recipe.name)
-      body.replaceChildren(recipeCard(chef, { recipe, note, onAnother: () => void write() }))
+      body.replaceChildren(recipeCard(chef, { recipe, note, onAnother: () => void write(), onSaved: saved?.onSaved, savedText: saved?.text }))
     } catch (problem) {
       const retry = el('button', { type: 'button', class: 'button', text: 'Try again' })
       retry.addEventListener('click', () => void write())

@@ -149,3 +149,4 @@ a.chef-plan-name:hover { text-decoration: underline; }
 .chef-plan-footer { display: grid; width: 100%; }
 .chef-plan-meal--open { border-style: dashed; background: transparent; }
 .chef-plan-meal--open .chef-plan-name { color: var(--color-muted); font-weight: inherit; }
+.chef-plan-meal--added { background: transparent; }

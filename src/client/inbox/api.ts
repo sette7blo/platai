@@ -28,8 +28,8 @@ export async function setItemImage(id: number, image: string | null): Promise<In
   return (await request<{ item: InboxItem }>(`/api/inbox/${id}`, { method: 'PATCH', body: { image } })).item
 }
 
-export async function approveItem(id: number): Promise<{ slug: string }> {
-  return (await request<{ recipe: { slug: string } }>(`/api/inbox/${id}/approve`, { method: 'POST' })).recipe
+export async function approveItem(id: number): Promise<{ slug: string, name: string, totalMinutes: number | null }> {
+  return (await request<{ recipe: { slug: string, name: string, totalMinutes: number | null } }>(`/api/inbox/${id}/approve`, { method: 'POST' })).recipe
 }
 
 export function discardItem(id: number): Promise<void> {

@@ -11,6 +11,9 @@ export interface CardOptions {
   changes?: string[]
   // "Try another": a new recipe for the same request.
   onAnother?: () => void
+  // Told the inbox item when the recipe is saved.
+  onSaved?: (inboxId: number) => void
+  savedText?: string
 }
 
 function minutes(duration: unknown): string | null {
@@ -91,6 +94,7 @@ export function recipeCard(chef: Chef, options: CardOptions): HTMLElement {
       const save = el('button', { type: 'button', class: 'button button--small button--accent', disabled: Boolean(busy) }, icon(ICONS.inbox, 16), 'Save to inbox')
       save.addEventListener('click', () => void run('save', async () => {
         savedId = (await saveRecipe(recipe, image)).id
+        options.onSaved?.(savedId)
         document.dispatchEvent(new CustomEvent('platai:refresh-badges'))
       }, 'It could not be saved.'))
       row.append(save)
@@ -136,7 +140,7 @@ export function recipeCard(chef: Chef, options: CardOptions): HTMLElement {
       el('ul', { class: 'chef-recipe-list' }, ...(recipe.recipeIngredient ?? []).map((line) => el('li', { text: line }))),
       steps.length ? el('p', { class: 'chef-recipe-label', text: 'Steps' }) : '',
       steps.length ? el('ol', { class: 'chef-recipe-steps' }, ...steps.map((step) => el('li', { text: step }))) : '',
-      savedId ? el('p', { class: 'message message--success', text: 'Saved to the inbox. Review it there to add it to your recipes.' }) : '',
+      savedId ? el('p', { class: 'message message--success', text: options.savedText ?? 'Saved to the inbox. Review it there to add it to your recipes.' }) : '',
       actions(),
       changing ? changeForm() : '',
       problem ? errorMessage(problem) : '')

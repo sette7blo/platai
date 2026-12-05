@@ -213,7 +213,7 @@ test('plan fills empty meals from the library, new dishes and leftovers', () => 
     const content = requests[0].body.messages[1].content
     assert.match(content, new RegExp(`- ${first} \\(\\w+\\) dinner: a dinner`))
     assert.doesNotMatch(content, new RegExp(`- ${second} `))
-    assert.match(content, /include exactly 1 new dish/)
+    assert.match(content, /exactly 1 meal must be a new dish/)
     assert.match(content, /Wishes: pizza on Friday\./)
     assert.match(requests[0].body.messages[0].content, /- Chili \(main, never cooked\)/)
     assert.doesNotMatch(requests[0].body.messages[0].content, /Pancakes/)

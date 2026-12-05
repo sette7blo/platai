@@ -6,7 +6,10 @@ import { pageEmpty, pageError } from '../shared/page-states.js'
 import { ApiError } from '../shared/http.js'
 import { draftFromImport } from '../recipes/editor-model.js'
 import { mountRecipeForm } from '../recipes/recipe-form.js'
+import { openChef } from '../chef/chef-sheet.js'
 import { openPictureSheet } from '../chef/picture-sheet.js'
+import { planApproved } from '../chef/plan-store.js'
+import { openPlan } from '../chef/plan-view.js'
 import { approveItem, getInboxItem, saveDraft, setItemImage, type InboxItem } from './api.js'
 import { confirmDiscard, isDuplicateWarning, sourceLabel } from './inbox-page.js'
 
@@ -108,6 +111,8 @@ export function renderReview(main: HTMLElement, context: PageContext): void {
         await saveDraft(item.id, payload)
         const recipe = await approveItem(item.id)
         context.refreshBadges()
+        // A new dish from a Chef plan goes back to that plan, ready to add.
+        if (planApproved(item.id, recipe)) setTimeout(() => openChef(context.capabilities, openPlan), 0)
         return `/recipes/${recipe.slug}`
       }
     })

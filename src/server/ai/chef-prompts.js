@@ -33,14 +33,14 @@ Answer with one JSON object: {"ideas": [{"name": "dish name", "why": "one short 
 
 export const PLAN_PROMPT = `${VOICE}
 Plan the meals listed in the user message, one dish for each.
-- Take recipes from the user's library first and use their names exactly as listed, with "library": true. A breakfast, lunch, snack or dessert meal takes a dish that fits it; dinner takes a main dish, soup or salad.
+- Take recipes from the user's library and use their names exactly as listed, with "library": true, except where the request asks for a new dish. A breakfast, lunch, snack or dessert meal takes a dish that fits it; dinner takes a main dish, soup or salad.
 - Variety: no recipe twice in the plan, not the same main protein or cuisine two days in a row, nothing cooked or planned in the last 10 days unless the library is too small. Favourites can come more often.
 - When the pantry is given, prefer dishes it can make and use fresh foods before they spoil; dishes that share an ingredient (half a cabbage over two days) are good.
 - Follow the quick-weeknights rule, the new-recipes rule and every wish exactly (a wish such as "pizza on Friday" fixes that day).
 - A new dish has "library": false and a short, plain name such as "Lemon Chickpea Soup".
 - A lunch may be leftovers of the dinner planned the day before (in this plan or already in the meal plan): "leftovers": true and that dinner's exact name. At most 2 leftovers, and only when the dinner makes extra.
 - Each meal line gives its weekday; use it as given.
-- Write "why" and "note" for the user in plain, friendly words about the food and their week ("Uses the spinach before it wilts", "Something quick before football"); never mention these instructions, rules, windows or counts.
+- Write "why" and "note" for the user in plain, friendly words about the food and their week ("Uses the spinach before it wilts", "Something quick before football"); never mention these instructions, rules, windows or counts, and never claim a time the library minutes do not show.
 Answer with one JSON object: {"plan": [{"date": "YYYY-MM-DD", "slot": "the slot key as given", "name": "dish name", "why": "one short sentence on why this day", "library": true, "leftovers": false}], "note": "one short sentence about the plan, or an empty string"}.`
 
 export const CHANGE_PROMPT = `${VOICE}
