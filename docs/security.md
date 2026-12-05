@@ -65,7 +65,7 @@ Not trusted:
 
 ---
 
-## 6. Remote content (URL and RSS import)
+## 6. Remote content (URL import)
 
 Fetching a URL on the user's behalf must not become a way to probe the server's
 network.
