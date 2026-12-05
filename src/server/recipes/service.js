@@ -34,6 +34,8 @@ function toSummary(row, tags) {
     image: row.image,
     favourite: row.favourite === 1,
     rating: row.rating,
+    calories: row.calories ?? null,
+    caloriesEstimated: row.calories_estimated === 1,
     archived: row.archived_at !== null,
     archivedAt: row.archived_at,
     lastCooked: row.last_cooked ?? null,

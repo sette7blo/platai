@@ -10,7 +10,8 @@ const RECIPE_SHAPE = `a schema.org Recipe with: "@type": "Recipe", "name", "desc
 "recipeYield" (such as "4 servings"), "prepTime", "cookTime", "totalTime" (ISO 8601 such as "PT30M"),
 "recipeCategory" (one of: breakfast, main, side, soup, salad, dessert, snack, drink, sauce, baking, other), "recipeCuisine",
 "recipeIngredient" (a list of strings with amount and unit, such as "2 cups rice" or "1/4 onion, sliced"; fractions, not decimals),
-"recipeInstructions" (a list of step strings, one action or a few related ones each).
+"recipeInstructions" (a list of step strings, one action or a few related ones each),
+"nutrition": {"calories": "your estimate of the kcal in one serving, such as \"450 calories\""}.
 Write a reliable home recipe with real amounts, times and temperatures.`
 
 export const CHAT_PROMPT = `${VOICE}
@@ -58,6 +59,11 @@ Name each food as a shopping list would, in English, without brands or sizes: "c
 Give a quantity only when you can count it: loose items (6 eggs, 3 lemons) with no unit, or unopened packages with the unit "can", "jar" or "package". Never guess a weight, a volume or how full something is: then the quantity and unit are null.
 One entry per food; add up packages of the same food. At most 60 entries.
 Answer with one JSON object: {"items": [{"food": "name", "quantity": 3, "unit": "can"}]}. If there is no food in the photo, answer {"items": []}.`
+
+// Calories per serving for a recipe the user has (ADR 008).
+export const CALORIES_PROMPT = `You estimate the calories of a recipe. The user message is a recipe as JSON.
+Work out the kcal of every ingredient at the amount given (use typical values; leave out what is only "to taste" or "for serving"), add them up, and divide by the number of servings in recipeYield.
+Answer with one JSON object: {"calories": whole number of kcal per serving}. If the recipe has no usable amounts, answer {"calories": null}.`
 
 // The picture of a dish, from the recipe alone.
 export function picturePrompt(recipe) {

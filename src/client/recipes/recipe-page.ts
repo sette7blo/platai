@@ -6,6 +6,8 @@ import { iconButton, pageHeading, sectionTitle } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { deleteRecipe, getRecipe, getUnitSystem, updateRecipe, uploadImage, type Recipe, type Step } from './api.js'
 import { openPictureSheet, pictureFile } from '../chef/picture-sheet.js'
+import { estimateCalories } from '../chef/api.js'
+import { formatCalories } from './calories.js'
 import { getPlanProfile } from '../plan/api.js'
 import { openAddEntrySheet } from '../plan/entry-sheet.js'
 import { todayIn } from '../plan/week.js'
@@ -57,13 +59,14 @@ function sourceLink(recipe: Recipe): HTMLElement | null {
     icon(ICONS.link, 15), recipe.sourceName || url.hostname.replace(/^www\./, ''))
 }
 
-function facts(recipe: Recipe): HTMLElement | null {
+function facts(recipe: Recipe, extra: HTMLElement | null): HTMLElement | null {
   const pill = (name: keyof typeof ICONS | null, text: string): HTMLElement =>
     el('span', { class: 'pill' }, name ? icon(ICONS[name], 13) : null, text)
   const items = [
     recipe.prepMinutes !== null ? pill('clock', `Prep ${formatMinutes(recipe.prepMinutes)}`) : null,
     recipe.cookMinutes !== null ? pill('clock', `Cook ${formatMinutes(recipe.cookMinutes)}`) : null,
     recipe.totalMinutes !== null && recipe.totalMinutes !== recipe.prepMinutes && recipe.totalMinutes !== recipe.cookMinutes ? pill('clock', `Total ${formatMinutes(recipe.totalMinutes)}`) : null,
+    recipe.calories ? pill('flame', formatCalories(recipe.calories, recipe.caloriesEstimated)) : extra,
     recipe.yieldText ? pill(null, recipe.yieldText) : null,
     recipe.rating ? pill('star', `${recipe.rating} of 5`) : null,
     recipe.cookCount ? pill('check', `Cooked ${recipe.cookCount === 1 ? 'once' : `${recipe.cookCount} times`}, last ${recipe.lastCooked}`) : null
@@ -204,6 +207,27 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
 
+  // Without calories, Chef can estimate them; the estimate is saved marked.
+  const caloriesButton = (): HTMLElement | null => {
+    if (!context.capabilities.ai || recipe.calories) return null
+    const button = el('button', { type: 'button', class: 'pill pill--button' }, icon(ICONS.flame, 13), 'Estimate calories')
+    button.addEventListener('click', async () => {
+      button.disabled = true
+      button.lastChild!.textContent = 'Estimating...'
+      try {
+        const calories = await estimateCalories(recipe.slug)
+        recipe = await updateRecipe(recipe.slug, { calories, caloriesEstimated: true })
+        main.replaceChildren()
+        render(main, context, recipe, system, awake, cooking, servings)
+      } catch (problem) {
+        button.disabled = false
+        button.lastChild!.textContent = 'Estimate calories'
+        showError(problem)
+      }
+    })
+    return button
+  }
+
   // Without a photo, Chef can make one when the server has an image model.
   const pictureButton = (): HTMLElement | string => {
     if (!context.capabilities.aiImage) return ''
@@ -223,7 +247,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     pageHeading(context, { title: recipe.name, eyebrow, back: { href: '/recipes', label: 'Recipes' }, actions: [favourite, edit] }),
     el('div', { class: 'recipe-intro' },
       recipe.archived ? el('p', { class: 'message message--warning', text: 'Archived: hidden from the library and from planning.' }) : '',
-      facts(recipe) ?? '',
+      facts(recipe, caloriesButton()) ?? '',
       recipe.description ? el('p', { class: 'recipe-description', text: recipe.description }) : '',
       el('div', { class: 'recipe-main-actions' }, cook, plan, cooked),
       error),

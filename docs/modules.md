@@ -94,6 +94,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Depends on: ingredients, pantry (ADR 005).
 - Spec: instruction.md sections 5, 8.3 (cook log), 13 (export).
 - Categories: `src/shared/recipe-categories.json`.
+- Calories (ADR 008, migration 12): `calories` (kcal per serving) and
+  `caloriesEstimated`; a number set without the flag is not an estimate.
 - Endpoints:
   - `GET /api/recipes` (`q`, `category`, `tag`, `favourite=1`, `maxMinutes`,
     `canMake=1` for recipes whose required foods all have a pantry item (any
@@ -324,6 +326,9 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
     the context and the answer checks.
   - `/api/chef/change` `{ recipe: slug | Recipe, change, useKitchen? }` ->
     `{ recipe, changes }`.
+  - `/api/chef/calories` `{ recipe: slug | Recipe }` -> `{ calories }`, kcal
+    per serving, estimated and not saved (422 when the AI cannot tell); the
+    client saves it with `caloriesEstimated: true`.
   - `/api/chef/picture` `{ recipe: slug | Recipe }` -> `{ image }`, stored in
     `/media/recipes/` (swept after a day if nothing uses it). 503 without
     `AI_IMAGE_MODEL`.
@@ -421,7 +426,9 @@ recipe page. Amounts are formatted client side from `src/shared/units.json`
 with the same rules as the server; scaling is display only. The editor
 (`/recipes/new`, `/recipes/:slug/edit`) is `mountRecipeForm` in
 `recipe-form.ts`, reused by the inbox review; its state and payload logic is
-in `editor-model.ts`, group moves in `groups.ts`.
+in `editor-model.ts`, group moves in `groups.ts`. Calories (`calories.ts`,
+`calories-field.ts`): on library cards, as a pill on the recipe page (with
+Estimate calories when missing and AI is on), and a form field with Estimate.
 Cook mode is a switch on the recipe page that keeps the screen on while
 pressed and the page is open (`keep-awake.ts`, as Setrai's live session: NoSleep.js,
 bundled into the client, with the Wake Lock API or its silent video where the

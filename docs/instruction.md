@@ -94,6 +94,7 @@ On narrow screens the navigation is a bottom bar; on wide screens a top bar.
 | `servings` | Positive number; the base for scaling. Default 4 |
 | `yieldText` | Optional free text ("1 loaf", "24 cookies") |
 | `prepMinutes`, `cookMinutes`, `totalMinutes` | Optional integers. Total defaults to prep + cook |
+| `calories`, `caloriesEstimated` | Optional whole kcal per serving (ADR 008), from the source, typed in, or estimated by the AI (then marked and shown as "about") |
 | `ingredients` | Ordered list; see section 6. Groups allowed ("For the sauce") |
 | `steps` | Ordered list of plain-text steps. Groups allowed |
 | `tags` | Free tags, lowercase, used for filtering |
@@ -544,7 +545,8 @@ Each milestone is a release. Detail lives in GitHub issues; this is the order.
 # 20. Explicit non-goals
 
 - Multiple users, households, or public sign-up.
-- Nutrition tracking or calorie counting.
+- Nutrition tracking or calorie counting. A recipe shows its calories per
+  serving (ADR 008); totals, goals and other nutrients stay out.
 - Online grocery ordering or price tracking.
 - Social features, sharing to public sites, comments.
 - A frontend framework, an ORM, or an external database.

@@ -2,6 +2,7 @@ import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
 import { ApiError } from '../shared/http.js'
 import { updateRecipe, type RecipeSummary } from './api.js'
+import { formatCalories } from './calories.js'
 import { categoryLabel } from './categories.js'
 import { formatMinutes } from './library-filters.js'
 
@@ -27,7 +28,8 @@ export function recipeCard(recipe: RecipeSummary): HTMLElement {
       window.alert(error instanceof ApiError ? error.message : 'The favourite could not be saved.')
     }
   })
-  const meta = [categoryLabel(recipe.category), recipe.totalMinutes !== null ? formatMinutes(recipe.totalMinutes) : null].filter(Boolean).join(' · ')
+  const meta = [categoryLabel(recipe.category), recipe.totalMinutes !== null ? formatMinutes(recipe.totalMinutes) : null,
+    recipe.calories ? formatCalories(recipe.calories, recipe.caloriesEstimated, true) : null].filter(Boolean).join(' · ')
   return el('li', { class: 'recipe-card' },
     el('a', { class: 'recipe-card-link', href: `/recipes/${recipe.slug}` },
       el('div', { class: 'recipe-card-frame' }, recipeImage(recipe.image, 'recipe-card-image')),

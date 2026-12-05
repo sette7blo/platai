@@ -17,6 +17,8 @@ export interface RecipeSummary {
   image: string | null
   favourite: boolean
   rating: number | null
+  calories: number | null
+  caloriesEstimated: boolean
   archived: boolean
   lastCooked: string | null
   cookCount: number

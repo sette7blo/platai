@@ -8,7 +8,8 @@ export function createChefRoutes(chefService) {
     '/api/chef/ideas': () => chefService.ideas(),
     '/api/chef/plan': (body) => chefService.plan(body),
     '/api/chef/change': (body) => chefService.change(body),
-    '/api/chef/picture': (body) => chefService.picture(body)
+    '/api/chef/picture': (body) => chefService.picture(body),
+    '/api/chef/calories': (body) => chefService.calories(body)
   }
 
   async function handle(req, res, url) {

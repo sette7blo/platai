@@ -107,6 +107,8 @@ export function createImportService(db, { recipeService, aiService = null, allow
     const [recipe] = findRecipes(node)
     if (!recipe) throw httpError('No schema.org Recipe was found', 422)
     const { draft, warnings } = recipeToDraft(recipe)
+    // Chef's calories are its own estimate, not printed on a recipe.
+    if (draft.calories) draft.caloriesEstimated = true
     return addItem({ sourceType: 'chef', sourceUrl: null, draft, warnings, image })
   }
 

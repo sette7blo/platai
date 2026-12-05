@@ -127,7 +127,8 @@ export function recipeCard(chef: Chef, options: CardOptions): HTMLElement {
       return
     }
     const category = typeof recipe.recipeCategory === 'string' && recipe.recipeCategory ? recipe.recipeCategory[0].toUpperCase() + recipe.recipeCategory.slice(1) : null
-    const facts = [recipe.recipeYield, minutes(recipe.totalTime), category].filter(Boolean).join(' · ')
+    const kcal = /\d+/.exec(String((recipe.nutrition as { calories?: unknown } | undefined)?.calories ?? ''))?.[0]
+    const facts = [recipe.recipeYield, minutes(recipe.totalTime), category, kcal ? `about ${kcal} kcal a serving` : null].filter(Boolean).join(' · ')
     const steps = stepLines(recipe)
     card.replaceChildren(
       picture(),

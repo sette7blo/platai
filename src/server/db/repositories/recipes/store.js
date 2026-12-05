@@ -20,12 +20,14 @@ const FIELD_COLUMNS = {
   sourceName: 'source_name',
   notes: 'notes',
   favourite: 'favourite',
-  rating: 'rating'
+  rating: 'rating',
+  calories: 'calories',
+  caloriesEstimated: 'calories_estimated'
 }
 
 function columnValue(field, value) {
   if (field === 'steps') return JSON.stringify(value)
-  if (field === 'favourite') return value ? 1 : 0
+  if (field === 'favourite' || field === 'caloriesEstimated') return value ? 1 : 0
   return value
 }
 

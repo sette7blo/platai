@@ -151,6 +151,15 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     return { items }
   }
 
+  // An estimate only: the client saves it on the recipe when the user wants.
+  async function calories(input) {
+    requireText()
+    const { schema } = resolveRecipe(readBody(input).recipe)
+    const value = await aiService.estimateCalories(schema)
+    if (value === null) throw httpError('Chef could not estimate the calories of this recipe; check its amounts and servings', 422)
+    return { calories: value }
+  }
+
   function save(input) {
     const body = readBody(input)
     const read = readRecipe(body.recipe)
@@ -160,5 +169,5 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     return importService.importChefRecipe(read.object, { image })
   }
 
-  return { ask, create, ideas, plan, change, picture, pantryPhoto, save, kitchenSummary: kitchen }
+  return { ask, create, ideas, plan, change, picture, pantryPhoto, calories, save, kitchenSummary: kitchen }
 }
