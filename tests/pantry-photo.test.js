@@ -104,6 +104,20 @@ test('readPantryAnswer keeps at most 60 foods', () => {
   assert.equal(items.length, 60)
 })
 
+test('readPantryAnswer keeps a weight or volume printed on the label', () => {
+  const answer = [
+    { food: 'frozen broccoli', quantity: 500, unit: 'g' },
+    { food: 'rice', quantity: 1.5, unit: 'kg' },
+    { food: 'olive oil', quantity: 750, unit: 'ml' },
+    { food: 'milk', quantity: 1, unit: 'L' },
+    { food: 'flour', quantity: -2, unit: 'kg' },
+    { food: 'sugar', quantity: 200000, unit: 'g' },
+    { food: 'honey', quantity: 340, unit: 'oz' }
+  ]
+  const items = readPantryAnswer(answer, (names) => names.map((name) => ({ food: name, item: null })))
+  assert.deepEqual(items.map((item) => item.text), ['500 g frozen broccoli', '1.5 kg rice', '750 ml olive oil', '1 l milk', 'flour', 'sugar', 'honey'])
+})
+
 test('pantry batch adds every line or none', () => withPantry(({ pantryService }) => {
   pantryService.addItem({ text: '2 cans chickpeas' })
   const result = pantryService.addItems({ items: [{ text: '3 cans chickpeas' }, { text: '6 eggs' }, { text: 'olive oil' }] })

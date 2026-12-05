@@ -306,9 +306,10 @@ Today shows, for the current date in the profile time zone:
 - Several items can be removed at once, and the pantry can be cleared, with
   or without its staples. Both ask first.
 - With AI vision, "Add from a photo" reads a photo of a cupboard, fridge or
-  freezer into lines like "3 cans chickpeas" or "olive oil". An amount is
-  given only when it can be counted (loose items, cans, jars, packages);
-  otherwise the line means "have some". The user ticks and corrects the lines,
+  freezer into lines like "3 cans chickpeas", "500 g frozen broccoli" or
+  "olive oil". An amount is given only when it is printed on the label (net
+  weight or volume in g, kg, ml or l) or can be counted (loose items, cans,
+  jars, packages); otherwise the line means "have some". The user ticks and corrects the lines,
   more photos can be added, and nothing is written until they choose Add.
   Foods already in the pantry start unticked, so their amount is kept.
 
