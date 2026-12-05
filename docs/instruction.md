@@ -389,7 +389,7 @@ Rules:
 ## 14.1 Chef
 
 A round chef button (a chef hat and a whisk) floats in the corner of every
-page while AI is available. It opens Chef on four choices:
+page while AI is available. It opens Chef on five choices:
 
 - **Create a recipe**: what you would like, servings (the household's by
   default), a time limit (15, 30 or 45 minutes, 1 or 2 hours, or any), a way
@@ -401,6 +401,17 @@ page while AI is available. It opens Chef on four choices:
   user's own recipes first, each with what is missing. A library idea opens
   the recipe; a new one can be created. It always reads the kitchen, so it is
   off while "Use my kitchen" is off.
+- **Plan my meals** (also "Plan with Chef" on the Plan page): days (the rest
+  of this week, or next week when two days or fewer are left), meals (the
+  shown meal slots, Dinner by default), Use what I have, Quick on weeknights
+  (30 minutes Monday to Thursday), Include 1 new recipe to try, and wishes
+  ("pizza on Friday"). Chef plans only meals that are empty, from library
+  recipes whose category fits the meal, avoiding repeats and what was cooked
+  in the last two weeks; a lunch can be leftovers of the dinner the day
+  before. Each meal shows why, with Swap and Remove; a meal Chef left empty
+  has "Fill it". "Add to plan" adds the library recipes and leftovers (as a
+  note). A new dish is not added: "Write it" opens it as a recipe to save to
+  the inbox and plan once approved. It always reads the kitchen.
 - **Change a recipe**: one of the user's recipes (the open one on a recipe
   page) made vegetarian, vegan, lighter, dairy- or gluten-free,
   kid-friendly, halved, doubled, for the Instant Pot or slow cooker, with

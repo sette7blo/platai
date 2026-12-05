@@ -4,6 +4,7 @@
 // shown, then saved with a recipe or set by the user.
 import { httpError } from '../shared/http.js'
 import { kitchenSummary, recipeAsSchema, recipeDetails } from './kitchen.js'
+import { fittingRecipes, planCells, planContext, planWindow, readPlanAnswer, readPlanRequest } from './plan.js'
 import {
   PANTRY_RULES, readBody, readFlag, readMessages, readRecipe, readText, readWholeNumber
 } from './validation.js'
@@ -21,7 +22,7 @@ const PANTRY_TEXT = {
   any: 'any ingredients; ignore the pantry'
 }
 
-export function createChefService({ aiService, recipeService, pantryService, mealPlanService, importService, defaultServings = () => 2 }) {
+export function createChefService({ aiService, recipeService, pantryService, mealPlanService, importService, profileService = null, defaultServings = () => 2 }) {
   const kitchen = () => kitchenSummary({ recipeService, pantryService, mealPlanService })
 
   function requireText() {
@@ -96,6 +97,28 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     }
   }
 
+  // A plan for chosen days and meals, from the library first. It always reads
+  // the kitchen and fills only empty slots; a swap answers one cell.
+  async function plan(input) {
+    requireText()
+    if (!profileService) throw httpError('Meal planning is not available', 503)
+    const slots = profileService.getMealSlots()
+    const request = readPlanRequest(readBody(input), { slots, today: profileService.today() })
+    const { entries } = mealPlanService.listEntries(planWindow(request.days))
+    const taken = new Set(entries.map((entry) => `${entry.date}|${entry.slot}`))
+    const cells = planCells(request, taken)
+    if (!cells.length) throw httpError('Those meals are planned already; pick other days or meals', 400)
+    const recipes = fittingRecipes(recipeService.listRecipes({ limit: 200 }).recipes, cells)
+    const context = planContext({ request, cells, slots, pantry: pantryService.listItems(), recipes, entries, servings: defaultServings() })
+    const answer = await aiService.planMeals(context)
+    const meals = readPlanAnswer(answer, { cells, recipes, entries })
+    if (!meals.length) throw httpError('Chef could not plan those meals; try again', 502)
+    if (request.swap) return { meal: meals[0] }
+    const filled = new Set(meals.map((meal) => `${meal.date}|${meal.slot}`))
+    const open = cells.filter((cell) => !filled.has(`${cell.date}|${cell.slot}`))
+    return { meals, open, note: answer.note, servings: defaultServings(), skipped: request.days.length * request.slots.length - cells.length }
+  }
+
   async function change(input) {
     requireText()
     const body = readBody(input)
@@ -127,5 +150,5 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     return importService.importChefRecipe(read.object, { image })
   }
 
-  return { ask, create, ideas, change, picture, save, kitchenSummary: kitchen }
+  return { ask, create, ideas, plan, change, picture, save, kitchenSummary: kitchen }
 }

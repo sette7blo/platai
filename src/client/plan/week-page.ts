@@ -8,6 +8,8 @@ import { clearRange, getPlanProfile, listPlan, type PlanEntry, type PlanProfile 
 import { openAddEntrySheet } from './entry-sheet.js'
 import { planEntryCard, type EntryContext } from './entry-view.js'
 import { openSuggestMeals } from './suggest-sheet.js'
+import { openChef } from '../chef/chef-sheet.js'
+import { showPlanForm } from '../chef/plan-view.js'
 import { openApplyTemplate, openSaveTemplate } from './templates-sheet.js'
 import { addDays, formatDay, formatWeek, groupDay, readWeek, todayIn, weekDays } from './week.js'
 
@@ -79,6 +81,9 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
       say(message)
       void load()
     }))
+    // Chef plans with AI; Suggest meals is the quick rules-only fill.
+    const chef = context.capabilities.ai ? el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.chef, 16), 'Plan with Chef') : null
+    chef?.addEventListener('click', () => openChef(context.capabilities, showPlanForm))
     const save = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.download, 16), 'Save as template')
     save.addEventListener('click', () => openSaveTemplate(week, (message) => say(message)))
     const apply = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.copy, 16), 'Apply template')
@@ -100,7 +105,7 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
 
     main.replaceChildren(
       pageHeading(context, { title: 'Plan', eyebrow: formatWeek(week) }),
-      el('div', { class: 'plan-toolbar' }, el('div', { class: 'row' }, previous, thisWeek, next), el('div', { class: 'row' }, suggest, save, apply, clear)),
+      el('div', { class: 'plan-toolbar' }, el('div', { class: 'row' }, previous, thisWeek, next), el('div', { class: 'row' }, suggest, chef ?? '', save, apply, clear)),
       status,
       grid)
     grid.replaceChildren(weekSkeleton())

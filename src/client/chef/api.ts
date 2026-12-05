@@ -52,6 +52,46 @@ export function createRecipe(input: CreateRequest): Promise<{ recipe: ChefRecipe
   return request('/api/chef/create', { method: 'POST', body: input })
 }
 
+export interface PlanRequest {
+  days: string[]
+  slots: string[]
+  usePantry: boolean
+  quickWeeknights: boolean
+  tryNew: boolean
+  notes?: string
+}
+
+// A planned meal: a library recipe, a new dish to write, leftovers, or a
+// meal not planned yet.
+export interface PlannedMeal {
+  date: string
+  slot: string
+  kind: 'recipe' | 'new' | 'leftovers' | 'open'
+  name: string
+  why: string
+  slug: string | null
+  totalMinutes: number | null
+}
+
+export interface MealPlanAnswer {
+  meals: PlannedMeal[]
+  // Meals Chef left empty.
+  open: Array<{ date: string, slot: string }>
+  note: string
+  servings: number
+  skipped: number
+}
+
+export function planMeals(input: PlanRequest): Promise<MealPlanAnswer> {
+  return request('/api/chef/plan', { method: 'POST', body: input })
+}
+
+// Another meal for one day, different from the rest of the plan.
+export async function swapMeal(input: PlanRequest, meal: PlannedMeal, plan: PlannedMeal[]): Promise<PlannedMeal> {
+  const keep = plan.filter((item) => item.kind !== 'open').map(({ date, slot, name }) => ({ date, slot, name }))
+  return (await request<{ meal: PlannedMeal }>('/api/chef/plan', { method: 'POST', body: { ...input, swap: { date: meal.date, slot: meal.slot }, keep } })).meal
+}
+
 export async function suggestIdeas(): Promise<ChefIdea[]> {
   return (await request<{ ideas: ChefIdea[] }>('/api/chef/ideas', { method: 'POST', body: {} })).ideas
 }
