@@ -78,7 +78,7 @@ function cookSwitch(awake: KeepAwake, state: { on: boolean }, say: (text: string
   const show = (): void => {
     button.setAttribute('aria-pressed', String(state.on))
     button.title = state.on ? 'The screen stays on. Tap to turn off.' : 'Keep the screen on while cooking'
-    button.replaceChildren(icon(state.on ? ICONS.check : ICONS.plate, 18), state.on ? 'Cook mode on' : 'Cook mode')
+    button.replaceChildren(icon(state.on ? ICONS.check : ICONS.plate, 18), 'Cook mode')
   }
   // Opened from Today, the phone may refuse until the next tap; cook mode
   // then stays on and the first tap on the page starts it. A refusal of a
