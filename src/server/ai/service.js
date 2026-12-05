@@ -14,6 +14,7 @@ const RECIPE_RULES = `Answer with one JSON object: a schema.org Recipe with thes
 "recipeIngredient" (a list of strings, one ingredient per string, with its amount and unit as written),
 "recipeInstructions" (a list of strings, one step per string).
 Copy amounts, units and wording from the source; do not invent ingredients, steps or times, and leave a field out when the source does not give it.
+The one exception: when the source gives no prep time and no total time, add "estimatedPrepTime" (ISO 8601), your estimate of the hands-on preparation before cooking (washing, peeling, chopping, grating, measuring) at a home cook's pace.
 Keep the source's language.
 If there is no recipe, answer {"error": "not a recipe"}.`
 

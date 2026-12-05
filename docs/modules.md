@@ -156,7 +156,8 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
     scales it to 2048 px first). Both go through the AI service and
     `recipeToDraft`; inbox `sourceType` `text` or `photo`. The photo is not kept.
 - Modules: `fetch-page.js` (the only code that fetches remote content; follows
-  security.md 6), `json-ld.js`, `schema-org.js` (Recipe node -> draft),
+  security.md 6), `json-ld.js`, `schema-org.js` (Recipe node -> draft), `step-times.js`
+  (cook time added up from the steps when the source gives none),
   `html-text.js`.
 - Uses `recipeService.createRecipe`, `storeImageFile`, `findDuplicates`.
   Inbox images are registered with the media sweep in `app.js`.
