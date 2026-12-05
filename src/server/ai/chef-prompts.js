@@ -56,7 +56,10 @@ Answer with one JSON object: {"recipe": ${RECIPE_SHAPE}, "changes": ["a short li
 export const PANTRY_PHOTO_PROMPT = `You look at a photo of a kitchen cupboard, shelf, fridge or freezer and list the food in it, for the user's pantry list.
 List only food and drink ingredients you can identify: read the labels. Skip what you cannot tell, anything that is not food, and containers whose contents you cannot see. Never list a food that is not in the photo.
 Name each food as a shopping list would, in English, without brands or sizes: "chickpeas", "canned tomatoes", "olive oil", "spaghetti", "eggs".
-Give a quantity only when you can count it: loose items (6 eggs, 3 lemons) with no unit, or unopened packages with the unit "can", "jar" or "package". Never guess a weight, a volume or how full something is: then the quantity and unit are null.
+Give a quantity only when you can read or count it:
+- When a package's label shows its net weight or volume (such as "500 g", "1 kg", "750 ml", "1 L"), give that amount with the unit "g", "kg", "ml" or "l". Several packages of the same food: add their amounts up (2 cans of 400 g are 800 g).
+- Otherwise count: loose items (6 eggs, 3 lemons) with no unit, or unopened packages with the unit "can", "jar" or "package".
+- Never guess a weight or volume the label does not show, or how full something is: then the quantity and unit are null.
 One entry per food; add up packages of the same food. At most 60 entries.
 Answer with one JSON object: {"items": [{"food": "name", "quantity": 3, "unit": "can"}]}. If there is no food in the photo, answer {"items": []}.`
 
