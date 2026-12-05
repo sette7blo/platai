@@ -311,6 +311,13 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
     names }` -> `{ recipe, note }`.
   - `/api/chef/ideas` -> `{ ideas: [{ name, why, missing, library, slug }] }`;
     always reads the kitchen; `slug` when the name matches a library recipe.
+  - `/api/chef/plan` `{ days: dates (1-14, today to 30 days ahead), slots,
+    usePantry?, quickWeeknights?, tryNew?, notes?, swap?: { date, slot },
+    keep?: [{ date, slot, name }] }` -> `{ meals: [{ date, slot, kind:
+    recipe | new | leftovers, name, why, slug, totalMinutes }], open, note,
+    servings, skipped }`, or `{ meal }` for a swap. Writes nothing; the client
+    adds meals with `POST /api/plan/batch`. `chef/plan.js` holds the request,
+    the context and the answer checks.
   - `/api/chef/change` `{ recipe: slug | Recipe, change, useKitchen? }` ->
     `{ recipe, changes }`.
   - `/api/chef/picture` `{ recipe: slug | Recipe }` -> `{ image }`, stored in
@@ -376,9 +383,9 @@ food to rename it or change its category, or merge it into another food
 (confirmed by name). A rename that clashes offers to merge instead.
 
 Chef (`src/client/chef/`): `mountChefButton(capabilities)` adds the round
-button. `chef-sheet.ts` is the sheet: a start screen with the four choices
+button. `chef-sheet.ts` is the sheet: a start screen with the five choices
 and "Use my kitchen" (kept in `localStorage`), and a stack of views with
-Back. Views: `create-view.ts`, `ideas-view.ts`, `change-view.ts` (a recipe
+Back. Views: `create-view.ts`, `ideas-view.ts`, `plan-view.ts` (Plan my meals, also opened by "Plan with Chef" on the Plan page through `openChef(capabilities, showPlanForm)`), `change-view.ts` (a recipe
 picker unless on a recipe page) and `chat-view.ts` (conversation in
 `sessionStorage`). `recipe-card.ts` is the full card with its actions; saving
 raises `platai:refresh-badges`, which the shell listens for. Links close the

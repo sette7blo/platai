@@ -7,6 +7,7 @@ import { loadTurns, showChat } from './chat-view.js'
 import { avatar, type Chef, type ChefScreen } from './context.js'
 import { showCreateForm } from './create-view.js'
 import { showIdeas } from './ideas-view.js'
+import { showPlanForm } from './plan-view.js'
 
 const KITCHEN = 'platai-chef-kitchen'
 const NOT_RECIPES = new Set(['new', 'add', 'inbox'])
@@ -26,7 +27,8 @@ function choice(iconPaths: readonly string[], title: string, text: string, onPic
   return button
 }
 
-export function openChef(capabilities: Capabilities): void {
+// `first` opens a view straight away, over the choices (Back returns to them).
+export function openChef(capabilities: Capabilities, first?: (chef: Chef) => void): void {
   const history: ChefScreen[] = []
   const heading = el('div', { class: 'chef-nav' })
   const view = el('div', { class: 'chef-view' })
@@ -84,6 +86,7 @@ export function openChef(capabilities: Capabilities): void {
       el('div', { class: 'chef-choices' },
         choice(ICONS.sparkle, 'Create a recipe', 'Tell Chef what you feel like; get a full recipe', () => showCreateForm(chef)),
         choice(ICONS.pantry, 'What can I cook now?', chef.useKitchen() ? 'Three ideas from your pantry and recipes' : ideasHint, () => showIdeas(chef), !chef.useKitchen()),
+        choice(ICONS.plan, 'Plan my meals', 'Pick days and meals; Chef plans them from your recipes', () => showPlanForm(chef)),
         choice(ICONS.edit, 'Change a recipe', chef.recipePage ? `Vegetarian, lighter, halved, Instant Pot: ${chef.recipePage.name}` : 'Vegetarian, lighter, halved, Instant Pot', () => showChangeForm(chef)),
         choice(ICONS.chef, 'Ask a question', chatting ? 'Continue your conversation' : 'Techniques, swaps, timing, pairings', () => showChat(chef))),
       el('label', { class: 'check chef-kitchen' }, kitchen, el('span', {},
@@ -97,6 +100,7 @@ export function openChef(capabilities: Capabilities): void {
   }
 
   start()
+  if (first) first(chef)
 }
 
 // The floating chef button, on every page while AI is available.

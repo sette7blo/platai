@@ -4,7 +4,7 @@
 // and, when the user allows it, a summary of the kitchen (ADR 007); for a
 // picture, the recipe's name, description and ingredients.
 import { httpError } from '../shared/http.js'
-import { CHANGE_PROMPT, CHAT_PROMPT, CREATE_PROMPT, IDEAS_PROMPT, picturePrompt } from './chef-prompts.js'
+import { CHANGE_PROMPT, CHAT_PROMPT, CREATE_PROMPT, IDEAS_PROMPT, PLAN_PROMPT, picturePrompt } from './chef-prompts.js'
 import { createAiClient } from './client.js'
 
 const RECIPE_RULES = `Answer with one JSON object: a schema.org Recipe with these fields when known:
@@ -111,6 +111,14 @@ export function createAiService(config, { fetch } = {}) {
     return ideas
   }
 
+  // `request` lists the meals to plan; the chef feature reads the answer.
+  async function planMeals({ kitchen, request }) {
+    if (!textReady) throw notReady()
+    const answer = await chat(PLAN_PROMPT, kitchen, [{ role: 'user', content: request }])
+    if (!Array.isArray(answer?.plan)) throw httpError('The AI answer could not be read', 502)
+    return { plan: answer.plan, note: typeof answer.note === 'string' ? answer.note.trim().slice(0, 300) : '' }
+  }
+
   // `recipe` is a schema.org Recipe object; `change` the user's wish.
   async function changeRecipe({ kitchen, recipe, change }) {
     if (!textReady) throw notReady()
@@ -127,5 +135,5 @@ export function createAiService(config, { fetch } = {}) {
     return (await client.generateImage({ model: config.imageModel, prompt: picturePrompt(recipe) })).data
   }
 
-  return { textReady, visionReady, imageReady, structureRecipeText, structureRecipePhoto, askChef, createRecipe, suggestIdeas, changeRecipe, makePicture }
+  return { textReady, visionReady, imageReady, structureRecipeText, structureRecipePhoto, askChef, createRecipe, suggestIdeas, planMeals, changeRecipe, makePicture }
 }

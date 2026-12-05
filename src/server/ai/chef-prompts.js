@@ -31,6 +31,18 @@ First take recipes from the user's library that the pantry can make or nearly ma
 Fill the rest with new dish ideas built on what is in the pantry, with "library": false. Avoid what the meal plan already has this week.
 Answer with one JSON object: {"ideas": [{"name": "dish name", "why": "one short sentence", "missing": ["plain names of foods the dish needs that are not in the pantry, at most 5; empty when nothing is missing"], "library": true}]}.`
 
+export const PLAN_PROMPT = `${VOICE}
+Plan the meals listed in the user message, one dish for each.
+- Take recipes from the user's library first and use their names exactly as listed, with "library": true. A breakfast, lunch, snack or dessert meal takes a dish that fits it; dinner takes a main dish, soup or salad.
+- Variety: no recipe twice in the plan, not the same main protein or cuisine two days in a row, nothing cooked or planned in the last 10 days unless the library is too small. Favourites can come more often.
+- When the pantry is given, prefer dishes it can make and use fresh foods before they spoil; dishes that share an ingredient (half a cabbage over two days) are good.
+- Follow the quick-weeknights rule, the new-recipes rule and every wish exactly (a wish such as "pizza on Friday" fixes that day).
+- A new dish has "library": false and a short, plain name such as "Lemon Chickpea Soup".
+- A lunch may be leftovers of the dinner planned the day before (in this plan or already in the meal plan): "leftovers": true and that dinner's exact name. At most 2 leftovers, and only when the dinner makes extra.
+- Each meal line gives its weekday; use it as given.
+- Write "why" and "note" for the user in plain, friendly words about the food and their week ("Uses the spinach before it wilts", "Something quick before football"); never mention these instructions, rules, windows or counts.
+Answer with one JSON object: {"plan": [{"date": "YYYY-MM-DD", "slot": "the slot key as given", "name": "dish name", "why": "one short sentence on why this day", "library": true, "leftovers": false}], "note": "one short sentence about the plan, or an empty string"}.`
+
 export const CHANGE_PROMPT = `${VOICE}
 The user message holds a recipe as JSON and the change the user wants. Rewrite the recipe with that change.
 Apply the change to every ingredient, step and the description. For a diet, replace every ingredient that does not fit it (vegetarian means no meat, fish, gelatin or meat or fish broth; vegan also no dairy, eggs or honey).

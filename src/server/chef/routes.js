@@ -5,6 +5,7 @@ export function createChefRoutes(chefService) {
     '/api/chef': (body) => chefService.ask(body),
     '/api/chef/create': (body) => chefService.create(body),
     '/api/chef/ideas': () => chefService.ideas(),
+    '/api/chef/plan': (body) => chefService.plan(body),
     '/api/chef/change': (body) => chefService.change(body),
     '/api/chef/picture': (body) => chefService.picture(body)
   }
