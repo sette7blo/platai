@@ -286,6 +286,9 @@ Today shows, for the current date in the profile time zone:
 
 - the day's plan entries by slot, each with "open", "cook mode" and "cooked";
 - the next planned day if today is empty;
+- when today is empty, "What can I cook now?" (with AI, opening Chef's ideas)
+  and Plan the week, and up to four recipes to cook again: favourites first,
+  those cooked longest ago first, none cooked in the last 7 days;
 - the inbox count, if any;
 - unchecked grocery count, if any.
 

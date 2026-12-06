@@ -24,6 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Recipe page: Cook mode, Add to plan and Mark cooked fit on one row on a phone. Cook mode shows it is on by its filled button and a check.
 - Recipe editor: each ingredient is one line that reads like the recipe ("2 tbsp flour, sifted"); tap it to change the amount, unit, food or note, then Done. Lines that need attention and new lines start open.
 - Plan: a day with nothing planned is one slim row with "+ Dinner" (one button per meal), so an empty week fits on a phone screen and planned meals stand out.
+- Today: with nothing planned for today, it offers What can I cook now? (with AI) and Plan the week, and lists up to four of your recipes to cook again: favourites first, those not cooked for longest first, nothing cooked in the last week.
 
 ## [v0.4.0] - 2026-12-04
 
