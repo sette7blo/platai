@@ -69,7 +69,10 @@
 .recipe-intro:empty { display: none; }
 .recipe-facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .recipe-description { max-width: 64ch; color: var(--color-muted-strong); font-size: var(--text-title); line-height: 1.5; white-space: pre-line; }
-.recipe-hero { display: block; width: 100%; max-height: 420px; aspect-ratio: 16 / 7; object-fit: cover; border-radius: var(--radius-xl); background: var(--color-utility-soft); }
+.recipe-description-wrap { display: grid; justify-items: start; gap: 2px; }
+.recipe-description--folded { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+.recipe-description-more { min-height: 32px; padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.recipe-hero { display: block; width: 100%; max-height: min(320px, 40vh); aspect-ratio: 16 / 7; object-fit: cover; border-radius: var(--radius-xl); background: var(--color-utility-soft); }
 
 .recipe-columns { display: grid; gap: var(--space-4); align-items: start; }
 .recipe-groups { display: grid; gap: 14px; }
