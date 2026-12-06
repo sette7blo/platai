@@ -14,12 +14,10 @@ try {
 }
 const server = createApp({ config, db })
 
-// Discarded inbox items are kept 30 days and unused images 24 hours, so
-// running this at startup and once a day is enough.
+// Unused images are kept 24 hours, so running this at startup and once a
+// day is enough.
 function sweepMedia() {
   try {
-    const purged = server.purgeInbox()
-    if (purged) console.log(`Removed ${purged} discarded inbox item(s)`)
     const removed = server.sweepMedia()
     if (removed.length) console.log(`Removed ${removed.length} unused image(s)`)
   } catch (error) {

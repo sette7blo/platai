@@ -85,8 +85,9 @@ export async function getUnitSystem(): Promise<UnitSystem> {
   }
 }
 
-export async function createRecipe(recipe: Record<string, unknown>): Promise<Recipe> {
-  return (await request<{ recipe: Recipe }>('/api/recipes', { method: 'POST', body: recipe })).recipe
+// `image`: a picture Platai already stored (an import's) for the new recipe.
+export async function createRecipe(recipe: Record<string, unknown>, image: string | null = null): Promise<Recipe> {
+  return (await request<{ recipe: Recipe }>('/api/recipes', { method: 'POST', body: image ? { ...recipe, image } : recipe })).recipe
 }
 
 export async function uploadImage(slug: string, file: File): Promise<Recipe> {

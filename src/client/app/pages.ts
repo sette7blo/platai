@@ -15,10 +15,6 @@ export interface PageContext {
   // Asked before leaving the page: return a message to ask the user to
   // confirm (unsaved changes), or null to leave freely.
   setLeaveGuard: (guard: (() => string | null) | null) => void
-  // Recounts navigation badges (after an import, an approval, ...).
-  refreshBadges: () => void
-  // The latest count of each badge, for pages that show it too.
-  badgeCount: (path: string) => number
 }
 
 // A page a feature mounts. `pattern` uses :name for path segments
@@ -26,12 +22,6 @@ export interface PageContext {
 export interface PageRoute {
   pattern: string
   render: (main: HTMLElement, context: PageContext) => void | (() => void)
-}
-
-// A count shown on a primary destination ("/recipes" shows pending inbox items).
-export interface Badge {
-  path: string
-  count: () => Promise<number>
 }
 
 export interface PageMatch {

@@ -1,6 +1,6 @@
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
-import { changeRecipe, makePicture, saveRecipe, stepLines, type ChefRecipe } from './api.js'
+import { changeRecipe, makePicture, saveRecipe, stepLines, type ChefRecipe, type SavedRecipe } from './api.js'
 import { errorMessage, errorText, working, type Chef } from './context.js'
 
 const QUICK_CHANGES = ['Less spicy', 'Make it vegetarian', 'Fewer ingredients', 'Instant Pot', 'Halve it', 'Double it']
@@ -11,9 +11,8 @@ export interface CardOptions {
   changes?: string[]
   // "Try another": a new recipe for the same request.
   onAnother?: () => void
-  // Told the inbox item when the recipe is saved.
-  onSaved?: (inboxId: number) => void
-  savedText?: string
+  // Told the recipe once it is saved; it then decides what comes next.
+  onSaved?: (recipe: SavedRecipe) => void
 }
 
 function minutes(duration: unknown): string | null {
@@ -23,15 +22,15 @@ function minutes(duration: unknown): string | null {
   return total ? `${total} min` : null
 }
 
-// A full recipe from Chef: picture, ingredients and steps, with Save to
-// inbox, Change something, Try another and Ask about this. Changing it
+// A full recipe from Chef: picture, ingredients and steps, with Save
+// recipe, Change something, Try another and Ask about this. Changing it
 // replaces the card's recipe; the picture goes, as it showed the old dish.
 export function recipeCard(chef: Chef, options: CardOptions): HTMLElement {
   let recipe = options.recipe
   let note = options.note ?? ''
   let changes = options.changes ?? []
   let image: string | null = null
-  let savedId: number | null = null
+  let saved: SavedRecipe | null = null
   let busy = ''
   let problem = ''
   let changing = false
@@ -67,7 +66,7 @@ export function recipeCard(chef: Chef, options: CardOptions): HTMLElement {
         changes = result.changes
         note = ''
         image = null
-        savedId = null
+        saved = null
       }, 'The recipe could not be changed.')
     }
     const form = el('form', { class: 'chef-change-form' }, input, el('button', { type: 'submit', class: 'button button--small button--accent', text: 'Change' }))
@@ -86,21 +85,21 @@ export function recipeCard(chef: Chef, options: CardOptions): HTMLElement {
 
   function actions(): HTMLElement {
     const row = el('div', { class: 'chef-recipe-actions' })
-    if (savedId) {
-      const open = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.inbox, 16), 'Open in inbox')
-      open.addEventListener('click', () => chef.navigate(`/recipes/inbox/${savedId}`))
+    if (saved) {
+      const slug = saved.slug
+      const open = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.recipes, 16), 'Open recipe')
+      open.addEventListener('click', () => chef.navigate(`/recipes/${encodeURIComponent(slug)}`))
       row.append(open)
     } else {
-      const save = el('button', { type: 'button', class: 'button button--small button--accent', disabled: Boolean(busy) }, icon(ICONS.inbox, 16), 'Save to inbox')
+      const save = el('button', { type: 'button', class: 'button button--small button--accent', disabled: Boolean(busy) }, icon(ICONS.check, 16), 'Save recipe')
       save.addEventListener('click', () => void run('save', async () => {
-        savedId = (await saveRecipe(recipe, image)).id
-        options.onSaved?.(savedId)
-        document.dispatchEvent(new CustomEvent('platai:refresh-badges'))
+        saved = await saveRecipe(recipe, image)
+        options.onSaved?.(saved)
       }, 'It could not be saved.'))
       row.append(save)
     }
     if (chef.capabilities.aiImage) {
-      const paint = el('button', { type: 'button', class: 'button button--small', disabled: Boolean(busy) || Boolean(savedId) }, icon(ICONS.sparkle, 16), image ? 'Another picture' : 'Make a picture')
+      const paint = el('button', { type: 'button', class: 'button button--small', disabled: Boolean(busy) || Boolean(saved) }, icon(ICONS.sparkle, 16), image ? 'Another picture' : 'Make a picture')
       paint.addEventListener('click', () => void run('picture', async () => { image = await makePicture(recipe) }, 'The picture could not be made.'))
       row.append(paint)
     }
@@ -141,7 +140,7 @@ export function recipeCard(chef: Chef, options: CardOptions): HTMLElement {
       el('ul', { class: 'chef-recipe-list' }, ...(recipe.recipeIngredient ?? []).map((line) => el('li', { text: line }))),
       steps.length ? el('p', { class: 'chef-recipe-label', text: 'Steps' }) : '',
       steps.length ? el('ol', { class: 'chef-recipe-steps' }, ...steps.map((step) => el('li', { text: step }))) : '',
-      savedId ? el('p', { class: 'message message--success', text: options.savedText ?? 'Saved to the inbox. Review it there to add it to your recipes.' }) : '',
+      saved ? el('p', { class: 'message message--success', text: 'Saved to your recipes.' }) : '',
       actions(),
       changing ? changeForm() : '',
       problem ? errorMessage(problem) : '')

@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+- No more inbox. A link, photo or pasted text now opens straight in the recipe editor with its picture and any warnings (such as a possible duplicate); Save adds it to your recipes, and leaving asks first. JSON is added at once, with any recipe that could not be added named and why. Chef's "Save to inbox" is now "Save recipe", and a new dish written from a Chef plan is ready to add to the plan as soon as it is saved. Approve or discard anything still in your inbox before upgrading: database migration 13 removes it.
+- API: `POST /api/imports/url`, `/text` and `/photo` answer `200 { import }` (a draft, not stored); `POST /api/imports/json` answers `{ recipes, skipped }`; `POST /api/chef/save` answers `{ recipe }`; `POST /api/recipes` takes `image`, a picture Platai stored. `/api/inbox` is gone.
+
 ## [v0.5.0] - 2026-12-06
 
 - Chef: with AI set up, a round chef button in the corner of every page opens Chef with four choices. Create a recipe (what you feel like, servings, time, how much to use the pantry, what to avoid) gives a full recipe; What can I cook now? gives three ideas from your pantry and recipes; Change a recipe makes one of yours vegetarian, lighter, halved, Instant Pot and more, as a new recipe; Ask a question is a chat. Every recipe can be changed further and saved to the inbox for review. With "Use my kitchen" on (the default) Chef knows your pantry, recipe names and this week's plan. API: `POST /api/chef`, `/api/chef/create`, `/ideas`, `/change`, `/picture`, `/save`.

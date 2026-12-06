@@ -53,12 +53,12 @@ async function withAiServer(reply, run) {
 const content = (value) => ({ json: { choices: [{ message: { content: typeof value === 'string' ? value : JSON.stringify(value) } }] } })
 const aiConfig = (baseUrl, extra = {}) => ({ enabled: true, baseUrl, apiKey: KEY, textModel: 'text-model', visionModel: 'vision-model', ...extra })
 
-async function withInbox(aiService, run) {
+async function withImports(aiService, run) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'platai-ai-'))
   const db = openDatabase(path.join(directory, 'test.db'))
   try {
     const recipeService = createRecipeService(db, { ingredientService: createIngredientService(db), dataDir: directory })
-    const service = createImportService(db, { recipeService, aiService })
+    const service = createImportService({ recipeService, aiService })
     return await run({ service, recipeService, routes: createImportRoutes(service) })
   } finally {
     db.close()
@@ -83,8 +83,8 @@ async function rejects(promise, status, pattern) {
   })
 }
 
-test('pasted text becomes an inbox item through the text model', () => withAiServer(() => content(RECIPE), async ({ baseUrl, requests }) => {
-  await withInbox(createAiService(aiConfig(baseUrl)), async ({ service }) => {
+test('pasted text becomes a draft through the text model', () => withAiServer(() => content(RECIPE), async ({ baseUrl, requests }) => {
+  await withImports(createAiService(aiConfig(baseUrl)), async ({ service }) => {
     const item = await service.importText('Lemon rice. 1 cup rice, 2 cups water...')
     assert.equal(item.sourceType, 'text')
     assert.equal(item.draft.name, 'Lemon Rice')
@@ -92,7 +92,6 @@ test('pasted text becomes an inbox item through the text model', () => withAiSer
     assert.equal(item.draft.totalMinutes, 25)
     assert.deepEqual(item.draft.ingredients.map((line) => line.food), ['rice', 'water', 'lemon'])
     assert.equal(item.draft.steps.length, 3)
-    assert.equal(item.status, 'pending')
   })
   const [sent] = requests
   assert.equal(sent.url, '/v1/chat/completions')
@@ -104,11 +103,11 @@ test('pasted text becomes an inbox item through the text model', () => withAiSer
 }))
 
 test('a photo goes to the vision model as a data URL and is not kept', () => withAiServer(() => content('```json\n' + JSON.stringify(RECIPE) + '\n```'), async ({ baseUrl, requests }) => {
-  await withInbox(createAiService(aiConfig(baseUrl)), async ({ routes }) => {
+  await withImports(createAiService(aiConfig(baseUrl)), async ({ routes }) => {
     const res = response()
     await routes.handle(request('POST', PNG, { 'content-type': 'image/png' }), res, new URL('http://platai.test/api/imports/photo'))
-    assert.equal(res.statusCode, 201)
-    const [item] = JSON.parse(res.body).items
+    assert.equal(res.statusCode, 200)
+    const item = JSON.parse(res.body).import
     assert.equal(item.sourceType, 'photo')
     assert.equal(item.draft.name, 'Lemon Rice')
     assert.equal(item.image, null)
@@ -120,21 +119,21 @@ test('a photo goes to the vision model as a data URL and is not kept', () => wit
 }))
 
 test('AI that is off or has no vision model answers 503 without calling out', () => withAiServer(() => content(RECIPE), async ({ baseUrl, requests }) => {
-  await withInbox(createAiService(aiConfig(baseUrl, { enabled: false })), async ({ service }) => {
+  await withImports(createAiService(aiConfig(baseUrl, { enabled: false })), async ({ service }) => {
     await rejects(service.importText('a recipe'), 503, /AI/)
     await rejects(service.importPhoto(PNG), 503)
   })
-  await withInbox(null, async ({ service }) => {
+  await withImports(null, async ({ service }) => {
     await rejects(service.importText('a recipe'), 503)
   })
-  await withInbox(createAiService(aiConfig(baseUrl, { visionModel: '' })), async ({ service }) => {
+  await withImports(createAiService(aiConfig(baseUrl, { visionModel: '' })), async ({ service }) => {
     await rejects(service.importPhoto(PNG), 503, /vision/)
   })
   assert.equal(requests.length, 0)
 }))
 
 test('input is checked before anything is sent', () => withAiServer(() => content(RECIPE), async ({ baseUrl, requests }) => {
-  await withInbox(createAiService(aiConfig(baseUrl)), async ({ service }) => {
+  await withImports(createAiService(aiConfig(baseUrl)), async ({ service }) => {
     await rejects(service.importText('   '), 400, /text/)
     await rejects(service.importText('x'.repeat(20001)), 400, /20000/)
     await rejects(service.importPhoto(Buffer.from('not an image at all')), 400, /JPEG, PNG or WebP/)
@@ -142,10 +141,9 @@ test('input is checked before anything is sent', () => withAiServer(() => conten
   assert.equal(requests.length, 0)
 }))
 
-test('an answer that is not a recipe adds nothing', () => withAiServer(() => content({ error: 'not a recipe' }), async ({ baseUrl }) => {
-  await withInbox(createAiService(aiConfig(baseUrl)), async ({ service }) => {
+test('an answer that is not a recipe is refused', () => withAiServer(() => content({ error: 'not a recipe' }), async ({ baseUrl }) => {
+  await withImports(createAiService(aiConfig(baseUrl)), async ({ service }) => {
     await rejects(service.importText('the weather today'), 422, /No recipe/)
-    assert.equal(service.listItems().length, 0)
   })
 }))
 
@@ -184,11 +182,11 @@ test('a slow service times out and an unreachable one is reported', async () => 
 })
 
 test('the text route', () => withAiServer(() => content(RECIPE), async ({ baseUrl }) => {
-  await withInbox(createAiService(aiConfig(baseUrl)), async ({ routes }) => {
+  await withImports(createAiService(aiConfig(baseUrl)), async ({ routes }) => {
     const res = response()
     await routes.handle(request('POST', { text: 'Lemon rice' }), res, new URL('http://platai.test/api/imports/text'))
-    assert.equal(res.statusCode, 201)
-    assert.equal(JSON.parse(res.body).items[0].draft.name, 'Lemon Rice')
+    assert.equal(res.statusCode, 200)
+    assert.equal(JSON.parse(res.body).import.draft.name, 'Lemon Rice')
     const wrong = response()
     await routes.handle(request('GET'), wrong, new URL('http://platai.test/api/imports/text'))
     assert.equal(wrong.statusCode, 405)

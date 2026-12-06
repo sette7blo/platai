@@ -40,8 +40,6 @@ function dayRows(today: string, weekStart: 'monday' | 'sunday'): { rows: Array<[
   }
 }
 
-const WRITE_TEXT = 'Saved to the inbox. Approve it there and Chef brings you back to your plan to add it.'
-
 interface RowActions {
   swap: () => Promise<void>
   remove: () => void
@@ -49,39 +47,31 @@ interface RowActions {
 }
 
 // One planned meal. Not yet on the plan: Swap and Remove, and for a new dish
-// Write it, or Review in inbox once it is saved there.
+// Write it.
 function mealRow(chef: Chef, meal: StoredMeal, slots: MealSlot[], actions: RowActions): HTMLElement {
   const slot = slots.find((item) => item.key === meal.slot)?.label ?? meal.slot
   const problem = el('div', { role: 'status' })
   const buttons: HTMLElement[] = []
-  const waiting = meal.kind === 'new' && meal.inboxId !== undefined
-  if (meal.kind === 'new' && !waiting) {
+  if (meal.kind === 'new') {
     const write = el('button', { type: 'button', class: 'button button--small button--accent' }, icon(ICONS.sparkle, 16), 'Write it')
     write.addEventListener('click', actions.write)
     buttons.push(write)
   }
-  if (waiting) {
-    const review = el('button', { type: 'button', class: 'button button--small button--accent' }, icon(ICONS.inbox, 16), 'Review in inbox')
-    review.addEventListener('click', () => chef.navigate(`/recipes/inbox/${meal.inboxId}`))
-    buttons.push(review)
-  }
   if (!meal.added) {
-    if (!waiting) {
-      const label = meal.kind === 'open' ? 'Fill it' : 'Swap'
-      const swap = el('button', { type: 'button', class: 'button button--small', text: label })
-      swap.addEventListener('click', async () => {
-        swap.disabled = true
-        swap.textContent = 'Swapping...'
-        try {
-          await actions.swap()
-        } catch (error) {
-          problem.replaceChildren(errorMessage(errorText(error, 'Chef could not find another meal.')))
-          swap.disabled = false
-          swap.textContent = label
-        }
-      })
-      buttons.push(swap)
-    }
+    const label = meal.kind === 'open' ? 'Fill it' : 'Swap'
+    const swap = el('button', { type: 'button', class: 'button button--small', text: label })
+    swap.addEventListener('click', async () => {
+      swap.disabled = true
+      swap.textContent = 'Swapping...'
+      try {
+        await actions.swap()
+      } catch (error) {
+        problem.replaceChildren(errorMessage(errorText(error, 'Chef could not find another meal.')))
+        swap.disabled = false
+        swap.textContent = label
+      }
+    })
+    buttons.push(swap)
     const remove = el('button', { type: 'button', class: 'icon-button', 'aria-label': meal.kind === 'open' ? 'Leave it open' : `Remove ${meal.name}` }, icon(ICONS.close, 16))
     remove.addEventListener('click', actions.remove)
     buttons.push(remove)
@@ -95,10 +85,8 @@ function mealRow(chef: Chef, meal: StoredMeal, slots: MealSlot[], actions: RowAc
       chef.navigate(`/recipes/${encodeURIComponent(slug)}`)
     })
   }
-  const pill = meal.added ? 'On the plan' : waiting ? 'In the inbox' : KIND_LABEL[meal.kind]
-  const hint = meal.added ? ''
-    : waiting ? 'Approve it in the inbox; it comes back here to add.'
-      : meal.kind === 'new' ? 'Write it and save it to the inbox; once approved it comes back here to add.' : ''
+  const pill = meal.added ? 'On the plan' : KIND_LABEL[meal.kind]
+  const hint = !meal.added && meal.kind === 'new' ? 'Write it and save it; it comes back here, ready to add.' : ''
   const why = [meal.why, meal.totalMinutes ? `${meal.totalMinutes} min` : ''].filter(Boolean).join(' · ')
   return el('li', { class: `chef-plan-meal chef-plan-meal--${meal.added ? 'added' : meal.kind}` },
     el('div', { class: 'chef-plan-head' },
@@ -112,7 +100,7 @@ function mealRow(chef: Chef, meal: StoredMeal, slots: MealSlot[], actions: RowAc
 }
 
 // The plan: from Chef (`fresh`) or as kept for the tab. Every change is
-// kept, so leaving Chef to approve a new dish loses nothing.
+// kept, so leaving Chef loses nothing.
 function showPlanScreen(chef: Chef, plan: StoredPlan, fresh: boolean): void {
   const body = el('div', { class: 'chef-result' })
   const add = el('button', { type: 'button', class: 'button button--accent chef-submit', text: 'Add to plan', disabled: true })
@@ -161,13 +149,12 @@ function showPlanScreen(chef: Chef, plan: StoredPlan, fresh: boolean): void {
               keep()
               draw()
             },
-            write: () => showCreated(chef, { idea: `${meal.name}. ${meal.why}`.slice(0, 300), pantry: 'mostly', useKitchen: true }, {
-              text: WRITE_TEXT,
-              onSaved: (inboxId) => {
-                meal.inboxId = inboxId
-                keep()
-                draw()
-              }
+            // Saved, the new dish is a recipe like the others, ready to add.
+            write: () => showCreated(chef, { idea: `${meal.name}. ${meal.why}`.slice(0, 300), pantry: 'mostly', useKitchen: true }, (recipe) => {
+              Object.assign(meal, { kind: 'recipe', slug: recipe.slug, name: recipe.name, totalMinutes: recipe.totalMinutes })
+              keep()
+              draw()
+              chef.back()
             })
           }))))))
         : el('p', { class: 'muted', text: 'Every meal was removed.' }),
@@ -251,7 +238,7 @@ export function showPlanForm(chef: Chef): void {
         })))),
       toggle('Use what I have', 'Plan around the pantry and use fresh food first.', request.usePantry, (on) => { request.usePantry = on }),
       toggle('Quick on weeknights', 'At most 45 minutes Monday to Thursday.', request.quickWeeknights, (on) => { request.quickWeeknights = on }),
-      toggle('Include 1 new recipe to try', 'Chef suggests it; you write it and approve it in the inbox.', request.tryNew, (on) => { request.tryNew = on }),
+      toggle('Include 1 new recipe to try', 'Chef suggests it; you write it and save it.', request.tryNew, (on) => { request.tryNew = on }),
       el('div', { class: 'field' }, el('label', { class: 'field-label', for: 'chef-plan-notes', text: 'Anything else?' }), notes),
       el('p', { class: 'field-hint', text: 'Chef uses your recipes first and fills only meals that are not planned yet.' }),
       problem,

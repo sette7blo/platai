@@ -1,4 +1,4 @@
-import { readJsonBody, readRequestBuffer, sendJson } from '../shared/http.js'
+import { httpError, readJsonBody, readRequestBuffer, sendJson } from '../shared/http.js'
 import { MAX_IMAGE_BYTES, MEDIA_PREFIX, resolveImage, sendImage } from './media.js'
 
 const RECIPE_PATH = /^\/api\/recipes\/([a-z0-9-]+)$/
@@ -56,7 +56,13 @@ export function createRecipeRoutes(recipeService, { dataDir } = {}) {
         return true
       }
       if (req.method === 'POST') {
-        sendJson(res, 201, { recipe: recipeService.createRecipe(await readJsonBody(req)) })
+        // `image` may name a picture Platai already stored, such as an
+        // import's, so a new recipe needs no upload for it.
+        const { image, ...input } = await readJsonBody(req)
+        if (image !== undefined && image !== null && (typeof image !== 'string' || !recipeService.hasImageFile(image))) {
+          throw httpError('image must be a picture Platai stored', 400)
+        }
+        sendJson(res, 201, { recipe: recipeService.createRecipe(input, { image: image ?? null }) })
         return true
       }
       return methodNotAllowed(res)

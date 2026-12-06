@@ -143,26 +143,28 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 
 ### imports
 
-- Directory: `src/server/imports/`. Repository: `inbox`.
+- Directory: `src/server/imports/`. No repository: nothing is kept but a
+  recipe (through the recipes service) and an import's picture.
 - Depends on: recipes, ingredients, ai.
 - Spec: instruction.md section 7.
 - Endpoints:
-  - `GET /api/inbox?status=pending|discarded`, `GET|PATCH /api/inbox/:id`
-    (`draft`, `status`, `image`: a stored picture path or null),
-    `DELETE /api/inbox/:id` (discards; purged after 30 days)
-  - `POST /api/inbox/:id/approve` -> `201 { recipe }`
+  - `POST /api/imports/url` `{ url }`, `POST /api/imports/text` `{ text }`
+    (at most 20,000 characters), `POST /api/imports/photo` (raw JPEG, PNG or
+    WebP body, 10 MB; the client scales it to 2048 px first) -> `200 {
+    import: { sourceType, sourceUrl, draft, warnings, image } }`, a draft for
+    the editor; it is saved with `POST /api/recipes` (`image` passes the
+    downloaded picture on). Text and photo go through the AI service and
+    `recipeToDraft`; the photo is not kept.
   - `POST /api/imports/json` `{ json }` (object, list, `@graph`, Platai export,
-    or the same as text; 5 MB), `POST /api/imports/url` `{ url }`
-  - `POST /api/imports/text` `{ text }` (at most 20,000 characters),
-    `POST /api/imports/photo` (raw JPEG, PNG or WebP body, 10 MB; the client
-    scales it to 2048 px first). Both go through the AI service and
-    `recipeToDraft`; inbox `sourceType` `text` or `photo`. The photo is not kept.
+    or the same as text; 5 MB) adds the recipes at once -> `201 { recipes:
+    [{ slug, name, totalMinutes, warnings }], skipped: [{ name, error }] }`.
 - Modules: `fetch-page.js` (the only code that fetches remote content; follows
   security.md 6), `json-ld.js`, `schema-org.js` (Recipe node -> draft), `step-times.js`
   (cook time added up from the steps when the source gives none),
   `html-text.js`.
-- Uses `recipeService.createRecipe`, `storeImageFile`, `findDuplicates`.
-  Inbox images are registered with the media sweep in `app.js`.
+- Uses `recipeService.createRecipe`, `storeImageFile`, `hasImageFile`,
+  `findDuplicates`. An import's picture no recipe took is removed by the
+  media sweep after its grace period.
 
 ### meal-plan
 
@@ -337,9 +339,9 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
     line each; 503 without `AI_VISION_MODEL`, 422 when no food is seen.
     Writes nothing; the client adds the lines kept with `POST
     /api/pantry/batch`. `chef/pantry-photo.js` checks the answer.
-  - `/api/chef/save` `{ recipe: Recipe, image? }` -> `201 { item }`, an inbox
-    item with source `chef` (`importChefRecipe`); `image` must be a stored
-    picture.
+  - `/api/chef/save` `{ recipe: Recipe, image? }` -> `201 { recipe: { slug,
+    name, totalMinutes, warnings } }`, added to the library
+    (`saveChefRecipe`); `image` must be a stored picture.
 - `kitchen.js`: the plain-text summary (pantry foods and amounts, up to 200
   recipe names with category, minutes and favourite, the current week's
   plan), the open recipe's details, and a library recipe as schema.org.
@@ -352,7 +354,7 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 |---|---|---|
 | `src/client/app/` | Shell, navigation, capabilities, tokens | all primary routes |
 | `src/client/recipes/` | Library, recipe page with cook mode, editor | `/recipes`, `/recipes/:slug`, `/recipes/new`, `/recipes/:slug/edit` (`/recipes/:slug/cook` redirects) |
-| `src/client/inbox/` | Add a recipe (import forms), inbox list and review | `/recipes/add`, `/recipes/inbox`, `/recipes/inbox/:id` |
+| `src/client/imports/` | Add a recipe (import forms) and an import in the editor | `/recipes/add`, `/recipes/add/import` |
 | `src/client/plan/` | Week grid, templates, Today | `/plan`, `/today`, `/` |
 | `src/client/groceries/` | Grocery list | `/groceries` |
 | `src/client/pantry/` | Pantry list | `/pantry` |
@@ -363,20 +365,18 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 Each client feature has its own `api.ts` for the endpoints it calls and its own
 CSS file imported from `app/main.ts`.
 
-Mounting a page: a feature exports `pages: PageRoute[]` (and optionally
-`badges: Badge[]`) from its `pages.ts`; `app/main.ts` adds them to the lists it
-passes to `mountShell`. A route is `{ pattern, render(main, context) }` with
+Mounting a page: a feature exports `pages: PageRoute[]` from its `pages.ts`;
+`app/main.ts` adds them to the list it passes to `mountShell`. A route is `{ pattern, render(main, context) }` with
 `:name` segments (`/recipes/:slug`); literal segments win over parameters.
 `render` may return a cleanup function. The `PageContext` (`app/pages.ts`)
 gives `params`, `query`, `capabilities`, `navigate`, `setTitle`,
-`setLeaveGuard` (unsaved-changes prompt), `refreshBadges`, `badgeCount(path)`
-and `setBack` (the back link the phone top bar shows in place of the brand).
-A badge is `{ path, count() }` and shows a count on that primary destination.
+`setLeaveGuard` (unsaved-changes prompt) and `setBack` (the back link the
+phone top bar shows in place of the brand).
 Primary destinations without a mounted page show a placeholder.
 
 Page kit (`src/client/shared/`): build pages from these rather than ad hoc
 markup, so every page has the same look. `page-chrome.ts` has `pageHeading`
-(title, eyebrow, back link, tabs, actions; it calls `setTitle` and `setBack`),
+(title, eyebrow, back link, actions; it calls `setTitle` and `setBack`),
 `iconButton` and `sectionTitle`; `page-states.ts` has `pageEmpty`,
 `pageError` and skeletons; `disclosure.ts` the expandable settings row;
 `sheet.ts` the bottom sheet and chip choice groups; `icons.ts` the stroke icon
@@ -384,7 +384,7 @@ set, `shopping.ts` the shopping categories in aisle order (`groupByCategory`). S
 `app/styles/tokens.css`. Dark tokens apply under `html[data-theme="dark"]`,
 set by `app/theme.ts` (and early by the script in `index.html`) from the
 per-device Appearance setting, never from a media query in feature CSS. Ink-black is the primary button; the tomato accent is
-kept for the one main action on a page (Save, Approve, Import).
+kept for the one main action on a page (Save, Import).
 
 Pantry (`src/client/pantry/`): items by shopping category, an add field
 that takes a line ("2 kg flour"), search and a staples filter, and a sheet
@@ -401,14 +401,14 @@ food to rename it or change its category, or merge it into another food
 Chef (`src/client/chef/`): `mountChefButton(capabilities)` adds the round
 button. `chef-sheet.ts` is the sheet: a start screen with the five choices
 and "Use my kitchen" (kept in `localStorage`), and a stack of views with
-Back. Views: `create-view.ts`, `ideas-view.ts`, `plan-view.ts` (Plan my meals, kept in `sessionStorage` by `plan-store.ts`, which the inbox review tells about an approved dish; also opened by "Plan with Chef" on the Plan page through `openChef(capabilities, showPlanForm)`), `change-view.ts` (a recipe
+Back. Views: `create-view.ts`, `ideas-view.ts`, `plan-view.ts` (Plan my meals, kept in `sessionStorage` by `plan-store.ts`; a new dish saved from it becomes a library meal at once; also opened by "Plan with Chef" on the Plan page through `openChef(capabilities, showPlanForm)`), `change-view.ts` (a recipe
 picker unless on a recipe page) and `chat-view.ts` (conversation in
-`sessionStorage`). `recipe-card.ts` is the full card with its actions; saving
-raises `platai:refresh-badges`, which the shell listens for. Links close the
+`sessionStorage`). `recipe-card.ts` is the full card with its actions; Save
+recipe adds it to the library and offers Open recipe. Links close the
 sheet and push the URL for the shell. `picture-sheet.ts` makes a picture of a
 recipe (a slug, or the recipe as it stands in a form) and hands back the
 stored path; the recipe page and the editor's image field upload it as a
-file, the inbox review sets it on the item.
+file.
 
 Groceries (`src/client/groceries/`): the list by category with checked
 lines last in their group (`groups.ts`, pure), each line's recipes from the
@@ -425,7 +425,7 @@ Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
 recipe page. Amounts are formatted client side from `src/shared/units.json`
 with the same rules as the server; scaling is display only. The editor
 (`/recipes/new`, `/recipes/:slug/edit`) is `mountRecipeForm` in
-`recipe-form.ts`, reused by the inbox review; its state and payload logic is
+`recipe-form.ts`, reused for an import; its state and payload logic is
 in `editor-model.ts`, group moves in `groups.ts`. Calories (`calories.ts`,
 `calories-field.ts`): on library cards, as a pill on the recipe page (with
 Estimate calories when missing and AI is on), and a form field with Estimate.
@@ -439,20 +439,22 @@ set (`cook-query.ts`); Today's Cook uses it, and the old
 `/recipes/:slug/cook` address redirects there. Ingredient lines are drawn by
 `ingredient-item.ts`.
 
-Inbox (`src/client/inbox/`): `/recipes/inbox` (import by URL or JSON, the
-pending list with warnings and duplicate flags) and `/recipes/inbox/:id`
-(review in `mountRecipeForm`; approve saves the edited draft on the item, then
-approves it). Exports the pending count badge for Recipes. The manifest's
-`share_target` opens the inbox with a shared page's address filled in; it is
-never fetched without a tap. Recipe slugs `new` and `inbox` are reserved.
+Imports (`src/client/imports/`): `/recipes/add` (`add-page.ts`,
+`import-form.ts`: a link, a photo, pasted text, JSON or writing it by hand)
+and `/recipes/add/import` (`import-page.ts`: the draft in `mountRecipeForm`
+with its source and warnings above; Save creates the recipe, leaving asks
+first). The draft is kept for the tab by `pending.ts` until saved. A JSON
+import is added at once and summed up on the page. The manifest's
+`share_target` opens Add a recipe with a shared page's address filled in; it
+is never fetched without a tap. Recipe slugs `new`, `add` and `export` are
+reserved.
 
 Plan (`src/client/plan/`): `/plan?week=` (`week-page.ts`; days stacked on
 phones, a grid of day cards on wide screens; a week bar with previous, next
 and the dates, which go back to this week when another is shown; Suggest
 meals and Plan with Chef side by side; the More button opens `week-menu.ts`
 with save and apply templates and clear week) and `/today` (also `/`, `today-page.ts`:
-today's entries by slot with Open, Cook and Cooked, else the next planned day,
-and the inbox count from the Recipes badge). Entry cards and their action
+today's entries by slot with Open, Cook and Cooked, else the next planned day). Entry cards and their action
 sheet (move, copy, servings, cooked, remove; no hover or drag) are in
 `entry-view.ts`; adding in `entry-sheet.ts`, which the recipe page also opens
 for "Add to plan"; the day and slot picker in `place-sheet.ts`. Date maths

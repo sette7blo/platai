@@ -30,7 +30,7 @@ export function createChefRoutes(chefService) {
       return true
     }
     const body = await readJsonBody(req)
-    if (saving) sendJson(res, 201, { item: chefService.save(body) })
+    if (saving) sendJson(res, 201, { recipe: chefService.save(body) })
     else sendJson(res, 200, await action(body))
     return true
   }

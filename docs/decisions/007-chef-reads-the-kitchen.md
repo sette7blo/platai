@@ -30,7 +30,9 @@ also that recipe's ingredients and steps. Notes, images, API keys and the
 cook log are never sent. With the switch off, only the conversation is sent.
 
 The chef writes nothing. A recipe it proposes is saved by the user through
-the existing JSON import, so it lands in the inbox for review.
+the existing JSON import, so it lands in the inbox for review. (Since v0.6.0
+there is no inbox: Save recipe adds it to the library directly, still only
+when the user asks.)
 
 The conversation is kept in the browser, not in the database.
 

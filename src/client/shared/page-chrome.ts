@@ -2,18 +2,10 @@ import type { PageContext } from '../app/pages.js'
 import { el, icon } from './dom.js'
 import { ICONS, type IconName } from './icons.js'
 
-export interface PageTab {
-  label: string
-  href: string
-  active: boolean
-  count?: number
-}
-
 export interface PageHeadingOptions {
   title: string
   eyebrow?: string
   back?: { href: string, label: string }
-  tabs?: PageTab[]
   // Buttons beside the title (favourite, edit).
   actions?: HTMLElement[]
 }
@@ -30,15 +22,7 @@ export function pageHeading(context: PageContext, options: PageHeadingOptions): 
     options.actions?.length ? el('div', { class: 'page-actions' }, ...options.actions) : null)
   return el('header', { class: 'page-heading' },
     options.back ? el('a', { class: 'page-back', href: options.back.href }, icon(ICONS.back, 18), options.back.label) : null,
-    title,
-    options.tabs?.length ? pageTabs(options.tabs) : null)
-}
-
-export function pageTabs(tabs: PageTab[]): HTMLElement {
-  return el('nav', { class: 'page-tabs', 'aria-label': 'Sections' }, ...tabs.map((tab) =>
-    el('a', { class: `page-tab${tab.active ? ' page-tab--active' : ''}`, href: tab.href, 'aria-current': tab.active ? 'page' : null },
-      tab.label,
-      tab.count ? el('span', { class: 'page-tab-count', text: String(tab.count) }) : null)))
+    title)
 }
 
 // A square icon button used in toolbars and beside titles.

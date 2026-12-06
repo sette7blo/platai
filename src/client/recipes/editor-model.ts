@@ -157,7 +157,7 @@ export function draftFromRecipe(recipe: Recipe): Draft {
   }
 }
 
-// An inbox draft has the shape of a recipe input, with fields possibly left
+// An import draft has the shape of a recipe input, with fields possibly left
 // out; missing fields take the defaults of a new recipe.
 export function draftFromImport(input: Record<string, unknown>): Draft {
   const base: Recipe = {

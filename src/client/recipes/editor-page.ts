@@ -10,7 +10,7 @@ import { mountRecipeForm } from './recipe-form.js'
 
 // The image goes up after the recipe is saved. A failed upload keeps the
 // saved recipe and says so on its page rather than losing the edit.
-async function applyImage(recipe: Recipe, change: ImageChange): Promise<string> {
+export async function applyImage(recipe: Recipe, change: ImageChange): Promise<string> {
   const path = `/recipes/${recipe.slug}`
   try {
     if (change.kind === 'upload') await uploadImage(recipe.slug, change.file)

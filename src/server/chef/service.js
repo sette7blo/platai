@@ -1,6 +1,6 @@
 // Chef: cooking help from the AI (instruction.md 14.1). It reads the kitchen
-// to give the AI context (ADR 007) and writes nothing itself: a recipe goes to
-// the inbox only when the user saves it, and a picture is stored only to be
+// to give the AI context (ADR 007) and writes nothing itself: a recipe is added
+// to the library only when the user saves it, and a picture is stored only to be
 // shown, then saved with a recipe or set by the user.
 import { httpError } from '../shared/http.js'
 import { kitchenSummary, recipeAsSchema, recipeDetails } from './kitchen.js'
@@ -166,7 +166,7 @@ export function createChefService({ aiService, recipeService, pantryService, mea
     if (!read.object) throw httpError('recipe must be a schema.org Recipe', 400)
     const image = body.image === undefined || body.image === null ? null : body.image
     if (image !== null && typeof image !== 'string') throw httpError('image must be a picture path', 400)
-    return importService.importChefRecipe(read.object, { image })
+    return importService.saveChefRecipe(read.object, { image })
   }
 
   return { ask, create, ideas, plan, change, picture, pantryPhoto, calories, save, kitchenSummary: kitchen }

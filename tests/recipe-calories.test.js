@@ -43,7 +43,7 @@ async function withRecipes(run, baseUrl = 'http://127.0.0.1:9/v1') {
     const pantryService = createPantryService(db, { ingredientService })
     const recipeService = createRecipeService(db, { ingredientService, pantryService, dataDir: directory })
     const aiService = createAiService({ enabled: true, baseUrl, apiKey: 'k', textModel: 'text-model', visionModel: '', imageModel: '' })
-    const importService = createImportService(db, { recipeService, aiService })
+    const importService = createImportService({ recipeService, aiService })
     const chef = createChefService({ aiService, recipeService, pantryService, importService })
     return await run({ recipeService, importService, chef })
   } finally {
@@ -82,8 +82,9 @@ test('exports carry calories and a Platai export brings them back', () => withRe
   const recipe = recipeService.createRecipe({ ...SOUP, calories: 300, caloriesEstimated: true })
   const json = toSchemaOrg(recipe)
   assert.deepEqual(json.nutrition, { '@type': 'NutritionInformation', calories: '300 calories' })
-  const [item] = importService.importJson(json)
-  assert.deepEqual([item.draft.calories, item.draft.caloriesEstimated], [300, true])
+  const { recipes: [added] } = importService.importJson(json)
+  const copy = recipeService.getRecipe(added.slug)
+  assert.deepEqual([copy.calories, copy.caloriesEstimated], [300, true])
   assert.equal(toSchemaOrg(recipeService.createRecipe({ ...SOUP, name: 'Plain' })).nutrition, undefined)
 }))
 
@@ -93,8 +94,9 @@ test('Chef estimates calories for a library recipe and marks its own recipes est
     assert.deepEqual(await chef.calories({ recipe: recipe.slug }), { calories: 245 })
     assert.match(requests[0].messages[1].content, /"recipeYield":"4 servings"/)
     assert.equal(recipeService.getRecipe(recipe.slug).calories, null)
-    const item = importService.importChefRecipe({ '@type': 'Recipe', name: 'Stew', recipeIngredient: ['1 onion'], recipeInstructions: ['Cook.'], nutrition: { calories: '450 calories' } })
-    assert.deepEqual([item.draft.calories, item.draft.caloriesEstimated], [450, true])
+    const saved = importService.saveChefRecipe({ '@type': 'Recipe', name: 'Stew', recipeIngredient: ['1 onion'], recipeInstructions: ['Cook.'], nutrition: { calories: '450 calories' } })
+    const stew = recipeService.getRecipe(saved.slug)
+    assert.deepEqual([stew.calories, stew.caloriesEstimated], [450, true])
   }, baseUrl)
 }))
 

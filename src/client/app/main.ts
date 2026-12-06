@@ -5,7 +5,7 @@ import './styles/shell.css'
 import '../shared/page.css'
 import '../recipes/styles.css'
 import '../recipes/editor.css'
-import '../inbox/styles.css'
+import '../imports/styles.css'
 import '../settings/styles.css'
 import '../plan/styles.css'
 import '../pantry/styles.css'
@@ -13,29 +13,26 @@ import '../groceries/styles.css'
 import '../chef/styles.css'
 
 import { loadCapabilities } from './capabilities.js'
-import type { Badge, PageRoute } from './pages.js'
+import type { PageRoute } from './pages.js'
 import { mountShell } from './shell.js'
 import { startTheme } from './theme.js'
 import { mountChefButton } from '../chef/chef-sheet.js'
-import { badges as inboxBadges, pages as inboxPages } from '../inbox/pages.js'
 import { pages as groceryPages } from '../groceries/pages.js'
+import { pages as importPages } from '../imports/pages.js'
 import { pages as pantryPages } from '../pantry/pages.js'
 import { pages as planPages } from '../plan/pages.js'
 import { pages as recipePages } from '../recipes/pages.js'
 import { pages as settingsPages } from '../settings/pages.js'
 
-// Each feature exports its pages (and badges) from pages.ts; this is the only
+// Each feature exports its pages from pages.ts; this is the only
 // place features are mounted.
 const pages: PageRoute[] = [
   ...planPages,
   ...groceryPages,
   ...pantryPages,
   ...recipePages,
-  ...inboxPages,
+  ...importPages,
   ...settingsPages
-]
-const badges: Badge[] = [
-  ...inboxBadges
 ]
 
 const root = document.querySelector<HTMLElement>('#app')
@@ -46,6 +43,6 @@ if (!root) {
 
 startTheme()
 void loadCapabilities().then((capabilities) => {
-  mountShell(root, { capabilities, pages, badges })
+  mountShell(root, { capabilities, pages })
   if (capabilities.ai) mountChefButton(capabilities)
 })
