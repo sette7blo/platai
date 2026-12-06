@@ -36,6 +36,12 @@
 .plan-day--today { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .plan-day-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-section); }
 
+.plan-day--empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
+.plan-day--empty .plan-day-title { font-size: var(--text-body); font-weight: var(--weight-bold); }
+.plan-day-adds { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.plan-add-chip { display: inline-flex; align-items: center; gap: 4px; min-height: var(--touch); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-muted-strong); font: inherit; font-size: var(--text-meta); font-weight: var(--weight-medium); cursor: pointer; }
+.plan-add-chip:hover, .plan-add-chip:focus-visible { background: var(--color-surface-strong); color: var(--color-text); }
+
 .plan-slot { display: grid; gap: 6px; }
 .plan-slot-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--touch); }
 .plan-slot-head h3 { margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); font-weight: var(--weight-bold); letter-spacing: 0.04em; text-transform: uppercase; }

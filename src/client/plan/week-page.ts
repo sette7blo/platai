@@ -43,18 +43,33 @@ export function renderWeekPage(main: HTMLElement, context: PageContext): () => v
       changed: (message) => { say(message); void load() }
     }
     grid.replaceChildren(...weekDays(week).map((date) => {
-      const slots = groupDay(entries, date, profile.mealSlots).map((group) => {
+      const groups = groupDay(entries, date, profile.mealSlots)
+      const openAdd = (slot: string): void => openAddEntrySheet({
+        date, slot, slots: profile.mealSlots, defaultServings: profile.defaultServings,
+        onSaved: () => { say('Added.'); void load() }
+      })
+      const todayPill = date === today ? el('span', { class: 'pill pill--accent', text: 'Today' }) : ''
+      const dayClass = `plan-day${date === today ? ' plan-day--today' : ''}`
+      // A day with nothing planned is one slim row, so a planned meal stands
+      // out and an empty week fits on a phone screen.
+      if (groups.every((group) => !group.entries.length)) {
+        return el('article', { class: `${dayClass} plan-day--empty`, 'aria-label': formatDay(date, 'long') },
+          el('h2', { class: 'plan-day-title' }, formatDay(date, 'long'), todayPill),
+          el('div', { class: 'plan-day-adds' }, ...groups.map((group) => {
+            const add = el('button', { type: 'button', class: 'plan-add-chip', 'aria-label': `Add to ${group.label}, ${formatDay(date)}` }, icon(ICONS.plus, 14), group.label)
+            add.addEventListener('click', () => openAdd(group.key))
+            return add
+          })))
+      }
+      const slots = groups.map((group) => {
         const add = el('button', { type: 'button', class: 'plan-add', 'aria-label': `Add to ${group.label}, ${formatDay(date)}` }, icon(ICONS.plus, 16))
-        add.addEventListener('click', () => openAddEntrySheet({
-          date, slot: group.key, slots: profile.mealSlots, defaultServings: profile.defaultServings,
-          onSaved: () => { say('Added.'); void load() }
-        }))
+        add.addEventListener('click', () => openAdd(group.key))
         return el('section', { class: 'plan-slot' },
           el('div', { class: 'plan-slot-head' }, el('h3', { text: group.label }), add),
           group.entries.length ? el('ul', { class: 'plan-entries' }, ...group.entries.map((entry) => planEntryCard(entry, entryContext))) : '')
       })
-      return el('article', { class: `plan-day${date === today ? ' plan-day--today' : ''}`, 'aria-label': formatDay(date, 'long') },
-        el('h2', { class: 'plan-day-title' }, formatDay(date, 'long'), date === today ? el('span', { class: 'pill pill--accent', text: 'Today' }) : ''),
+      return el('article', { class: dayClass, 'aria-label': formatDay(date, 'long') },
+        el('h2', { class: 'plan-day-title' }, formatDay(date, 'long'), todayPill),
         ...slots)
     }))
   }
