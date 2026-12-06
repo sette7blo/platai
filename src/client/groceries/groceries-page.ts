@@ -22,7 +22,7 @@ function actionButton(label: string, onClick: () => void): HTMLElement {
   return button
 }
 
-const rangeText = (from: string, to: string): string => (from === to ? formatDay(from) : `${formatDay(from)} - ${formatDay(to)}`)
+const rangeText = (from: string, to: string): string => (from === to ? formatDay(from) : `${formatDay(from)} \u2013 ${formatDay(to)}`)
 
 export function renderGroceriesPage(main: HTMLElement, context: PageContext): () => void {
   let left = false
@@ -93,8 +93,9 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
     if (!list) return
     const range = list.range
     eyebrow.textContent = range ? rangeText(range.from, range.to) : ''
-    clear.disabled = !list.lines.some(isChecked)
-    share.disabled = !list.lines.length
+    // Shown only when there is something to clear or share.
+    clear.hidden = !list.lines.some(isChecked)
+    share.hidden = !list.lines.length
     clearAll.hidden = !list.lines.length
     const current = planned
     const stale = current !== null && list.lines.some((line) => isStale(line, current))
@@ -104,11 +105,9 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
     if (!list.lines.length) {
       body.replaceChildren(range
         ? pageEmpty({
-          eyebrow: rangeText(range.from, range.to),
           title: 'Nothing to buy',
           description: 'Nothing planned in these days needs buying: plan some meals, or the pantry already covers them.',
-          action: { label: 'Make the list again', onClick: generate },
-          secondary: { label: 'Go to the plan', href: '/plan' },
+          action: { label: 'Go to the plan', href: '/plan' },
           compact: true
         })
         : pageEmpty({
@@ -155,7 +154,7 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
 
   const makeList = el('button', { type: 'button', class: 'button button--small button--accent' }, icon(ICONS.sparkle, 16), 'Make list')
   makeList.addEventListener('click', generate)
-  const share = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.upload, 16), 'Share')
+  const share = el('button', { type: 'button', class: 'button button--small', hidden: true }, icon(ICONS.upload, 16), 'Share')
   share.addEventListener('click', async () => {
     try {
       const text = await exportGroceries()
@@ -192,7 +191,7 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
       say(problem instanceof ApiError ? problem.message : 'The list could not be cleared.', 'error')
     }
   })
-  const clear = el('button', { type: 'button', class: 'button button--small button--quiet recipe-delete' }, icon(ICONS.trash, 16), 'Clear checked')
+  const clear = el('button', { type: 'button', class: 'button button--small button--quiet recipe-delete', hidden: true }, icon(ICONS.trash, 16), 'Clear checked')
   clear.addEventListener('click', async () => {
     const count = list?.lines.filter(isChecked).length ?? 0
     if (!count || !window.confirm(`Remove ${count} checked line${count === 1 ? '' : 's'} from the list?`)) return

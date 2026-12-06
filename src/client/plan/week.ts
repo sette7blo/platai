@@ -50,7 +50,7 @@ export function formatDay(date: string, style: 'short' | 'long' = 'short'): stri
     weekday: style === 'long' ? 'long' : 'short',
     day: 'numeric',
     month: style === 'long' ? 'long' : 'short'
-  }).format(new Date(toUtc(date)))
+  }).format(new Date(toUtc(date))).replace(',', '')
 }
 
 export function formatWeek(from: string): string {
@@ -58,7 +58,7 @@ export function formatWeek(from: string): string {
   const format = (date: string, withMonth: boolean): string => new Intl.DateTimeFormat('en-GB', {
     timeZone: 'UTC', day: 'numeric', month: withMonth ? 'short' : undefined
   }).format(new Date(toUtc(date)))
-  return from.slice(5, 7) === to.slice(5, 7) ? `${format(from, false)} - ${format(to, true)}` : `${format(from, true)} - ${format(to, true)}`
+  return `${format(from, from.slice(5, 7) !== to.slice(5, 7))} \u2013 ${format(to, true)}`
 }
 
 // A week next to the current one, in words: "This week", "Next week",

@@ -26,6 +26,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Plan: a day with nothing planned is one slim row with "+ Dinner" (one button per meal), so an empty week fits on a phone screen and planned meals stand out.
 - Today: with nothing planned for today, it offers What can I cook now? (with AI) and Plan the week, and lists up to four of your recipes to cook again: favourites first, those not cooked for longest first, nothing cooked in the last week.
 - Recipe page: a long description shows three lines with More; the photo is at most 320px tall, so the ingredients come into view sooner.
+- Polish: Add a recipe shows Photo, Paste text and JSON as one row of buttons; Groceries hides Share and Clear checked until they apply and no longer repeats the dates; recipe cards on a phone leave out the category so the time and calories fit; week ranges use an en dash.
 
 ## [v0.4.0] - 2026-12-04
 

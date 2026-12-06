@@ -41,8 +41,8 @@ test('today follows the profile time zone', () => {
 test('days and weeks are labelled without the device time zone shifting them', () => {
   assert.equal(formatDay('2026-03-02'), 'Mon 2 Mar')
   assert.equal(formatDay('2026-03-02', 'long'), 'Monday 2 March')
-  assert.equal(formatWeek('2026-03-02'), '2 - 8 Mar')
-  assert.equal(formatWeek('2026-03-30'), '30 Mar - 5 Apr')
+  assert.equal(formatWeek('2026-03-02'), '2 \u2013 8 Mar')
+  assert.equal(formatWeek('2026-03-30'), '30 Mar \u2013 5 Apr')
   assert.equal(relativeWeek('2026-03-02', '2026-03-02'), 'This week')
   assert.equal(relativeWeek('2026-03-09', '2026-03-02'), 'Next week')
   assert.equal(relativeWeek('2026-02-23', '2026-03-02'), 'Last week')
