@@ -3,6 +3,7 @@ import { ICONS, type IconName } from '../shared/icons.js'
 import { ApiError, request } from '../shared/http.js'
 import { isUnresolved, linesFromParsed, type EditableLine, type ParsedLine } from './editor-model.js'
 import { groupItems, moveInGroups, renameGroup } from './groups.js'
+import { lineSummary } from './ingredient-summary.js'
 import { UNITS } from './units-table.js'
 
 export interface ListEditor<T> {
@@ -49,6 +50,9 @@ export function groupHeader(group: string, label: string, onRename: (name: strin
 
 export function ingredientEditor(initial: EditableLine[], onChange: () => void): ListEditor<EditableLine> {
   let lines = initial.map((line) => ({ ...line }))
+  // Rows show as one line of text and open to their fields when tapped; a
+  // line that needs attention, or was just added, starts open.
+  const open = new WeakSet<EditableLine>(lines.filter(isUnresolved))
   const list = el('div', { class: 'editor-list' })
   const error = el('p', { class: 'field-error', role: 'alert', hidden: true })
 
@@ -62,36 +66,74 @@ export function ingredientEditor(initial: EditableLine[], onChange: () => void):
     const number = index + 1
     const element = el('div', { class: 'editor-line' })
     const hint = el('p', { class: 'editor-line-hint' })
+    const summaryText = el('span', { class: 'editor-line-text' })
+    const optionalTag = el('span', { class: 'editor-line-tag', text: 'Optional' })
+    const summary = el('button', { type: 'button', class: 'editor-line-summary', 'aria-label': `Edit line ${number}` },
+      summaryText, optionalTag, icon(ICONS.edit, 16))
+    const fields = el('div', { class: 'editor-line-fields' })
     const refresh = (): void => {
       const unresolved = isUnresolved(line)
       element.classList.toggle('editor-line--unresolved', unresolved)
       hint.hidden = !unresolved
       hint.textContent = unresolved ? `No ingredient recognized${line.original ? ` in "${line.original}"` : ''}. Fill in the food, or keep it as a note.` : ''
+      const text = lineSummary(line)
+      summaryText.textContent = text || 'New ingredient'
+      summaryText.classList.toggle('muted', !text)
+      optionalTag.hidden = !line.optional
     }
+    const show = (opened: boolean): void => {
+      if (opened) open.add(line)
+      else open.delete(line)
+      element.classList.toggle('editor-line--open', opened)
+      summary.hidden = opened
+      fields.hidden = !opened
+    }
+    summary.addEventListener('click', () => {
+      show(true)
+      fields.querySelector<HTMLInputElement>('.editor-food')?.focus()
+    })
     const input = (key: 'amount' | 'food' | 'note', attributes: Record<string, string | number>): HTMLInputElement => {
       const field = el('input', { class: `input editor-${key}`, type: 'text', value: line[key], ...attributes })
-      field.addEventListener('input', () => { line[key] = field.value; refresh(); onChange() })
+      field.addEventListener('input', () => {
+        line[key] = field.value
+        if (key === 'food') line.foodPlural = null
+        refresh()
+        onChange()
+      })
       return field
     }
     const unit = unitSelect(line.unit, `Unit, line ${number}`)
     unit.addEventListener('change', () => { line.unit = unit.value; refresh(); onChange() })
     const optional = el('input', { type: 'checkbox', checked: line.optional })
-    optional.addEventListener('change', () => { line.optional = optional.checked; onChange() })
+    optional.addEventListener('change', () => { line.optional = optional.checked; refresh(); onChange() })
+    const done = el('button', { type: 'button', class: 'button button--small', text: 'Done' })
+    done.addEventListener('click', () => {
+      show(false)
+      summary.focus()
+    })
 
-    element.append(
+    fields.append(
       el('div', { class: 'editor-line-main' },
         input('amount', { 'aria-label': `Amount, line ${number}`, placeholder: 'Qty', inputmode: 'decimal', maxlength: 20 }),
         unit,
         input('food', { 'aria-label': `Ingredient, line ${number}`, placeholder: 'Ingredient', maxlength: 100 })),
       el('div', { class: 'editor-line-extra' },
         input('note', { 'aria-label': `Note, line ${number}`, placeholder: 'Note (chopped, at room temperature)', maxlength: 300 }),
-        el('label', { class: 'check' }, optional, el('span', { text: 'Optional' })),
+        el('label', { class: 'check' }, optional, el('span', { text: 'Optional' }))),
+      hint,
+      el('div', { class: 'editor-line-bar' },
         rowActions(`line ${number}`, index, lines.length, (action) => {
-          if (action === 'remove') set(lines.filter((_, i) => i !== index))
-          else set(moveInGroups(lines, index, action === 'up' ? -1 : 1))
-        })),
-      hint)
+          if (action === 'remove') return set(lines.filter((_, i) => i !== index))
+          const next = moveInGroups(lines, index, action === 'up' ? -1 : 1)
+          // Moving into another group copies the line; keep the copy open.
+          const moved = next.includes(line) ? line : next[index]
+          if (open.has(line)) open.add(moved)
+          set(next)
+        }),
+        done))
+    element.append(summary, fields)
     refresh()
+    show(open.has(line))
     return element
   }
 
@@ -112,12 +154,16 @@ export function ingredientEditor(initial: EditableLine[], onChange: () => void):
 
   const addLine = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.plus, 16), 'Line')
   addLine.addEventListener('click', () => {
-    set([...lines, blank(lastGroup())])
+    const line = blank(lastGroup())
+    open.add(line)
+    set([...lines, line])
     list.querySelectorAll<HTMLInputElement>('.editor-amount').item(lines.length - 1)?.focus()
   })
   const addGroup = el('button', { type: 'button', class: 'button button--small' }, icon(ICONS.plus, 16), 'Group')
   addGroup.addEventListener('click', () => {
-    set([...lines, blank(`Group ${new Set(lines.map((line) => line.group)).size + 1}`)])
+    const line = blank(`Group ${new Set(lines.map((item) => item.group)).size + 1}`)
+    open.add(line)
+    set([...lines, line])
     list.querySelector<HTMLInputElement>('.editor-run:last-child .editor-group-name')?.select()
   })
 
@@ -131,7 +177,9 @@ export function ingredientEditor(initial: EditableLine[], onChange: () => void):
       const { lines: parsed } = await request<{ lines: ParsedLine[] }>('/api/ingredients/parse', { method: 'POST', body: { lines: texts } })
       paste.value = ''
       showError(null)
-      set([...lines.filter((line) => !isBlank(line)), ...linesFromParsed(parsed, lastGroup())])
+      const added = linesFromParsed(parsed, lastGroup())
+      added.filter(isUnresolved).forEach((line) => open.add(line))
+      set([...lines.filter((line) => !isBlank(line)), ...added])
     } catch (problem) {
       showError(problem instanceof ApiError ? problem.message : 'The lines could not be read.')
     } finally {
