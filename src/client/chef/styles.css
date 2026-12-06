@@ -16,13 +16,22 @@
   color: var(--color-on-accent);
   box-shadow: 0 6px 18px rgba(28, 25, 22, 0.28);
   cursor: pointer;
-  transition: transform var(--duration-base) var(--ease-out);
+  transition: transform var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
 }
-/* Above the floating save bar of the editor and the inbox review. */
+/* Above the floating save bar of the editor and the import page. */
 body:has(.editor-savebar) .chef-fab { bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 96px); }
 .chef-fab:hover { transform: translateY(-2px); }
 .chef-fab:active { transform: scale(0.96); }
 .chef-fab:focus-visible { outline: 3px solid var(--color-text); outline-offset: 3px; }
+@media (max-width: 719px) {
+  /* Tucked behind the bottom bar while reading down a page, and while typing. */
+  .chef-fab.chef-fab--tucked,
+  body:has(:is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus) .chef-fab {
+    opacity: 0;
+    transform: translateY(calc(100% + 24px)) scale(0.8);
+    pointer-events: none;
+  }
+}
 @media (min-width: 720px) {
   .chef-fab { right: 28px; bottom: 28px; }
   body:has(.editor-savebar) .chef-fab { bottom: 104px; }

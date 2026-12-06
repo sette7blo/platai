@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+- On phones, the Chef button slides away while scrolling down a page or typing in a field, and comes back on scrolling up, so it no longer covers recipe cards or form fields.
+
 ## [v0.6.0] - 2026-12-06
 
 ### Changed
