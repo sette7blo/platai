@@ -21,6 +21,7 @@ import { ingredientItem } from './ingredient-item.js'
 import { createKeepAwake, type KeepAwake } from './keep-awake.js'
 import { scaleFactor, scaleLine, stepServings } from './scaling.js'
 import type { UnitSystem } from './units-table.js'
+import { foldedDescription } from './folded-text.js'
 
 function ingredientsList(recipe: Recipe, servings: number, system: UnitSystem): HTMLElement {
   const factor = scaleFactor(recipe.servings, servings)
@@ -248,7 +249,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     el('div', { class: 'recipe-intro' },
       recipe.archived ? el('p', { class: 'message message--warning', text: 'Archived: hidden from the library and from planning.' }) : '',
       facts(recipe, caloriesButton()) ?? '',
-      recipe.description ? el('p', { class: 'recipe-description', text: recipe.description }) : '',
+      recipe.description ? foldedDescription(recipe.description) : '',
       el('div', { class: 'recipe-main-actions' }, cook, plan, cooked),
       error),
     recipe.image ? el('img', { class: 'recipe-hero', src: recipe.image, alt: '' }) : pictureButton(),

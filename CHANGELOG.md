@@ -25,6 +25,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Recipe editor: each ingredient is one line that reads like the recipe ("2 tbsp flour, sifted"); tap it to change the amount, unit, food or note, then Done. Lines that need attention and new lines start open.
 - Plan: a day with nothing planned is one slim row with "+ Dinner" (one button per meal), so an empty week fits on a phone screen and planned meals stand out.
 - Today: with nothing planned for today, it offers What can I cook now? (with AI) and Plan the week, and lists up to four of your recipes to cook again: favourites first, those not cooked for longest first, nothing cooked in the last week.
+- Recipe page: a long description shows three lines with More; the photo is at most 320px tall, so the ingredients come into view sooner.
 
 ## [v0.4.0] - 2026-12-04
 
