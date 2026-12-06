@@ -4,6 +4,7 @@ import test from 'node:test'
 import { amountText, draftToPayload, emptyDraft, isUnresolved, linesFromParsed, parseAmount, type EditableLine } from '../../src/client/recipes/editor-model.js'
 import { groupItems, moveInGroups, renameGroup } from '../../src/client/recipes/groups.js'
 import { imageProblem } from '../../src/client/recipes/image-field.js'
+import { lineSummary } from '../../src/client/recipes/ingredient-summary.js'
 
 const line = (changes: Partial<EditableLine>): EditableLine =>
   ({ group: null, amount: '', unit: '', food: '', note: '', optional: false, original: null, ...changes })
@@ -79,4 +80,17 @@ test('images are checked for type and size before upload', () => {
   assert.equal(imageProblem({ type: 'image/png', size: 1000 }), null)
   assert.match(imageProblem({ type: 'image/gif', size: 1000 }) ?? '', /JPEG/)
   assert.match(imageProblem({ type: 'image/jpeg', size: 11 * 1024 * 1024 }) ?? '', /10 MB/)
+})
+
+test('a closed ingredient row reads like the recipe', () => {
+  assert.equal(lineSummary(line({ amount: '2', unit: 'tbsp', food: 'flour', note: 'sifted' })), '2 tbsp flour, sifted')
+  assert.equal(lineSummary(line({ amount: '2', unit: 'cup', food: 'rice' })), '2 cups rice')
+  assert.equal(lineSummary(line({ amount: '1', unit: 'cup', food: 'milk' })), '1 cup milk')
+  assert.equal(lineSummary(line({ amount: '1-2', unit: 'clove', food: 'garlic' })), '1-2 cloves garlic')
+  assert.equal(lineSummary(line({ unit: 'to-taste', food: 'salt' })), 'salt, to taste')
+  assert.equal(lineSummary(line({ food: 'black pepper' })), 'black pepper')
+  assert.equal(lineSummary(line({ amount: '2', food: 'garlic clove', foodPlural: 'garlic cloves' })), '2 garlic cloves')
+  assert.equal(lineSummary(line({ amount: '1', food: 'garlic clove', foodPlural: 'garlic cloves' })), '1 garlic clove')
+  assert.equal(lineSummary(line({ note: 'a pinch of love' })), 'a pinch of love')
+  assert.equal(lineSummary(line({})), '')
 })

@@ -11,6 +11,9 @@ export interface EditableLine {
   note: string
   optional: boolean
   original: string | null
+  // The food's plural as the server gave it ("garlic cloves"); cleared
+  // when the food is edited.
+  foodPlural?: string | null
 }
 
 export interface EditableStep {
@@ -93,7 +96,8 @@ export function lineFromIngredient(line: IngredientLine | ParsedLine, group: str
     food: line.food ?? '',
     note: line.note ?? '',
     optional: line.optional,
-    original: line.original ?? null
+    original: line.original ?? null,
+    foodPlural: 'foodPlural' in line ? line.foodPlural : null
   }
 }
 

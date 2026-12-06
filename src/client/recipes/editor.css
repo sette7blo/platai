@@ -16,10 +16,32 @@
   border-radius: var(--radius-md);
   background: var(--color-utility-soft);
 }
+.editor-line:not(.editor-line--open) { padding: 0; }
+.editor-line-summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.editor-line-summary:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.editor-line-summary svg { flex: none; color: var(--color-muted-strong); }
+.editor-line-text { flex: 1; min-width: 0; line-height: 1.35; }
+.editor-line-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-text) 7%, transparent); color: var(--color-muted-strong); font-size: var(--text-caption); }
+.editor-line-fields { display: grid; gap: 8px; }
+.editor-line-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .editor-line--unresolved { border-color: color-mix(in srgb, var(--color-warning) 55%, transparent); background: var(--color-warning-soft); }
 .editor-line-hint { color: var(--color-text); font-size: var(--text-caption); line-height: 1.4; }
 .editor-line-main { display: grid; grid-template-columns: 5.5em 9em minmax(0, 1fr); gap: 8px; }
-.editor-line-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.editor-line-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .editor-line-extra .check { min-height: 40px; font-size: var(--text-meta); }
 .editor-row-actions { display: flex; gap: 2px; }
 .row-action { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-muted-strong); cursor: pointer; }
@@ -62,8 +84,6 @@
 @media (max-width: 519px) {
   .editor-line-main { grid-template-columns: 4.5em minmax(0, 1fr); }
   .editor-line-main .editor-food { grid-column: 1 / -1; }
-  .editor-line-extra { grid-template-columns: minmax(0, 1fr) auto; }
-  .editor-line-extra .editor-row-actions { grid-column: 1 / -1; justify-content: flex-end; }
   .editor-image { grid-template-columns: 112px minmax(0, 1fr); }
   .editor-step { grid-template-columns: 24px minmax(0, 1fr); row-gap: 0; }
   .editor-step .editor-row-actions { grid-column: 2; justify-content: flex-end; }

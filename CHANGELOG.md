@@ -22,6 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Imports: a recipe that gives no times (a photo of a card, pasted text, a page without them) gets its cook time added up from the steps, such as "5 to 7 minutes" and "about 8 minutes", with about 10 minutes more for a pressure cooker to come up to pressure. A photo or text import also gets the AI's estimate of the prep time. The review flags both to check.
 - Plan: a tidier top. The week's dates sit between the arrows (tap them to go back to this week), Suggest meals and Plan with Chef share one row, and Save as template, Apply template and Clear week moved to the ... button beside the title.
 - Recipe page: Cook mode, Add to plan and Mark cooked fit on one row on a phone. Cook mode shows it is on by its filled button and a check.
+- Recipe editor: each ingredient is one line that reads like the recipe ("2 tbsp flour, sifted"); tap it to change the amount, unit, food or note, then Done. Lines that need attention and new lines start open.
 
 ## [v0.4.0] - 2026-12-04
 
