@@ -6,12 +6,13 @@ import { showChangeForm } from './change-view.js'
 import { loadTurns, showChat } from './chat-view.js'
 import { avatar, type Chef, type ChefScreen } from './context.js'
 import { showCreateForm } from './create-view.js'
+import { nextTucked } from './fab-scroll.js'
 import { showIdeas } from './ideas-view.js'
 import { loadPlan } from './plan-store.js'
 import { openPlan } from './plan-view.js'
 
 const KITCHEN = 'platai-chef-kitchen'
-const NOT_RECIPES = new Set(['new', 'add', 'inbox'])
+const NOT_RECIPES = new Set(['new', 'add'])
 
 // The recipe open behind the sheet, if any: /recipes/:slug.
 function openRecipe(): { slug: string, name: string } | null {
@@ -109,4 +110,33 @@ export function mountChefButton(capabilities: Capabilities): void {
   const button = el('button', { type: 'button', class: 'chef-fab', 'aria-label': 'Ask Chef' }, icon(ICONS.chef, 30))
   button.addEventListener('click', () => openChef(capabilities))
   document.body.append(button)
+  tuckOnScroll(button)
+}
+
+// On phones the button slides behind the bottom bar while reading down the
+// page, so it does not sit on top of content, and returns on scrolling up.
+function tuckOnScroll(button: HTMLButtonElement): void {
+  const phone = window.matchMedia('(max-width: 719px)')
+  // Clamped, so the bounce past either end on iOS does not count as a move.
+  const scrollY = (): number => Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight))
+  let tucked = false
+  let lastY = scrollY()
+  let queued = false
+  const set = (value: boolean): void => {
+    if (value === tucked) return
+    tucked = value
+    button.classList.toggle('chef-fab--tucked', tucked)
+    button.tabIndex = tucked ? -1 : 0
+  }
+  document.addEventListener('scroll', () => {
+    if (queued) return
+    queued = true
+    requestAnimationFrame(() => {
+      queued = false
+      const y = scrollY()
+      set(phone.matches && nextTucked(tucked, lastY, y))
+      lastY = y
+    })
+  }, { passive: true })
+  phone.addEventListener('change', () => { if (!phone.matches) set(false) })
 }
