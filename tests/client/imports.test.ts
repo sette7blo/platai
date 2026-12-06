@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { findUrl } from '../../src/client/inbox/shared-url.js'
+import { findUrl } from '../../src/client/imports/shared-url.js'
 import { draftFromImport } from '../../src/client/recipes/editor-model.js'
 
 test('a shared page gives its first web address', () => {
@@ -11,7 +11,7 @@ test('a shared page gives its first web address', () => {
   assert.equal(findUrl('ftp://example.com', undefined), '')
 })
 
-test('an inbox draft becomes an editor draft with defaults for missing fields', () => {
+test('an import draft becomes an editor draft with defaults for missing fields', () => {
   const draft = draftFromImport({
     name: 'Soup',
     servings: 2,

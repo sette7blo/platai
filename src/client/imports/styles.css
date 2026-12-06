@@ -1,0 +1,29 @@
+.import-card .field { gap: 8px; }
+.import-url { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.import-url .button { min-width: 108px; }
+.import-ways { display: grid; gap: 8px; }
+.import-ways .field-label { margin: 0; }
+.import-ways-buttons { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+.import-ways-buttons .button { justify-content: center; padding-inline: 8px; }
+.import-ways-buttons .button[aria-expanded="true"] { border-color: var(--color-text); }
+.import-ways .is-busy { opacity: 0.6; pointer-events: none; }
+@media (min-width: 720px) {
+  .import-ways-buttons { grid-auto-columns: auto; justify-content: start; }
+}
+
+.import-check { display: grid; gap: 10px; justify-items: start; }
+.import-warnings { display: grid; gap: 4px; margin: 0; padding-left: 1.1em; color: var(--color-muted-strong); font-size: var(--text-meta); }
+.import-warnings li::marker { color: var(--color-warning); }
+.import-warning--duplicate { color: var(--color-text); font-weight: var(--weight-bold); }
+
+@media (max-width: 519px) {
+  .import-url .button { min-width: 88px; }
+}
+
+.add-write {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}

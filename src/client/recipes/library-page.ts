@@ -2,14 +2,13 @@ import type { PageContext } from '../app/pages.js'
 import { el, icon } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
-import { iconButton } from '../shared/page-chrome.js'
+import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup, openSheet } from '../shared/sheet.js'
 import { listRecipes } from './api.js'
 import { CATEGORIES, categoryLabel } from './categories.js'
 import { filtersToQuery, hasFilters, readFilters, readSort, TIME_LIMITS, type LibraryFilters } from './library-filters.js'
 import { recipeCard } from './recipe-card.js'
-import { recipesHeading } from './section-heading.js'
 
 const PAGE_SIZE = 48
 const SORTS: Array<[LibraryFilters['sort'], string]> = [['name', 'Name'], ['newest', 'Recently added'], ['recent', 'Recently cooked'], ['most', 'Most cooked']]
@@ -38,7 +37,6 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
   const count = el('p', { class: 'result-count', role: 'status' })
   const results = el('div')
   const more = el('button', { type: 'button', class: 'button', hidden: true, text: 'Show more' })
-  const heading = recipesHeading(context, 'library')
 
   function update(changes: Partial<LibraryFilters>): void {
     filters = { ...filters, ...changes }
@@ -148,7 +146,7 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
   more.addEventListener('click', () => void load(false))
 
   main.append(
-    heading.element,
+    pageHeading(context, { title: 'Recipes' }),
     el('div', { class: 'library-controls' },
       el('div', { class: 'toolbar' },
         el('label', { class: 'search-field' }, icon(ICONS.search, 18), search),
@@ -160,8 +158,5 @@ export function renderLibrary(main: HTMLElement, context: PageContext): () => vo
 
   renderControls()
   void load(true)
-  return () => {
-    window.clearTimeout(searchTimer)
-    heading.dispose()
-  }
+  return () => window.clearTimeout(searchTimer)
 }

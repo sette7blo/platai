@@ -4,13 +4,11 @@ import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
 import type { ChefRecipe } from './api.js'
 
-// One chat turn as kept in the browser: a chef turn may carry a recipe, and
-// the inbox item it was saved as.
+// One chat turn as kept in the browser: a chef turn may carry a recipe.
 export interface Turn {
   role: 'user' | 'assistant'
   content: string
   recipe?: ChefRecipe | null
-  savedId?: number
 }
 
 // A view inside the Chef sheet.

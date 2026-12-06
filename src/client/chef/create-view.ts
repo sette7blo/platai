@@ -1,6 +1,6 @@
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
-import { createRecipe, type CreateRequest } from './api.js'
+import { createRecipe, type CreateRequest, type SavedRecipe } from './api.js'
 import { errorMessage, errorText, working, type Chef } from './context.js'
 import { recipeCard } from './recipe-card.js'
 
@@ -28,7 +28,7 @@ function choices<T>(name: string, options: Array<[string, T]>, initial: T, onPic
 
 // Writes a recipe for `request` and shows it; "Try another" asks again for
 // something different from what was shown.
-export function showCreated(chef: Chef, request: CreateRequest, saved?: { onSaved: (inboxId: number) => void, text: string }): void {
+export function showCreated(chef: Chef, request: CreateRequest, onSaved?: (recipe: SavedRecipe) => void): void {
   const body = el('div', { class: 'chef-result' })
   const shown: string[] = []
   chef.show({ title: 'Your recipe', body })
@@ -38,7 +38,7 @@ export function showCreated(chef: Chef, request: CreateRequest, saved?: { onSave
     try {
       const { recipe, note } = await createRecipe({ ...request, useKitchen: chef.useKitchen(), exclude: shown.slice(-5) })
       shown.push(recipe.name)
-      body.replaceChildren(recipeCard(chef, { recipe, note, onAnother: () => void write(), onSaved: saved?.onSaved, savedText: saved?.text }))
+      body.replaceChildren(recipeCard(chef, { recipe, note, onAnother: () => void write(), onSaved }))
     } catch (problem) {
       const retry = el('button', { type: 'button', class: 'button', text: 'Try again' })
       retry.addEventListener('click', () => void write())

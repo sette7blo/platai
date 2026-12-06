@@ -40,7 +40,7 @@ those boundaries.
 Server features (`src/server/<feature>/`): `ingredients`, `recipes`, `imports`,
 `meal-plan`, `pantry`, `groceries`, `profile`, `backup`, `ai`, `auth`.
 
-Client features (`src/client/<feature>/`): `app`, `recipes`, `inbox`, `plan`,
+Client features (`src/client/<feature>/`): `app`, `recipes`, `imports`, `plan`,
 `groceries`, `pantry`, `settings`, `shared`.
 
 The allowed dependencies between them are listed in `docs/architecture.md` and

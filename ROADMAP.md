@@ -39,8 +39,9 @@ better ingredient reader, meal suggestions, Add a recipe on the +) and
 cook times from the steps, a tidier Plan, Today and recipe editor), as GitHub Releases only: no
 Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
-**Next:** `v0.6.0`: agent skills (#26), then the `platai-omarchy` plugin
-(#27).
+**Next:** `v0.6.0`: imports open in the recipe editor, no inbox (#139).
+Agent skills were dropped (#26: Chef covers them); the `platai-omarchy`
+plugin (#27) is on standby, not scheduled.
 The Feedme recipes worth keeping were moved by hand, so there is no Feedme
 importer.
 
@@ -56,10 +57,10 @@ importer.
 | `v0.3.2` | Cooking takes from the pantry, can make now filter | released |
 | `v0.4.0` | Optional AI text and photo import; a better ingredient reader and meal suggestions without AI | released |
 | `v0.5.0` | Pantry clean-up, Chef, pantry from a photo, calories, polish | released |
-| `v0.6.0` | Agent skills, then the `platai-omarchy` plugin (separate repo) | next |
+| `v0.6.0` | No inbox: imports open in the recipe editor | next |
 
 ## Standing constraints
 
-- Every web app action is a REST endpoint; the plugin and agents use only those.
+- Every web app action is a REST endpoint; other apps use only those.
 - Every feature works with AI disabled.
 - SQLite is the source of truth; schema.org JSON is the exchange format.

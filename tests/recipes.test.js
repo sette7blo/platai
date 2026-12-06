@@ -16,7 +16,7 @@ async function withRecipes(run) {
   const db = openDatabase(path.join(directory, 'test.db'))
   try {
     const ingredientService = createIngredientService(db)
-    const service = createRecipeService(db, { ingredientService })
+    const service = createRecipeService(db, { ingredientService, dataDir: directory })
     return await run({ db, service, ingredientService, routes: createRecipeRoutes(service) })
   } finally {
     db.close()
@@ -148,7 +148,6 @@ test('slugs are unique, avoid reserved paths and never change on rename', () => 
   assert.equal(service.createRecipe({ name: 'PANCAKES!' }).slug, 'pancakes-3')
   assert.equal(service.createRecipe({ name: 'Export' }).slug, 'export-2')
   assert.equal(service.createRecipe({ name: 'New' }).slug, 'new-2')
-  assert.equal(service.createRecipe({ name: 'Inbox' }).slug, 'inbox-2')
   assert.equal(service.createRecipe({ name: 'Add' }).slug, 'add-2')
   const renamed = service.updateRecipe('pancakes', { name: 'Waffles' })
   assert.equal(renamed.slug, 'pancakes')
@@ -275,4 +274,16 @@ test('the recipe routes create, read, update and delete', () => withRecipes(asyn
   await routes.handle(request('PUT'), wrong, url('/api/recipes'))
   assert.equal(wrong.statusCode, 405)
   assert.equal(await routes.handle(request('GET'), response(), url('/api/recipes/Bad_Slug')), false)
+}))
+
+test('a new recipe can take a picture Platai stored, such as an import\'s', () => withRecipes(async ({ service, routes }) => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)])
+  const image = service.storeImageFile(png)
+  const created = response()
+  await routes.handle(request('POST', { name: 'Toast', image }), created, url('/api/recipes'))
+  assert.equal(created.statusCode, 201)
+  assert.equal(JSON.parse(created.body).recipe.image, image)
+  for (const bad of ['/media/recipes/nothere-0123456789abcdef.jpg', 'https://example.com/a.jpg', 5]) {
+    await assert.rejects(routes.handle(request('POST', { name: 'Jam', image: bad }), response(), url('/api/recipes')), (error) => error.statusCode === 400)
+  }
 }))

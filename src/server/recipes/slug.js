@@ -2,8 +2,8 @@
 
 const MAX_LENGTH = 80
 // Paths that are not recipes: /api/recipes/export, and the web app's
-// /recipes/new, /recipes/add and /recipes/inbox.
-const RESERVED = new Set(['export', 'new', 'add', 'inbox'])
+// /recipes/new and /recipes/add.
+const RESERVED = new Set(['export', 'new', 'add'])
 
 export function slugify(name) {
   const slug = String(name ?? '')

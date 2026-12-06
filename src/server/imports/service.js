@@ -1,35 +1,18 @@
-// The inbox and its import sources. instruction.md 7.1 and 7.2. Every import
-// becomes an inbox item; approving one creates the recipe through the recipes
+// Imports (instruction.md 7). A link, text or photo becomes a draft for the
+// user to finish in the recipe editor: nothing is stored but its picture,
+// which the media sweep removes when no recipe takes it. A JSON import and a
+// recipe Chef wrote are added to the library at once, through the recipes
 // service, with the same validation as a recipe typed by hand.
-import { createInboxRepository } from '../db/repositories/inbox.js'
 import { httpError } from '../shared/http.js'
 import { decodeText, fetchRemote } from './fetch-page.js'
 import { extractJsonLd, findRecipes } from './json-ld.js'
 import { sniffImageType } from '../recipes/media.js'
 import { recipeToDraft } from './schema-org.js'
 
-const DISCARDED_DAYS = 30
 const MAX_RECIPES_PER_IMPORT = 500
-const MAX_DRAFT_BYTES = 512 * 1024
 const PAGE_TYPES = ['text/html', 'application/xhtml+xml', 'application/ld+json', 'application/json']
-const STATUSES = ['pending', 'discarded']
 const MAX_TEXT_CHARS = 20000
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
-
-function toItem(row) {
-  return {
-    id: Number(row.id),
-    sourceType: row.source_type,
-    sourceUrl: row.source_url,
-    status: row.status,
-    draft: JSON.parse(row.draft),
-    warnings: JSON.parse(row.warnings),
-    image: row.image,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    discardedAt: row.discarded_at
-  }
-}
 
 function canonicalUrl(value) {
   try {
@@ -41,31 +24,24 @@ function canonicalUrl(value) {
 
 // `aiService` structures pasted text and photos; without it those sources
 // answer 503 like AI that is switched off.
-export function createImportService(db, { recipeService, aiService = null, allowPrivateNetwork = false, fetch = fetchRemote }) {
-  const inbox = createInboxRepository(db)
-
-  function requireRow(id) {
-    const row = Number.isSafeInteger(id) ? inbox.getById(id) : null
-    if (!row) throw httpError('Inbox item not found', 404)
-    return row
-  }
-
+export function createImportService({ recipeService, aiService = null, allowPrivateNetwork = false, fetch = fetchRemote }) {
   function duplicateWarnings(draft) {
-    const sourceUrl = draft.sourceUrl
-    const name = String(draft.name ?? '')
-    const warnings = recipeService.findDuplicates({ sourceUrl, name })
-      .map((recipe) => `Possibly a duplicate of the recipe "${recipe.name}"`)
-    const normalizedName = name.replace(/\s+/g, ' ').trim().toLowerCase()
-    for (const row of inbox.findPending({ sourceUrl, normalizedName })) {
-      warnings.push(`Possibly a duplicate of the inbox item "${row.name}"`)
-    }
-    return warnings
+    const names = recipeService.findDuplicates({ sourceUrl: draft.sourceUrl, name: String(draft.name ?? '') }).map((recipe) => recipe.name)
+    return [...new Set(names)].map((name) => `Possibly a duplicate of your recipe "${name}"`)
   }
 
-  function addItem({ sourceType, sourceUrl, draft, warnings, image = null }) {
+  // A draft for the editor, with every warning the user should see first.
+  function toDraft({ sourceType, sourceUrl, draft, warnings, image = null }) {
     draft.sourceUrl = canonicalUrl(draft.sourceUrl)
-    const all = [...warnings, ...duplicateWarnings(draft)]
-    return toItem(inbox.insert({ sourceType, sourceUrl: canonicalUrl(sourceUrl), name: draft.name, draft, warnings: all, image }))
+    return { sourceType, sourceUrl: canonicalUrl(sourceUrl), draft, warnings: [...warnings, ...duplicateWarnings(draft)], image }
+  }
+
+  // A recipe that cannot be added (a validation error) is reported, not
+  // fatal: the others in the file are still added.
+  function addRecipe(draft, options) {
+    const warnings = duplicateWarnings(draft)
+    const recipe = recipeService.createRecipe(draft, options)
+    return { slug: recipe.slug, name: recipe.name, totalMinutes: recipe.totalMinutes, warnings }
   }
 
   function importJson(json) {
@@ -81,10 +57,20 @@ export function createImportService(db, { recipeService, aiService = null, allow
     const recipes = findRecipes(data)
     if (!recipes.length) throw httpError('No schema.org Recipe was found in the JSON', 422)
     if (recipes.length > MAX_RECIPES_PER_IMPORT) throw httpError(`At most ${MAX_RECIPES_PER_IMPORT} recipes can be imported at once`, 422)
-    return recipes.map((node) => {
+    const added = []
+    const skipped = []
+    for (const node of recipes) {
       const { draft, warnings } = recipeToDraft(node)
-      return addItem({ sourceType: 'json', sourceUrl: draft.sourceUrl, draft, warnings })
-    })
+      draft.sourceUrl = canonicalUrl(draft.sourceUrl)
+      try {
+        const recipe = addRecipe(draft)
+        added.push({ ...recipe, warnings: [...warnings, ...recipe.warnings] })
+      } catch (error) {
+        if (!error.statusCode) throw error
+        skipped.push({ name: String(draft.name ?? '').trim() || 'A recipe without a name', error: error.message })
+      }
+    }
+    return { recipes: added, skipped }
   }
 
   // Image problems become a warning; they never stop the import.
@@ -100,16 +86,16 @@ export function createImportService(db, { recipeService, aiService = null, allow
   }
 
   // A recipe Chef wrote, with its picture when one was made (instruction.md
-  // 14.1). The picture must be one Platai stored.
-  function importChefRecipe(node, { image = null } = {}) {
+  // 14.1), added to the library. The picture must be one Platai stored.
+  function saveChefRecipe(node, { image = null } = {}) {
     if (!node || typeof node !== 'object' || Array.isArray(node)) throw httpError('recipe must be a schema.org Recipe', 400)
     if (image !== null && !recipeService.hasImageFile(image)) throw httpError('image must be a picture Platai stored', 400)
     const [recipe] = findRecipes(node)
     if (!recipe) throw httpError('No schema.org Recipe was found', 422)
-    const { draft, warnings } = recipeToDraft(recipe)
+    const { draft } = recipeToDraft(recipe)
     // Chef's calories are its own estimate, not printed on a recipe.
     if (draft.calories) draft.caloriesEstimated = true
-    return addItem({ sourceType: 'chef', sourceUrl: null, draft, warnings, image })
+    return addRecipe(draft, { image })
   }
 
   async function importUrl(value) {
@@ -140,7 +126,7 @@ export function createImportService(db, { recipeService, aiService = null, allow
       warnings.push('The recipe image could not be downloaded')
     }
     const image = await downloadImage(resolvedImage, warnings)
-    return addItem({ sourceType: 'url', sourceUrl: page.url, draft, warnings, image })
+    return toDraft({ sourceType: 'url', sourceUrl: page.url, draft, warnings, image })
   }
 
   async function importText(value) {
@@ -148,7 +134,7 @@ export function createImportService(db, { recipeService, aiService = null, allow
     if (value.length > MAX_TEXT_CHARS) throw httpError(`text must be at most ${MAX_TEXT_CHARS} characters`, 400)
     if (!aiService?.textReady) throw httpError('Text import needs AI, which is not set up', 503)
     const { draft, warnings } = recipeToDraft(await aiService.structureRecipeText(value.trim()))
-    return addItem({ sourceType: 'text', sourceUrl: draft.sourceUrl, draft, warnings })
+    return toDraft({ sourceType: 'text', sourceUrl: draft.sourceUrl, draft, warnings })
   }
 
   // The photo is read, not kept: a picture of a recipe card is not a dish.
@@ -159,71 +145,14 @@ export function createImportService(db, { recipeService, aiService = null, allow
     if (!mediaType) throw httpError('The photo must be a JPEG, PNG or WebP image', 400)
     if (!aiService?.visionReady) throw httpError('Photo import needs AI with a vision model, which is not set up', 503)
     const { draft, warnings } = recipeToDraft(await aiService.structureRecipePhoto({ data: buffer, mediaType }))
-    return addItem({ sourceType: 'photo', sourceUrl: draft.sourceUrl, draft, warnings })
-  }
-
-  function listItems({ status = 'pending' } = {}) {
-    if (!STATUSES.includes(status)) throw httpError(`status must be one of: ${STATUSES.join(', ')}`, 400)
-    return inbox.list(status).map(toItem)
-  }
-
-  function getItem(id) {
-    return toItem(requireRow(id))
-  }
-
-  // The draft is checked for shape only; approving validates it in full.
-  function updateItem(id, changes) {
-    requireRow(id)
-    const update = {}
-    if (changes.draft !== undefined) {
-      const { draft } = changes
-      if (!draft || typeof draft !== 'object' || Array.isArray(draft)) throw httpError('draft must be an object', 400)
-      if (Buffer.byteLength(JSON.stringify(draft)) > MAX_DRAFT_BYTES) throw httpError('draft is too large', 400)
-      update.draft = draft
-      update.name = typeof draft.name === 'string' && draft.name.trim() ? draft.name.trim().slice(0, 200) : undefined
-    }
-    if (changes.status !== undefined) {
-      if (!STATUSES.includes(changes.status)) throw httpError(`status must be one of: ${STATUSES.join(', ')}`, 400)
-      update.status = changes.status
-    }
-    // A picture Platai stored (such as one Chef made), or null to remove it.
-    if (changes.image !== undefined) {
-      if (changes.image !== null && (typeof changes.image !== 'string' || !recipeService.hasImageFile(changes.image))) {
-        throw httpError('image must be a picture Platai stored, or null', 400)
-      }
-      update.image = changes.image
-    }
-    return toItem(inbox.update(id, update))
-  }
-
-  function discardItem(id) {
-    requireRow(id)
-    inbox.update(id, { status: 'discarded' })
-  }
-
-  function approveItem(id) {
-    const item = toItem(requireRow(id))
-    const recipe = recipeService.createRecipe(item.draft, { image: item.image })
-    inbox.remove(id)
-    return recipe
-  }
-
-  function purgeDiscarded() {
-    return inbox.purgeDiscarded(DISCARDED_DAYS)
+    return toDraft({ sourceType: 'photo', sourceUrl: draft.sourceUrl, draft, warnings })
   }
 
   return {
     importJson,
-    importChefRecipe,
+    saveChefRecipe,
     importUrl,
     importText,
-    importPhoto,
-    listItems,
-    getItem,
-    updateItem,
-    discardItem,
-    approveItem,
-    purgeDiscarded,
-    listImageUrls: () => inbox.listImages()
+    importPhoto
   }
 }

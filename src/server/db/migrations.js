@@ -314,6 +314,15 @@ export const MIGRATIONS = [
         ALTER TABLE recipes ADD COLUMN calories_estimated INTEGER NOT NULL DEFAULT 0 CHECK (calories_estimated IN (0, 1));
       `)
     }
+  },
+  {
+    version: 13,
+    name: 'no inbox',
+    up(db) {
+      // Imports open in the recipe editor instead; images left without a
+      // recipe go with the next media sweep.
+      db.exec('DROP TABLE inbox')
+    }
   }
 ]
 

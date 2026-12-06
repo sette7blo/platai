@@ -2,7 +2,7 @@ import { el, icon } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
 import { openSheet } from '../shared/sheet.js'
-import { shrinkPhoto } from '../inbox/photo.js'
+import { shrinkPhoto } from '../imports/photo.js'
 import { formatAmount } from '../recipes/quantity-format.js'
 import { addPantryItems, readPantryPhoto, type PhotoItem } from './api.js'
 

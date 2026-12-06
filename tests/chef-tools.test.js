@@ -63,7 +63,7 @@ async function withChef(baseUrl, run, { imageModel = 'image-model' } = {}) {
     const recipeService = createRecipeService(db, { ingredientService, pantryService, dataDir: directory, today: () => profileService.today() })
     const mealPlanService = createMealPlanService(db, { recipeService, profileService, pantryService })
     const aiService = createAiService({ enabled: true, baseUrl, apiKey: 'k', textModel: 'text-model', visionModel: '', imageModel })
-    const importService = createImportService(db, { recipeService, aiService })
+    const importService = createImportService({ recipeService, aiService })
     const service = createChefService({ aiService, recipeService, pantryService, mealPlanService, importService, profileService, defaultServings: () => 3 })
     recipeService.createRecipe({ name: 'Pancakes', category: 'breakfast', servings: 2, ingredients: ['200 g flour', '2 eggs'], steps: [{ text: 'Mix and fry.' }] })
     pantryService.addItem({ food: 'cabbage', quantity: 1 })
@@ -132,8 +132,8 @@ test('change rewrites a library recipe or one Chef wrote', () => withAi(() => ({
   })
 }))
 
-test('a picture is stored and can be saved to the inbox with its recipe', () => withAi(() => ({}), async ({ baseUrl, requests }) => {
-  await withChef(baseUrl, async ({ service, importService, routes, directory }) => {
+test('a picture is stored and saved with its recipe to the library', () => withAi(() => ({}), async ({ baseUrl, requests }) => {
+  await withChef(baseUrl, async ({ service, recipeService, routes, directory }) => {
     const { image } = await service.picture({ recipe: RECIPE })
     assert.match(image, /^\/media\/recipes\/[a-z0-9-]+\.jpg$/)
     assert.ok(fs.existsSync(path.join(directory, 'media', 'recipes', image.split('/').pop())))
@@ -149,15 +149,15 @@ test('a picture is stored and can be saved to the inbox with its recipe', () => 
     const req = Object.assign(Readable.from([JSON.stringify({ recipe: RECIPE, image })]), { method: 'POST', headers: { 'content-type': 'application/json' } })
     await routes.handle(req, res, new URL('http://platai.test/api/chef/save'))
     assert.equal(res.statusCode, 201)
-    const { item } = JSON.parse(res.body)
-    assert.equal(item.sourceType, 'chef')
-    assert.equal(item.image, image)
-    assert.equal(item.draft.name, 'Cabbage Stir Fry')
-    assert.equal(importService.listItems().length, 1)
+    const { recipe } = JSON.parse(res.body)
+    assert.equal(recipe.name, 'Cabbage Stir Fry')
+    const saved = recipeService.getRecipe(recipe.slug)
+    assert.equal(saved.image, image)
+    assert.equal(saved.caloriesEstimated, saved.calories !== null)
     assert.throws(() => service.save({ recipe: RECIPE, image: '/media/recipes/nothere-0123456789abcdef.jpg' }), (error) => error.statusCode === 400)
     assert.throws(() => service.save({ recipe: RECIPE, image: 'https://example.com/a.jpg' }), (error) => error.statusCode === 400)
     assert.throws(() => service.save({ recipe: 'pancakes' }), (error) => error.statusCode === 400)
-    assert.equal(service.save({ recipe: RECIPE }).image, null)
+    assert.equal(recipeService.getRecipe(service.save({ recipe: RECIPE }).slug).image, null)
   })
 }))
 
@@ -166,19 +166,6 @@ test('pictures need an image model', () => withAi(() => ({}), async ({ baseUrl, 
     await assert.rejects(service.picture({ recipe: RECIPE }), (error) => error.statusCode === 503 && /AI_IMAGE_MODEL/.test(error.message))
   }, { imageModel: '' })
   assert.equal(requests.length, 0)
-}))
-
-test('an inbox item can take a new picture or lose it', () => withAi(() => ({}), async ({ baseUrl }) => {
-  await withChef(baseUrl, async ({ service, importService }) => {
-    const item = service.save({ recipe: RECIPE })
-    const { image } = await service.picture({ recipe: RECIPE })
-    assert.equal(importService.updateItem(item.id, { image }).image, image)
-    assert.equal(importService.updateItem(item.id, { draft: { ...item.draft, name: 'Renamed' } }).image, image)
-    assert.equal(importService.updateItem(item.id, { image: null }).image, null)
-    for (const bad of ['/media/recipes/nothere-0123456789abcdef.jpg', 'https://example.com/a.jpg', 5]) {
-      assert.throws(() => importService.updateItem(item.id, { image: bad }), (error) => error.statusCode === 400)
-    }
-  })
 }))
 
 test('create can ask for a slow cooker or make-ahead recipe', () => withAi(() => ({ recipe: RECIPE }), async ({ baseUrl, requests }) => {

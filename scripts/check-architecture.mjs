@@ -80,7 +80,7 @@ const SERVER_FEATURES = new Set([
 const CLIENT_FEATURES = new Set([
   'app',
   'recipes',
-  'inbox',
+  'imports',
   'plan',
   'groceries',
   'pantry',
@@ -386,7 +386,7 @@ function checkRepositoryAccess(filePath, imports) {
     const allowedRepositoryByFeature = {
       ingredients: new Set(['foods']),
       recipes: new Set(['recipes', 'cook-log']),
-      imports: new Set(['inbox']),
+      imports: new Set([]),
       'meal-plan': new Set(['meal-plan']),
       pantry: new Set(['pantry']),
       groceries: new Set(['groceries']),

@@ -62,19 +62,6 @@
 .nav-link-icon { position: relative; display: grid; place-items: center; width: 54px; height: 30px; border-radius: var(--radius-pill); transition: background-color var(--duration-base) var(--ease-out); }
 .nav-link--active { color: var(--color-text); }
 .nav-link--active .nav-link-icon svg { stroke-width: 2.3; }
-.nav-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-fill);
-  color: var(--color-on-accent);
-  font-size: 11px;
-  font-weight: var(--weight-bold);
-  line-height: 1;
-}
 
 .bottom-nav {
   position: fixed;
@@ -92,7 +79,6 @@
 .bottom-nav .nav-link { flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; font-size: var(--text-caption); line-height: 1; }
 .bottom-nav .nav-link--active { font-weight: var(--weight-bold); }
 .bottom-nav .nav-link--active .nav-link-icon { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
-.bottom-nav .nav-badge { position: absolute; top: -4px; right: 6px; }
 
 .app-sidebar { display: none; }
 

@@ -10,16 +10,17 @@ import { imageField, type ImageChange } from './image-field.js'
 import { ingredientEditor } from './ingredient-editor.js'
 import { stepEditor } from './step-editor.js'
 
-// The recipe form, shared by the editor pages and the inbox review.
+// The recipe form, shared by the editor pages and an import being finished.
 export interface RecipeFormOptions {
   title: string
   draft: Draft
-  // null hides the image field (the inbox keeps the imported image).
   image: string | null | undefined
   saveLabel: string
   cancelHref: string
   back: { href: string, label: string }
   intro?: HTMLElement | null
+  // Asked on leaving even without edits: the recipe is not stored yet.
+  leaveText?: string
   // Saves the payload and returns where to go next.
   save(payload: Record<string, unknown>, image: ImageChange): Promise<string>
 }
@@ -37,7 +38,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
   const errors = new Map<string, HTMLElement>()
   let saved = false
   let snapshot = ''
-  const current = (): string => JSON.stringify([draft, ingredients.value(), steps.value(), image?.change().kind ?? 'none'])
+  const current = (): string => JSON.stringify([draft, ingredients.value(), steps.value(), image.change().kind])
   // The leave guard compares snapshots, so edits need no notification.
   const changed = (): void => {}
 
@@ -87,7 +88,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
     return { name: draft.name.trim(), description: draft.description.trim() || undefined, recipeIngredient: lines }
   }
   const steps = stepEditor(draft.steps, changed)
-  const image = options.image === null ? null : imageField(options.image ?? null, changed, context.capabilities.aiImage ? describe : undefined)
+  const image = imageField(options.image ?? null, changed, context.capabilities.aiImage ? describe : undefined)
   const formError = el('div', { role: 'alert' })
   const minutes = { inputmode: 'numeric', maxlength: 5, placeholder: 'min' }
 
@@ -118,7 +119,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
     if (Object.keys(problems).length) return
     saveButton.disabled = true
     try {
-      const next = await options.save(payload, image?.change() ?? { kind: 'none' })
+      const next = await options.save(payload, image.change())
       saved = true
       context.navigate(next)
     } catch (error) {
@@ -156,7 +157,7 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
         const recipe = describe()
         return recipe && { ...recipe, recipeYield: `${draft.servings.trim() || '4'} servings` }
       } : null)),
-    image ? section('recipe-image', 'Image', image.element) : null,
+    section('recipe-image', 'Image', image.element),
     section('recipe-ingredients', 'Ingredients', ingredients.element),
     section('recipe-steps', 'Steps', steps.element),
     section('recipe-source', 'Source and notes',
@@ -170,5 +171,9 @@ export function mountRecipeForm(main: HTMLElement, context: PageContext, options
 
   append(main, pageHeading(context, { title: options.title, back: options.back }), options.intro, form)
   snapshot = current()
-  context.setLeaveGuard(() => (!saved && current() !== snapshot ? 'Leave without saving? Your changes to this recipe will be lost.' : null))
+  context.setLeaveGuard(() => {
+    if (saved) return null
+    if (options.leaveText) return options.leaveText
+    return current() !== snapshot ? 'Leave without saving? Your changes to this recipe will be lost.' : null
+  })
 }

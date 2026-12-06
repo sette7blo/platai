@@ -1,4 +1,3 @@
-import type { InboxItem } from '../inbox/api.js'
 import { request } from '../shared/http.js'
 
 export interface ChefMessage {
@@ -109,8 +108,15 @@ export async function estimateCalories(recipe: RecipeRef): Promise<number> {
   return (await request<{ calories: number }>('/api/chef/calories', { method: 'POST', body: { recipe } })).calories
 }
 
-export async function saveRecipe(recipe: ChefRecipe, image: string | null): Promise<InboxItem> {
-  return (await request<{ item: InboxItem }>('/api/chef/save', { method: 'POST', body: { recipe, image } })).item
+// A recipe Chef wrote, added to the library.
+export interface SavedRecipe {
+  slug: string
+  name: string
+  totalMinutes: number | null
+}
+
+export async function saveRecipe(recipe: ChefRecipe, image: string | null): Promise<SavedRecipe> {
+  return (await request<{ recipe: SavedRecipe }>('/api/chef/save', { method: 'POST', body: { recipe, image } })).recipe
 }
 
 // Ingredient and step lines, as text: for the chat and for showing.

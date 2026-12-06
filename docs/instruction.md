@@ -15,7 +15,7 @@ what it plans to eat this week, what is already in the kitchen, and what to buy.
 The product loop:
 
 ```text
-source -> inbox -> recipe -> meal plan -> grocery list (minus pantry) -> cooked
+source -> recipe -> meal plan -> grocery list (minus pantry) -> cooked
 ```
 
 Platai replaces Feedme. It keeps Feedme's ideas (staged imports, pantry-aware
@@ -48,8 +48,9 @@ codebase an agent can work on one feature at a time.
    free text, so they can be scaled, merged and compared with the pantry.
 4. **SQLite is the source of truth.** One database file under the data
    directory. schema.org Recipe JSON is the portable import and export format.
-5. **Nothing enters the library unreviewed.** Imported or generated recipes
-   land in the inbox until the user approves them.
+5. **Nothing is added behind the user's back.** A recipe enters the library
+   only when the user saves it: an import opens in the editor first, and
+   Chef saves only on request.
 6. **One household, trusted network.** No accounts, no public multi-user mode.
    API keys identify other apps; see `docs/security.md`.
 7. **Time zone aware.** "Today" and "this week" follow the profile time zone
@@ -65,7 +66,7 @@ Primary destinations, in order:
 
 | Destination | Path | Purpose |
 |---|---|---|
-| Today | `/today` | Today's planned meals, what to cook next, inbox count |
+| Today | `/today` | Today's planned meals, what to cook next |
 | Recipes | `/recipes` | The library: search, filter, open, edit |
 | Plan | `/plan` | The week grid of meals |
 | Groceries | `/groceries` | The current shopping list |
@@ -73,10 +74,9 @@ Primary destinations, in order:
 | Settings | `/settings` | Profile, units, API keys, AI status, backup |
 
 The **+** on Recipes opens Add a recipe (`/recipes/add`): a link, a photo or
-pasted text (with AI), JSON, or writing it by hand. An import opens its review
-page. The inbox (`/recipes/inbox`) only lists imports waiting for review, is
-reached from Today and from Recipes, and shows a count badge when it holds
-items. Pages shared from other apps open Add a recipe with the link filled in.
+pasted text (with AI), JSON, or writing it by hand. A link, photo or text
+import opens in the recipe editor (`/recipes/add/import`) to check and save.
+Pages shared from other apps open Add a recipe with the link filled in.
 
 On narrow screens the navigation is a bottom bar; on wide screens a top bar.
 
@@ -132,8 +132,8 @@ On narrow screens the navigation is a bottom bar; on wide screens a top bar.
   stored under server-generated names in `<data>/media/recipes/`. Resizing and
   metadata stripping need an image library and wait for a decision record.
 - An image failure never blocks saving a recipe.
-- Images no longer referenced by any recipe or inbox item are swept after a
-  grace period.
+- Images no longer referenced by any recipe (such as the picture of an import
+  that was never saved) are swept after a grace period.
 
 ---
 
@@ -197,21 +197,22 @@ A line with no food is a heading or a free note and is never shopped.
 
 ---
 
-# 7. Inbox and imports
+# 7. Imports
 
-Every import creates an **inbox item**, never a library recipe directly. The
-one exception is restoring a Platai export, whose recipes were already
-reviewed.
+Every import is the user's own action; nothing arrives by itself.
 
-## 7.1 Inbox
+## 7.1 From import to recipe
 
-- An inbox item holds a draft recipe, its source, and any warnings ("3
-  ingredient lines could not be parsed").
-- Actions: open and edit the draft, approve (it becomes a recipe), discard.
-- Approving runs the same validation as creating a recipe by hand.
-- Discarded items are deleted, with their images, after 30 days.
-- Duplicate detection: an import whose source URL or normalized name matches an
-  existing recipe or inbox item is flagged, not blocked.
+- A link, pasted text or a photo becomes a draft that opens in the recipe
+  editor with its picture, its source and any warnings ("3 ingredient lines
+  could not be parsed"). Saving adds it to the library with the same
+  validation as a recipe typed by hand; leaving asks first, and nothing but
+  the picture was stored.
+- JSON (one recipe, a list or a Platai export) is added at once, being
+  structured already. One that fails validation is skipped and named with
+  the reason; the others are added. A single recipe opens its page.
+- Duplicate detection: an import whose source URL or normalized name matches
+  an existing recipe is flagged, not blocked.
 
 ## 7.2 Sources
 
@@ -227,7 +228,7 @@ A recipe that gives no cook time and no total time gets the times named in its
 steps added up as its cook time (the upper end of a range, "3 minutes per side"
 twice, plus about 10 minutes to come up to pressure for a pressure cooker). One
 read by the AI (text or photo) without a prep time gets the AI's estimate of
-the hands-on preparation. Either is flagged on the review; the total follows.
+the hands-on preparation. Either is flagged on the import; the total follows.
 
 URL fetching follows the remote content rules in `docs/security.md` (timeouts,
 size limits, no private network addresses unless allowed).
@@ -289,7 +290,6 @@ Today shows, for the current date in the profile time zone:
 - when today is empty, "What can I cook now?" (with AI, opening Chef's ideas)
   and Plan the week, and up to four recipes to cook again: favourites first,
   those cooked longest ago first, none cooked in the last 7 days;
-- the inbox count, if any;
 - unchecked grocery count, if any.
 
 ---
@@ -388,9 +388,9 @@ AI features:
 
 | Feature | Output |
 |---|---|
-| Text import | An inbox item |
-| Photo import | An inbox item |
-| Chef (14.1) | Recipes, ideas and answers to save to the inbox; pictures of dishes |
+| Text import | A draft for the recipe editor |
+| Photo import | A draft for the recipe editor |
+| Chef (14.1) | Recipes to save, ideas and answers; pictures of dishes |
 
 Rules:
 
@@ -429,9 +429,8 @@ page while AI is available. It opens Chef on five choices:
   in the last two weeks; a lunch can be leftovers of the dinner the day
   before. Each meal shows why, with Swap and Remove; a meal Chef left empty
   has "Fill it". "Add to plan" adds the library recipes and leftovers (as a
-  note). A new dish is not added: "Write it" opens it as a recipe to save to
-  the inbox; approving it there brings Chef back to the plan with the dish
-  ready to add. The plan is kept for the browser tab ("Continue your meal
+  note). A new dish is not added: "Write it" opens it as a recipe; saving it
+  brings Chef back to the plan with the dish ready to add. The plan is kept for the browser tab ("Continue your meal
   plan"; "New plan" starts again). It always reads the kitchen.
 - **Change a recipe**: one of the user's recipes (the open one on a recipe
   page) made vegetarian, vegan, lighter, dairy- or gluten-free,
@@ -442,9 +441,9 @@ page while AI is available. It opens Chef on five choices:
 - **Ask a question**: a chat for everything else. "Ask about this" on any
   card opens it about that recipe.
 
-Every recipe card shows ingredients and steps with "Save to inbox" (an inbox
-item to review, source "Chef"), "Change something", "Ask about this" and,
-when an image model is set, "Make a picture".
+Every recipe card shows ingredients and steps with "Save recipe" (it is added
+to the library, then "Open recipe"), "Change something", "Ask about this"
+and, when an image model is set, "Make a picture".
 
 - "Use my kitchen", on by default, sends a summary with each request: pantry
   foods and amounts, recipe names (category, time, favourite) and the current
@@ -454,8 +453,8 @@ when an image model is set, "Make a picture".
   name, description and ingredients: a photo of the finished dish with no
   text or people. A picture saved with a recipe becomes its image. "Make a
   picture" is also in the editor's Image section (it replaces the photo when
-  the recipe is saved), on the inbox review (with "Remove picture") and on a
-  recipe page without a photo; nothing changes until "Use this picture".
+  the recipe is saved, also for an import) and on a recipe page without a
+  photo; nothing changes until "Use this picture".
   Unused pictures are deleted after a day.
 - Chef never changes the library, plan or pantry by itself.
 - The conversation lives in the browser until "New chat" or the app is
@@ -488,17 +487,10 @@ when an image model is set, "Make a picture".
 
 ## 15.3 Omarchy plugin
 
-A separate repository, `platai-omarchy`, built after the core milestones. It uses
+On standby: built only if wanted. A separate repository, `platai-omarchy`. It uses
 only the public REST API with an API key. Expected views: today's meals, the
 grocery list with check-off, and "mark cooked". It adds nothing to the Omarchy
 menu.
-
-## 15.4 Agent skills
-
-Agent skills are short documents that teach an agent to use the REST API for one
-job: import a recipe, plan a week, add to groceries, find what can be made from
-the pantry. They live in `skills/` and are written once the endpoints they use
-are stable.
 
 ---
 
@@ -526,7 +518,7 @@ are stable.
 # 18. Failure isolation
 
 - A failed image, URL fetch or AI call never corrupts or blocks a recipe.
-- A bad import line produces a warning on the inbox item, not a failed import.
+- A bad import line produces a warning on the import, not a failed import.
 - A failed migration stops startup with a clear message and leaves the database
   unchanged (each migration is one transaction).
 
@@ -538,12 +530,12 @@ Each milestone is a release. Detail lives in GitHub issues; this is the order.
 
 | Version | Scope |
 |---|---|
-| v0.1.0 | Foundation, recipes, structured ingredients, foods and units, URL and JSON import through the inbox, recipe export, profile, backup and restore |
+| v0.1.0 | Foundation, recipes, structured ingredients, foods and units, URL and JSON import, recipe export, profile, backup and restore |
 | v0.2.0 | Meal plan, templates, cook log, Today |
 | v0.3.0 | Pantry, grocery list generation and check-off |
 | v0.4.0 | Optional AI text and photo import; a better ingredient parser and meal suggestions without AI |
 | v0.5.0 | Chef, pantry from a photo, calories |
-| v0.6.0 | Agent skills, then the `platai-omarchy` plugin |
+| v0.6.0 | Imports open in the recipe editor; no inbox |
 
 ---
 

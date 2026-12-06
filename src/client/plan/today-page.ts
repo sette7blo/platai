@@ -47,20 +47,13 @@ export function renderTodayPage(main: HTMLElement, context: PageContext): () => 
     void load()
   }
 
-  function inbox(): HTMLElement | string {
-    const count = context.badgeCount('/recipes')
-    if (!count) return ''
-    return el('a', { class: 'today-inbox', href: '/recipes/inbox' }, icon(ICONS.inbox, 18),
-      `${count} recipe${count === 1 ? '' : 's'} waiting in the inbox`, icon(ICONS.chevronRight, 16))
-  }
-
   async function load(): Promise<void> {
     try {
       const [today, profile] = await Promise.all([getToday(), getPlanProfile()])
       if (left) return
       context.setTitle('Today')
       heading.querySelector('.eyebrow')?.replaceChildren(formatDay(today.date, 'long'))
-      const parts: Array<HTMLElement | string> = [inbox()]
+      const parts: Array<HTMLElement | string> = []
       if (today.entries.length) {
         parts.push(dayEntries(today.entries, today.date, profile.mealSlots, context, changed))
       } else {

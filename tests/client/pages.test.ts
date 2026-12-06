@@ -4,11 +4,11 @@ import test from 'node:test'
 import { matchPage, type PageRoute } from '../../src/client/app/pages.js'
 
 const route = (pattern: string): PageRoute => ({ pattern, render: () => undefined })
-const routes = [route('/recipes/:slug'), route('/recipes'), route('/recipes/new'), route('/recipes/:slug/edit'), route('/recipes/inbox')]
+const routes = [route('/recipes/:slug'), route('/recipes'), route('/recipes/new'), route('/recipes/:slug/edit'), route('/recipes/add/import')]
 
 test('literal paths win over parameters', () => {
   assert.equal(matchPage(routes, '/recipes/new')?.route.pattern, '/recipes/new')
-  assert.equal(matchPage(routes, '/recipes/inbox')?.route.pattern, '/recipes/inbox')
+  assert.equal(matchPage(routes, '/recipes/add/import')?.route.pattern, '/recipes/add/import')
   assert.equal(matchPage(routes, '/recipes')?.route.pattern, '/recipes')
 })
 

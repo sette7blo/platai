@@ -58,7 +58,7 @@ export function createApp({ config, db, clientDist }) {
     mealPlanService, recipeService, pantryService, ingredientService, profileService
   })
   const aiService = createAiService(config.ai)
-  const importService = createImportService(db, {
+  const importService = createImportService({
     recipeService,
     aiService,
     allowPrivateNetwork: config.imports.allowPrivateNetwork
@@ -67,8 +67,7 @@ export function createApp({ config, db, clientDist }) {
   // Every feature that keeps image URLs adds a source here, so the sweep never
   // deletes an image something still shows.
   const imageReferenceSources = [
-    () => recipeService.listImageUrls(),
-    () => importService.listImageUrls()
+    () => recipeService.listImageUrls()
   ]
 
   const featureRoutes = [
@@ -135,11 +134,8 @@ export function createApp({ config, db, clientDist }) {
     }
   })
 
-  // Daily upkeep, run at startup and once a day by index.js: discarded inbox
-  // items go first, so their images are unreferenced for the sweep.
-  server.purgeInbox = () => importService.purgeDiscarded()
-
-  // Deletes images no recipe or inbox item uses (after a grace period).
+  // Deletes images no recipe uses (after a grace period), such as the
+  // picture of an import that was never saved. Run by index.js daily.
   server.sweepMedia = (options) => sweepOrphanedImages(
     dataDir,
     imageReferenceSources.flatMap((source) => source()),

@@ -100,7 +100,7 @@ Other features import only `service.js` (or a documented pure module such as
 |---|---|---|
 | `ingredients` | units, conversion, line parsing, foods and shopping categories | none |
 | `recipes` | recipes, images, tags, export, cook log | ingredients, pantry |
-| `imports` | inbox, URL, JSON, text and photo import | recipes, ingredients, ai |
+| `imports` | URL, JSON, text and photo import | recipes, ingredients, ai |
 | `meal-plan` | plan entries, slots, templates, meal suggestions | recipes, profile, pantry |
 | `pantry` | pantry items and staples | ingredients |
 | `groceries` | grocery list generation and check-off | meal-plan, recipes, pantry, ingredients, profile |
@@ -115,7 +115,7 @@ Rules:
 - Dependencies point one way. A cycle means the boundary is wrong; fix the
   design rather than adding an exception.
 - Repositories per feature: `ingredients` -> `foods`; `recipes` -> `recipes`,
-  `cook-log`; `imports` -> `inbox`; `meal-plan` -> `meal-plan`; `pantry` ->
+  `cook-log`; `imports` -> none; `meal-plan` -> `meal-plan`; `pantry` ->
   `pantry`; `groceries` -> `groceries`; `profile` -> `settings`; `auth` ->
   `api-keys`.
 - A feature that must act on data of features depending on it gets the
