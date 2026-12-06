@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.6.0] - 2026-12-06
+
 ### Changed
 - No more inbox. A link, photo or pasted text now opens straight in the recipe editor with its picture and any warnings (such as a possible duplicate); Save adds it to your recipes, and leaving asks first. JSON is added at once, with any recipe that could not be added named and why. Chef's "Save to inbox" is now "Save recipe", and a new dish written from a Chef plan is ready to add to the plan as soon as it is saved. Approve or discard anything still in your inbox before upgrading: database migration 13 removes it.
 - API: `POST /api/imports/url`, `/text` and `/photo` answer `200 { import }` (a draft, not stored); `POST /api/imports/json` answers `{ recipes, skipped }`; `POST /api/chef/save` answers `{ recipe }`; `POST /api/recipes` takes `image`, a picture Platai stored. `/api/inbox` is gone.
@@ -94,7 +96,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.6.0...HEAD
+[v0.6.0]: https://github.com/sette7blo/platai/compare/v0.5.0...v0.6.0
 [v0.5.0]: https://github.com/sette7blo/platai/compare/v0.4.0...v0.5.0
 [v0.4.0]: https://github.com/sette7blo/platai/compare/v0.3.2...v0.4.0
 [v0.3.2]: https://github.com/sette7blo/platai/compare/v0.3.1...v0.3.2

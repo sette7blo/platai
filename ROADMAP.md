@@ -34,14 +34,14 @@ as a keep-screen-on switch, amounts as written) `v0.3.0` (pantry, grocery
 list, merging foods, food names as written), `v0.3.1` (grocery checks
 that stay, clearing an old list), `v0.3.2` (cooking takes from the
 pantry, can make now), `v0.4.0` (optional AI text and photo import, a
-better ingredient reader, meal suggestions, Add a recipe on the +) and
+better ingredient reader, meal suggestions, Add a recipe on the +),
 `v0.5.0` (Chef, meal planning with Chef, pantry from a photo, calories,
-cook times from the steps, a tidier Plan, Today and recipe editor), as GitHub Releases only: no
+cook times from the steps, a tidier Plan, Today and recipe editor) and
+`v0.6.0` (no inbox: imports open in the recipe editor), as GitHub Releases only: no
 Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
-**Next:** `v0.6.0`: imports open in the recipe editor, no inbox (#139).
-Agent skills were dropped (#26: Chef covers them); the `platai-omarchy`
-plugin (#27) is on standby, not scheduled.
+**Next:** nothing scheduled. Agent skills were dropped (#26: Chef covers
+them); the `platai-omarchy` plugin (#27) is on standby.
 The Feedme recipes worth keeping were moved by hand, so there is no Feedme
 importer.
 
@@ -57,7 +57,7 @@ importer.
 | `v0.3.2` | Cooking takes from the pantry, can make now filter | released |
 | `v0.4.0` | Optional AI text and photo import; a better ingredient reader and meal suggestions without AI | released |
 | `v0.5.0` | Pantry clean-up, Chef, pantry from a photo, calories, polish | released |
-| `v0.6.0` | No inbox: imports open in the recipe editor | next |
+| `v0.6.0` | No inbox: imports open in the recipe editor | released |
 
 ## Standing constraints
 
