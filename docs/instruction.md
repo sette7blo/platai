@@ -542,7 +542,8 @@ Each milestone is a release. Detail lives in GitHub issues; this is the order.
 | v0.2.0 | Meal plan, templates, cook log, Today |
 | v0.3.0 | Pantry, grocery list generation and check-off |
 | v0.4.0 | Optional AI text and photo import; a better ingredient parser and meal suggestions without AI |
-| v0.5.0 | Chef, agent skills, then the `platai-omarchy` plugin |
+| v0.5.0 | Chef, pantry from a photo, calories |
+| v0.6.0 | Agent skills, then the `platai-omarchy` plugin |
 
 ---
 

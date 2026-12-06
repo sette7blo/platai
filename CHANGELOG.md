@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.5.0] - 2026-12-06
+
 - Chef: with AI set up, a round chef button in the corner of every page opens Chef with four choices. Create a recipe (what you feel like, servings, time, how much to use the pantry, what to avoid) gives a full recipe; What can I cook now? gives three ideas from your pantry and recipes; Change a recipe makes one of yours vegetarian, lighter, halved, Instant Pot and more, as a new recipe; Ask a question is a chat. Every recipe can be changed further and saved to the inbox for review. With "Use my kitchen" on (the default) Chef knows your pantry, recipe names and this week's plan. API: `POST /api/chef`, `/api/chef/create`, `/ideas`, `/change`, `/picture`, `/save`.
 - Chef's Create a recipe has more time choices (15, 30 and 45 minutes, 1 and 2 hours, any) and a way of cooking: slow cooker (the time is the hands-on work) or make ahead.
 - Chef can plan your meals: "Plan my meals" in Chef or "Plan with Chef" on the Plan page. Pick days and meals, and say whether to use what you have, keep weeknights quick or try one new recipe, plus any wishes ("pizza on Friday"). Chef fills the empty meals from your recipes, with a reason for each, Swap and Remove, and can plan leftovers for lunch. Add to plan puts them on the plan; a new dish is written and approved through the inbox first, and approving it brings you back to the plan to add it. The plan is kept while the tab is open (Continue your meal plan). Quick on weeknights means 45 minutes.
@@ -88,7 +90,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.5.0...HEAD
+[v0.5.0]: https://github.com/sette7blo/platai/compare/v0.4.0...v0.5.0
 [v0.4.0]: https://github.com/sette7blo/platai/compare/v0.3.2...v0.4.0
 [v0.3.2]: https://github.com/sette7blo/platai/compare/v0.3.1...v0.3.2
 [v0.3.1]: https://github.com/sette7blo/platai/compare/v0.3.0...v0.3.1
