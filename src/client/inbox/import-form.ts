@@ -109,7 +109,7 @@ export function importForm(initialUrl: string, capabilities: Capabilities, onImp
 
   // From a photo (AI with vision): the phone offers the camera or the library.
   const photo = el('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', id: 'inbox-photo' })
-  const photoLabel = el('label', { class: 'button button--small', for: 'inbox-photo' }, icon(ICONS.upload, 16), 'From a photo')
+  const photoLabel = el('label', { class: 'button button--small', for: 'inbox-photo' }, icon(ICONS.upload, 16), 'Photo')
   photo.addEventListener('change', async () => {
     const chosen = photo.files?.[0]
     photo.value = ''
@@ -129,28 +129,44 @@ export function importForm(initialUrl: string, capabilities: Capabilities, onImp
     }
   })
 
-  const aiSection = capabilities.ai
-    ? el('div', { class: 'field inbox-ai' },
-      el('div', { class: 'row' },
-        el('span', { class: 'field-label', text: 'No link?' }),
-        capabilities.aiVision ? photoLabel : null, capabilities.aiVision ? photo : null),
-      el('details', { class: 'inbox-text' },
-        el('summary', { text: 'Paste recipe text' }),
-        el('div', { class: 'field' },
-          el('label', { class: 'field-hint', for: 'inbox-text', text: 'From a message, a note or a page without recipe data. AI reads it; you review it before it reaches the library.' }),
-          textForm)))
+  // The other ways in, as one row of buttons; Paste text and JSON open their
+  // form below, one at a time.
+  const panels: HTMLElement[] = []
+  const toggles: HTMLButtonElement[] = []
+  const way = (label: string, iconPaths: readonly string[], id: string, ...content: HTMLElement[]): HTMLButtonElement => {
+    const panel = el('div', { class: 'field inbox-panel', id, hidden: true }, ...content)
+    const toggle = el('button', { type: 'button', class: 'button button--small', 'aria-expanded': 'false', 'aria-controls': id }, icon(iconPaths, 16), label)
+    toggle.addEventListener('click', () => {
+      const opening = panel.hidden
+      panels.forEach((other) => { other.hidden = true })
+      toggles.forEach((other) => other.setAttribute('aria-expanded', 'false'))
+      panel.hidden = !opening
+      toggle.setAttribute('aria-expanded', String(opening))
+      if (opening) panel.querySelector<HTMLElement>('textarea, input')?.focus()
+    })
+    panels.push(panel)
+    toggles.push(toggle)
+    return toggle
+  }
+  const textWay = capabilities.ai
+    ? way('Paste text', ICONS.edit, 'inbox-text-panel',
+      el('label', { class: 'field-hint', for: 'inbox-text', text: 'From a message, a note or a page without recipe data. AI reads it; you review it before it reaches the library.' }),
+      textForm)
     : null
+  const jsonWay = way('JSON', ICONS.download, 'inbox-json-panel',
+    el('label', { class: 'field-label', for: 'inbox-json', text: 'schema.org Recipe JSON or a Platai export' }),
+    jsonForm)
+  const others = el('div', { class: 'inbox-ways' },
+    el('span', { class: 'field-label', text: 'No link?' }),
+    el('div', { class: 'inbox-ways-buttons' }, capabilities.aiVision ? photoLabel : null, textWay, jsonWay),
+    capabilities.aiVision ? photo : null)
 
   return el('section', { class: 'card inbox-import', 'aria-labelledby': 'inbox-import' },
     sectionTitle('Import a recipe', 'inbox-import'),
     el('div', { class: 'field' },
       urlForm,
       el('span', { class: 'field-hint', text: 'Most recipe sites work. Paste the address, or share a page to Platai from your phone.' })),
-    aiSection,
-    el('details', { class: 'inbox-json' },
-      el('summary', { text: 'Import JSON instead' }),
-      el('div', { class: 'field' },
-        el('label', { class: 'field-label', for: 'inbox-json', text: 'schema.org Recipe JSON or a Platai export' }),
-        jsonForm)),
+    others,
+    ...panels,
     result)
 }

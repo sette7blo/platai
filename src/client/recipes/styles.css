@@ -31,6 +31,11 @@
   -webkit-line-clamp: 2;
 }
 .recipe-card-meta { overflow: hidden; color: var(--color-muted); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.recipe-card-meta > span + span::before { content: "\00a0\00b7\00a0"; }
+@media (max-width: 559px) {
+  .recipe-card-category { display: none; }
+  .recipe-card-meta > .recipe-card-category + span::before { content: none; }
+}
 .recipe-card-favourite {
   position: absolute;
   right: 4px;

@@ -28,13 +28,17 @@ export function recipeCard(recipe: RecipeSummary): HTMLElement {
       window.alert(error instanceof ApiError ? error.message : 'The favourite could not be saved.')
     }
   })
-  const meta = [categoryLabel(recipe.category), recipe.totalMinutes !== null ? formatMinutes(recipe.totalMinutes) : null,
-    recipe.calories ? formatCalories(recipe.calories, recipe.caloriesEstimated, true) : null].filter(Boolean).join(' · ')
+  // The category is left out on phones, where the card is narrow.
+  const meta = [
+    el('span', { class: 'recipe-card-category', text: categoryLabel(recipe.category) }),
+    recipe.totalMinutes !== null ? el('span', { text: formatMinutes(recipe.totalMinutes) }) : null,
+    recipe.calories ? el('span', { text: formatCalories(recipe.calories, recipe.caloriesEstimated, true) }) : null
+  ].filter((part) => part !== null)
   return el('li', { class: 'recipe-card' },
     el('a', { class: 'recipe-card-link', href: `/recipes/${recipe.slug}` },
       el('div', { class: 'recipe-card-frame' }, recipeImage(recipe.image, 'recipe-card-image')),
       el('div', { class: 'recipe-card-body' },
         el('h2', { class: 'recipe-card-name', text: recipe.name }),
-        el('p', { class: 'recipe-card-meta', text: meta }))),
+        el('p', { class: 'recipe-card-meta' }, ...meta))),
     favourite)
 }
