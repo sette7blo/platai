@@ -34,3 +34,13 @@ test('capabilities never expose configuration values', () => {
   assert.ok(!JSON.stringify(caps).includes('secret-key'))
   assert.deepEqual(Object.keys(caps), ['ai', 'aiVision', 'aiImage'])
 })
+
+test('AI reasoning effort and timeout are read, and anything else means the default', () => {
+  assert.equal(loadConfig({}).ai.reasoningEffort, null)
+  assert.equal(loadConfig({}).ai.timeoutSeconds, null)
+  for (const [value, effort] of [[' Low ', 'low'], ['medium', 'medium'], ['high', 'high'], ['max', null], ['', null]]) {
+    assert.equal(loadConfig({ AI_REASONING_EFFORT: value }).ai.reasoningEffort, effort)
+  }
+  assert.equal(loadConfig({ AI_TIMEOUT_SECONDS: ' 600 ' }).ai.timeoutSeconds, 600)
+  for (const bad of ['', '0', '-5', '1.5', 'soon']) assert.equal(loadConfig({ AI_TIMEOUT_SECONDS: bad }).ai.timeoutSeconds, null)
+})

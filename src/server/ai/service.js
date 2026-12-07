@@ -26,7 +26,13 @@ export function createAiService(config, { fetch } = {}) {
   const textReady = Boolean(config.enabled && config.baseUrl && config.textModel)
   const visionReady = textReady && Boolean(config.visionModel)
   const imageReady = textReady && Boolean(config.imageModel)
-  const client = textReady ? createAiClient({ baseUrl: config.baseUrl, apiKey: config.apiKey, fetch }) : null
+  const client = textReady ? createAiClient({ baseUrl: config.baseUrl, apiKey: config.apiKey, fetch, ...(config.timeoutSeconds ? { timeoutMs: config.timeoutSeconds * 1000 } : {}) }) : null
+  // The effort is set for the text model: a separate vision model may not
+  // reason and could refuse it.
+  const chatJson = (request) => client.chatJson({
+    ...request,
+    ...(config.reasoningEffort && request.model === config.textModel ? { reasoningEffort: config.reasoningEffort } : {})
+  })
 
   function toRecipe(answer, source) {
     const node = answer.recipe && typeof answer.recipe === 'object' ? answer.recipe : answer
@@ -39,7 +45,7 @@ export function createAiService(config, { fetch } = {}) {
 
   async function structureRecipeText(text) {
     if (!textReady) throw httpError('AI is not set up: set AI_ENABLED, AI_BASE_URL and AI_TEXT_MODEL', 503)
-    const answer = await client.chatJson({
+    const answer = await chatJson({
       model: config.textModel,
       messages: [{ role: 'system', content: TEXT_PROMPT }, { role: 'user', content: text }]
     })
@@ -48,7 +54,7 @@ export function createAiService(config, { fetch } = {}) {
 
   async function structureRecipePhoto({ data, mediaType }) {
     if (!visionReady) throw httpError('Photo import needs AI with AI_VISION_MODEL set', 503)
-    const answer = await client.chatJson({
+    const answer = await chatJson({
       model: config.visionModel,
       messages: [
         { role: 'system', content: PHOTO_PROMPT },
@@ -65,7 +71,7 @@ export function createAiService(config, { fetch } = {}) {
   // checks each one.
   async function readPantryPhoto({ data, mediaType }) {
     if (!visionReady) throw httpError('Reading a pantry photo needs AI with AI_VISION_MODEL set', 503)
-    const answer = await client.chatJson({
+    const answer = await chatJson({
       model: config.visionModel,
       messages: [
         { role: 'system', content: PANTRY_PHOTO_PROMPT },
@@ -83,7 +89,7 @@ export function createAiService(config, { fetch } = {}) {
   const system = (prompt, kitchen) => kitchen
     ? `${prompt}\n\nKitchen summary:\n${kitchen}`
     : `${prompt}\n\nNo kitchen summary: the user chose not to share it.`
-  const chat = (prompt, kitchen, messages) => client.chatJson({ model: config.textModel, messages: [{ role: 'system', content: system(prompt, kitchen) }, ...messages] })
+  const chat = (prompt, kitchen, messages) => chatJson({ model: config.textModel, messages: [{ role: 'system', content: system(prompt, kitchen) }, ...messages] })
   // A recipe in an answer, or null when it lacks a name or ingredients.
   const maybeRecipe = (node) => {
     try {
@@ -152,7 +158,7 @@ export function createAiService(config, { fetch } = {}) {
   // kcal per serving, or null when the AI could not tell.
   async function estimateCalories(recipe) {
     if (!textReady) throw notReady()
-    const answer = await client.chatJson({
+    const answer = await chatJson({
       model: config.textModel,
       messages: [{ role: 'system', content: CALORIES_PROMPT }, { role: 'user', content: JSON.stringify(recipe) }]
     })
