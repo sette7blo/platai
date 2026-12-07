@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.7.0] - 2026-12-07
+
 ### Added
 - `AI_REASONING_EFFORT` (`low`, `medium` or `high`) sets how long a reasoning text model thinks before Chef answers: lower is faster with less depth. It is sent only with the text model, so a separate vision model is unaffected. `AI_TIMEOUT_SECONDS` sets how long one AI call may take; the default is now 5 minutes instead of 2. See docs/configuration.md.
 
@@ -102,7 +104,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.7.0...HEAD
+[v0.7.0]: https://github.com/sette7blo/platai/compare/v0.6.0...v0.7.0
 [v0.6.0]: https://github.com/sette7blo/platai/compare/v0.5.0...v0.6.0
 [v0.5.0]: https://github.com/sette7blo/platai/compare/v0.4.0...v0.5.0
 [v0.4.0]: https://github.com/sette7blo/platai/compare/v0.3.2...v0.4.0

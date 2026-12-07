@@ -36,8 +36,9 @@ that stay, clearing an old list), `v0.3.2` (cooking takes from the
 pantry, can make now), `v0.4.0` (optional AI text and photo import, a
 better ingredient reader, meal suggestions, Add a recipe on the +),
 `v0.5.0` (Chef, meal planning with Chef, pantry from a photo, calories,
-cook times from the steps, a tidier Plan, Today and recipe editor) and
-`v0.6.0` (no inbox: imports open in the recipe editor), as GitHub Releases only: no
+cook times from the steps, a tidier Plan, Today and recipe editor),
+`v0.6.0` (no inbox: imports open in the recipe editor) and `v0.7.0`
+(reasoning effort and timeout settings for Chef), as GitHub Releases only: no
 Docker Hub image is pushed until the repository has the Docker Hub secrets.
 
 **Next:** nothing scheduled. Agent skills were dropped (#26: Chef covers
@@ -58,6 +59,7 @@ importer.
 | `v0.4.0` | Optional AI text and photo import; a better ingredient reader and meal suggestions without AI | released |
 | `v0.5.0` | Pantry clean-up, Chef, pantry from a photo, calories, polish | released |
 | `v0.6.0` | No inbox: imports open in the recipe editor | released |
+| `v0.7.0` | `AI_REASONING_EFFORT` and `AI_TIMEOUT_SECONDS` for Chef | released |
 
 ## Standing constraints
 
