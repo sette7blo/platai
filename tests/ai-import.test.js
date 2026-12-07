@@ -192,3 +192,23 @@ test('the text route', () => withAiServer(() => content(RECIPE), async ({ baseUr
     assert.equal(wrong.statusCode, 405)
   })
 }))
+
+test('reasoning effort goes only with the text model; the timeout setting is applied', async () => {
+  await withAiServer(() => content(RECIPE), async ({ baseUrl, requests }) => {
+    const tuned = createAiService(aiConfig(baseUrl, { reasoningEffort: 'low' }))
+    await tuned.structureRecipeText('a recipe')
+    await tuned.structureRecipePhoto({ data: PNG, mediaType: 'image/png' })
+    await createAiService(aiConfig(baseUrl)).structureRecipeText('a recipe')
+    assert.equal(requests[0].body.model, 'text-model')
+    assert.equal(requests[0].body.reasoning_effort, 'low')
+    assert.equal(requests[1].body.model, 'vision-model')
+    assert.equal('reasoning_effort' in requests[1].body, false)
+    assert.equal('reasoning_effort' in requests[2].body, false)
+  })
+  const { TIMEOUT_MS } = await import('../src/server/ai/client.js')
+  assert.equal(TIMEOUT_MS, 300_000)
+  await withAiServer(() => ({ delay: 300, ...content(RECIPE) }), async ({ baseUrl }) => {
+    const slow = createAiService(aiConfig(baseUrl, { timeoutSeconds: 0.05 }))
+    await rejects(slow.structureRecipeText('a recipe'), 504, /in time/)
+  })
+})

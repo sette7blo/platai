@@ -4,7 +4,8 @@
 // in an error or a log line.
 import { httpError } from '../shared/http.js'
 
-const TIMEOUT_MS = 120 * 1000
+// Reasoning models planning a week or writing a recipe can think for minutes.
+export const TIMEOUT_MS = 300 * 1000
 const MAX_DETAIL = 200
 
 // Removes the key, and anything shaped like one, from a provider message.
@@ -71,8 +72,10 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
     }
   }
 
-  async function chatJson({ model, messages }) {
-    const body = await post('/chat/completions', { model, messages, response_format: { type: 'json_object' } })
+  // reasoningEffort: how long a reasoning model thinks; left out, the
+  // provider's default.
+  async function chatJson({ model, messages, reasoningEffort = null }) {
+    const body = await post('/chat/completions', { model, messages, response_format: { type: 'json_object' }, ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) })
     return parseAnswer(body?.choices?.[0]?.message?.content)
   }
 

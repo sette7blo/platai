@@ -42,6 +42,8 @@ Platai does not recommend specific models.
 | `AI_TEXT_MODEL` | empty | A model that supports chat/text generation |
 | `AI_VISION_MODEL` | empty | A model that accepts image input; enables photo import |
 | `AI_IMAGE_MODEL` | empty | A model for `/images/generations`; enables Chef's pictures of dishes |
+| `AI_REASONING_EFFORT` | empty | `low`, `medium` or `high`: how long a reasoning text model thinks before answering. Lower is faster with less depth. Sent only with the text model; empty uses the provider's default. A model that does not accept it answers with an error |
+| `AI_TIMEOUT_SECONDS` | `300` | How long one call to the provider may take before it fails with "The AI service did not answer in time" |
 
 `GET /api/capabilities` shows the result: `ai` (text features available),
 `aiVision` (photo import available) and `aiImage` (pictures available).

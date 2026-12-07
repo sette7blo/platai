@@ -13,6 +13,18 @@ function parsePort(value, fallback) {
   return port
 }
 
+// Whole seconds; anything else means the default.
+function parseSeconds(value) {
+  const seconds = Number(String(value ?? '').trim())
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : null
+}
+
+const EFFORTS = new Set(['low', 'medium', 'high'])
+function parseEffort(value) {
+  const effort = String(value ?? '').trim().toLowerCase()
+  return EFFORTS.has(effort) ? effort : null
+}
+
 export function loadConfig(env = process.env) {
   const dataDir = env.PLATAI_DATA_DIR || './data'
 
@@ -36,7 +48,9 @@ export function loadConfig(env = process.env) {
       apiKey: env.AI_API_KEY || '',
       textModel: env.AI_TEXT_MODEL || '',
       visionModel: env.AI_VISION_MODEL || '',
-      imageModel: env.AI_IMAGE_MODEL || ''
+      imageModel: env.AI_IMAGE_MODEL || '',
+      reasoningEffort: parseEffort(env.AI_REASONING_EFFORT),
+      timeoutSeconds: parseSeconds(env.AI_TIMEOUT_SECONDS)
     }
   }
 }

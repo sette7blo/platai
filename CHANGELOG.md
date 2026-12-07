@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+- `AI_REASONING_EFFORT` (`low`, `medium` or `high`) sets how long a reasoning text model thinks before Chef answers: lower is faster with less depth. It is sent only with the text model, so a separate vision model is unaffected. `AI_TIMEOUT_SECONDS` sets how long one AI call may take; the default is now 5 minutes instead of 2. See docs/configuration.md.
+
 ### Changed
 - On phones, the Chef button slides away while scrolling down a page or typing in a field, and comes back on scrolling up, so it no longer covers recipe cards or form fields.
 
