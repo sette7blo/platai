@@ -9,7 +9,8 @@ import { addDays, formatDay, startOfWeek, todayIn } from '../plan/week.js'
 import { addGroceryLine, clearCheckedGroceries, clearGroceries, exportGroceries, getGroceries, updateGroceryLine, type GroceryLine, type GroceryList } from './api.js'
 import { createCheckQueue } from './check-queue.js'
 import { groupLines, isStale, lineText, sourceNames } from './groups.js'
-import { openGenerateSheet, openLineSheet, openShareText } from './sheets.js'
+import { openGenerateSheet, openLineSheet } from './sheets.js'
+import { shareText } from '../shared/share-text.js'
 
 function listSkeleton(): HTMLElement {
   return loadingRegion('Loading the grocery list', 'groceries-groups', ...Array.from({ length: 3 }, () =>
@@ -157,25 +158,8 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
   const share = el('button', { type: 'button', class: 'button button--small', hidden: true }, icon(ICONS.upload, 16), 'Share')
   share.addEventListener('click', async () => {
     try {
-      const text = await exportGroceries()
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: 'Groceries', text })
-          return
-        } catch (problem) {
-          if (problem instanceof DOMException && problem.name === 'AbortError') return
-        }
-      }
-      if (window.isSecureContext && navigator.clipboard) {
-        try {
-          await navigator.clipboard.writeText(text)
-          say('Copied the list.')
-          return
-        } catch {
-          // Shown to copy by hand below.
-        }
-      }
-      openShareText(text)
+      const result = await shareText('Grocery list', await exportGroceries())
+      if (result === 'copied') say('Copied the list.')
     } catch (problem) {
       say(problem instanceof Error ? problem.message : 'The list could not be shared.', 'error')
     }

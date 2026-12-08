@@ -383,7 +383,11 @@ markup, so every page has the same look. `page-chrome.ts` has `pageHeading`
 `iconButton` and `sectionTitle`; `page-states.ts` has `pageEmpty`,
 `pageError` and skeletons; `disclosure.ts` the expandable settings row;
 `sheet.ts` the bottom sheet and chip choice groups; `icons.ts` the stroke icon
-set, `shopping.ts` the shopping categories in aisle order (`groupByCategory`). Styles are in `shared/page.css`, design tokens and the Archivo font in
+set, `shopping.ts` the shopping categories in aisle order (`groupByCategory`),
+`share-text.ts` text sharing (share menu, clipboard, or a sheet to copy by
+hand), `image-share.ts` image sharing (share menu, else download) and
+`share-canvas.ts` the drawing kit for 1080x1350 share images in the light
+palette whatever the theme. Styles are in `shared/page.css`, design tokens and the Archivo font in
 `app/styles/tokens.css`. Dark tokens apply under `html[data-theme="dark"]`,
 set by `app/theme.ts` (and early by the script in `index.html`) from the
 per-device Appearance setting, never from a media query in feature CSS. Ink-black is the primary button; the tomato accent is
@@ -416,8 +420,7 @@ file.
 Groceries (`src/client/groceries/`): the list by category with checked
 lines last in their group (`groups.ts`, pure), each line's recipes from the
 plan entries of the list's range, a sheet to make the list for a range,
-edit or delete a line, Share (the share sheet, the clipboard, or the text
-shown to copy on plain HTTP) and Clear checked. Check-offs go through
+edit or delete a line, Share (through `shared/share-text.ts`) and Clear checked. Check-offs go through
 `check-queue.ts` (pure): the box flips at once, a failed save is retried
 with backoff (1 s doubling to 30 s) while the page is open and at once when
 the connection or the page comes back, and shows "Not saved" until it is.
@@ -425,7 +428,10 @@ A generated line whose plan entries are all gone from the plan shows "No
 longer planned" and the page offers to make the list again (`isStale`).
 
 Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
-recipe page. Amounts are formatted client side from `src/shared/units.json`
+recipe page. Share on the recipe page (`recipe-share.ts`) sends the recipe as
+text (`recipe-text.ts`, pure: scaled ingredients and steps, never notes) or as
+a picture card drawn in the browser (`recipe-card-image.ts`); there is no
+share link and no server route. Amounts are formatted client side from `src/shared/units.json`
 with the same rules as the server; scaling is display only. The editor
 (`/recipes/new`, `/recipes/:slug/edit`) is `mountRecipeForm` in
 `recipe-form.ts`, reused for an import; its state and payload logic is

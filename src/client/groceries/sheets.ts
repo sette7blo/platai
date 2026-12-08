@@ -84,15 +84,3 @@ export function openLineSheet(line: GroceryLine, onChanged: (message: string) =>
     }
   })
 }
-
-// Where sharing and the clipboard are not available (plain HTTP), the text
-// is shown selected, ready to copy.
-export function openShareText(text: string): void {
-  const area = el('textarea', { class: 'textarea groceries-share', readonly: true, rows: 12, 'aria-label': 'Grocery list as text' })
-  area.value = text
-  const done = el('button', { type: 'button', class: 'button button--primary', text: 'Done' })
-  const sheet = openSheet({ title: 'Grocery list', content: el('div', { class: 'stack' }, el('p', { class: 'field-hint', text: 'Copy the list and paste it where you like.' }), area), footer: [done] })
-  done.addEventListener('click', () => sheet.close())
-  area.focus()
-  area.select()
-}

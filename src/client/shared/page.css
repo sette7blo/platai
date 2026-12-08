@@ -153,3 +153,8 @@
 @media (min-width: 720px) {
   .sheet { inset: 0; margin: auto; height: fit-content; border-radius: var(--radius-xl); }
 }
+.share-text { min-height: 240px; font-family: ui-monospace, monospace; font-size: var(--text-meta); }
+.share-choice { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 14px 16px; text-align: left; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; }
+.share-choice:hover { border-color: var(--color-border-strong); }
+.share-choice-text { display: grid; gap: 2px; }
+.share-preview { display: block; width: 100%; max-width: 360px; margin-inline: auto; aspect-ratio: 1080 / 1350; border: 1px solid var(--color-border); border-radius: var(--radius-md); }

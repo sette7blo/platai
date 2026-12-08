@@ -31,7 +31,6 @@
 .groceries-footer { display: flex; justify-content: center; margin-top: var(--space-5); }
 
 .groceries-range { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-.groceries-share { min-height: 240px; font-family: ui-monospace, monospace; font-size: var(--text-meta); }
 
 @media (hover: hover) {
   .groceries-check:hover { background: var(--color-utility-soft); }
