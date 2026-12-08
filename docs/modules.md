@@ -292,7 +292,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - `client.js` is the only code that calls the AI service: `POST
   <AI_BASE_URL>/chat/completions` (`response_format: json_object`) and
   `/images/generations` (`response_format: b64_json`), the key as a Bearer
-  token, a 120 s timeout. Errors are 502 (504 on a timeout) with the
+  token, a 300 s timeout (`AI_TIMEOUT_SECONDS`). `chatJson` sends
+  `reasoning_effort` when given; the service passes `AI_REASONING_EFFORT`
+  only with the text model, never the vision or image model. Errors are 502
+  (504 on a timeout) with the
   provider's message, the key redacted; a refused key says so, and a 403 with
   a message (a declined request) shows that message.
 - Service: `createAiService(config.ai)` -> `{ textReady, visionReady,
