@@ -124,7 +124,16 @@ On narrow screens the navigation is a bottom bar; on wide screens a top bar.
 - Cook mode: large text, the screen stays awake, steps one at a time, ingredient
   amounts visible.
 - Actions: add to plan, add ingredients to groceries, mark cooked, edit,
-  duplicate, export as JSON.
+  duplicate, share, export as JSON.
+- Share sends the recipe through the device's share menu, made in the
+  browser with no link and no server route. As text: name, servings shown,
+  ingredients scaled to them under their groups, numbered steps and the source
+  link; personal notes are never included. Without a share menu the text is
+  copied, or shown to copy on plain HTTP. As a card: a 1080x1350 picture in
+  the light palette with the dish photo, name, time, servings and ingredients
+  (without notes); lines that do not fit end with "and N more". It is shown
+  as a preview first and shared on a second tap; without file sharing (plain
+  HTTP) it downloads.
 
 ## 5.4 Images
 

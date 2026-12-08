@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+- Share a recipe from its page: as text with the ingredients at the servings shown and the steps, or as a picture card with the dish photo and ingredients. Both go to the phone's share menu; on plain HTTP the text is copied and the card downloads. Personal notes are never shared.
+
 ## [v0.7.0] - 2026-12-07
 
 ### Added

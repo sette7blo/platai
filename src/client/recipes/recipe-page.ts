@@ -22,6 +22,7 @@ import { createKeepAwake, type KeepAwake } from './keep-awake.js'
 import { scaleFactor, scaleLine, stepServings } from './scaling.js'
 import type { UnitSystem } from './units-table.js'
 import { foldedDescription } from './folded-text.js'
+import { openRecipeShareSheet } from './recipe-share.js'
 
 function ingredientsList(recipe: Recipe, servings: number, system: UnitSystem): HTMLElement {
   const factor = scaleFactor(recipe.servings, servings)
@@ -147,6 +148,10 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
     }
   })
   const edit = iconButton('edit', 'Edit recipe', { href: `/recipes/${recipe.slug}/edit` })
+  const share = iconButton('upload', 'Share recipe')
+  share.addEventListener('click', () => openRecipeShareSheet(recipe, servings, system, (text) => {
+    error.replaceChildren(el('p', { class: 'message message--success', text }))
+  }))
 
   const archive = el('button', { type: 'button', class: 'button button--small button--quiet' }, icon(ICONS.archive, 16), recipe.archived ? 'Unarchive' : 'Archive')
   archive.addEventListener('click', async () => {
@@ -245,7 +250,7 @@ function render(main: HTMLElement, context: PageContext, initial: Recipe, system
   const tags = recipe.tags.length ? el('div', { class: 'row' }, ...recipe.tags.map((tag) => el('a', { class: 'chip', href: `/recipes?tag=${encodeURIComponent(tag)}`, text: `#${tag}` }))) : null
 
   main.append(
-    pageHeading(context, { title: recipe.name, eyebrow, back: { href: '/recipes', label: 'Recipes' }, actions: [favourite, edit] }),
+    pageHeading(context, { title: recipe.name, eyebrow, back: { href: '/recipes', label: 'Recipes' }, actions: [favourite, share, edit] }),
     el('div', { class: 'recipe-intro' },
       recipe.archived ? el('p', { class: 'message message--warning', text: 'Archived: hidden from the library and from planning.' }) : '',
       facts(recipe, caloriesButton()) ?? '',
