@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.8.0] - 2026-12-08
+
 ### Added
 - Share a recipe from its page: as text with the ingredients at the servings shown and the steps, or as a picture card with the dish photo and ingredients. Both go to the phone's share menu; on plain HTTP the text is copied and the card downloads. Personal notes are never shared.
 
@@ -107,7 +109,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Appearance setting: match the device, or always light or dark. Saved per device and applied before the page draws.
 - A data directory Platai cannot write to (such as a `./data` bind mount that Docker created as root) now stops startup with a clear message instead of a SQLite error.
 
-[Unreleased]: https://github.com/sette7blo/platai/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/sette7blo/platai/compare/v0.8.0...HEAD
+[v0.8.0]: https://github.com/sette7blo/platai/compare/v0.7.0...v0.8.0
 [v0.7.0]: https://github.com/sette7blo/platai/compare/v0.6.0...v0.7.0
 [v0.6.0]: https://github.com/sette7blo/platai/compare/v0.5.0...v0.6.0
 [v0.5.0]: https://github.com/sette7blo/platai/compare/v0.4.0...v0.5.0
