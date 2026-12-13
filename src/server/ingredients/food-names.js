@@ -154,3 +154,39 @@ export function pluralFoodName(name) {
   words[words.length - 1] = plural
   return words.join(' ')
 }
+
+// Words for one piece of a food that a name may end with: "garlic clove" and
+// "celery stalk" are garlic and celery.
+const PIECE_WORDS = new Set(['clove', 'bulb', 'head', 'stalk', 'sprig', 'pod', 'knob', 'stick'])
+
+// Dried spices sold ground: "ground turmeric" is turmeric. Not ginger,
+// coriander, mustard or chili, whose plain names mean another product.
+const GROUND_SPICES = new Set([
+  'turmeric', 'cumin', 'cinnamon', 'nutmeg', 'cardamom', 'paprika', 'allspice', 'clove', 'mace',
+  'sumac', 'fenugreek', 'cayenne', 'cayenne pepper', 'black pepper', 'white pepper', 'fennel', 'star anise'
+])
+
+// How the pantry recognises one food under two names, lowercase. Lookups
+// only: the catalog keeps every name as written. instruction.md 10.
+export function foodMatchKey(name) {
+  const words = foodCoreName(name).toLowerCase().split(' ').filter(Boolean)
+  if (words.length > 1 && PIECE_WORDS.has(words.at(-1))) words.pop()
+  if (words.length > 1 && words[0] === 'ground' && GROUND_SPICES.has(words.slice(1).join(' '))) words.shift()
+  return normalizeFoodName(words.join(' '))
+}
+
+// The foods a line's note offers instead: "1 can, or passata" -> ["passata"],
+// "or olive oil or butter" -> ["olive oil", "butter"]. Only parts that start
+// with "or", so "1 red or orange, chopped" offers nothing.
+export function noteAlternatives(note) {
+  const names = []
+  for (const part of String(note ?? '').split(',')) {
+    const text = part.trim()
+    if (!/^or\s/i.test(text)) continue
+    for (const name of text.replace(/^or\s+/i, '').split(/\s+or\s+/i)) {
+      const clean = name.replace(/\s+of your choice$/i, '').replace(/[^\p{L}\d]+$/u, '').trim()
+      if (clean) names.push(clean)
+    }
+  }
+  return names
+}

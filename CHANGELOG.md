@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Fixed
+- The pantry now counts a food under another name for the same thing: "garlic clove" covers garlic and "turmeric" covers ground turmeric, on the grocery list, when cooking and in "can make now". A recipe line such as "tomato sauce (or passata)" is left off the grocery list when the pantry has passata.
+
 ## [v0.8.0] - 2026-12-08
 
 ### Added

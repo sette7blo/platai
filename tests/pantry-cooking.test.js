@@ -178,3 +178,17 @@ test('can make now lists recipes whose required foods are all in the pantry', ()
   assert.equal(recipeService.listRecipes({ canMake: '1' }).total, 2)
   assert.equal(recipeService.listRecipes({}).total, 3)
 }))
+
+test('cooking and can-make find a pantry item under another name for the food', () => withKitchen(({ pantry, recipeService }) => {
+  recipeService.createRecipe({ name: 'Curry', servings: 2, ingredients: ['2 tsp ground cumin', '3 cloves garlic'] })
+  const cumin = pantry.addItem({ food: 'cumin', quantity: 100, unit: 'g' }).item
+  pantry.addItem({ food: 'garlic clove' })
+  const recipe = recipeService.getRecipe('curry')
+  const ground = recipe.ingredients.find((line) => /cumin/.test(line.original))
+  const change = pantry.useStock({ foodId: ground.foodId, quantity: 50, unit: 'g' })
+  assert.deepEqual(change, { food: 'cumin', used: { quantity: 50, unit: 'g' }, left: { quantity: 50, unit: 'g' } })
+  assert.equal(pantry.getItem(cumin.id).quantity, 50)
+  const names = recipeService.listRecipes({ canMake: '1' }).recipes.map((summary) => summary.name)
+  assert.ok(names.includes('Curry'))
+  assert.ok(!names.includes('Pancakes'))
+}))

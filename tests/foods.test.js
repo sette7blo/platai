@@ -6,7 +6,7 @@ import { Readable } from 'node:stream'
 import test from 'node:test'
 
 import { openDatabase } from '../src/server/db/connection.js'
-import { foodCoreName, guessCategory, normalizeFoodName, pluralFoodName } from '../src/server/ingredients/food-names.js'
+import { foodCoreName, foodMatchKey, guessCategory, noteAlternatives, normalizeFoodName, pluralFoodName } from '../src/server/ingredients/food-names.js'
 import { createIngredientService } from '../src/server/ingredients/service.js'
 import { createIngredientRoutes } from '../src/server/ingredients/routes.js'
 
@@ -190,3 +190,24 @@ test('the food routes list and update foods', () => withFoods(async ({ service, 
   assert.equal(wrongMethod.statusCode, 405)
   assert.equal(await routes.handle(request('GET'), response(), url('/api/foods/abc')), false)
 }))
+
+test('the match key joins names of one food and keeps other products apart', () => {
+  assert.equal(foodMatchKey('Garlic Cloves'), 'garlic')
+  assert.equal(foodMatchKey('minced garlic'), 'garlic')
+  assert.equal(foodMatchKey('celery stalks'), 'celery')
+  assert.equal(foodMatchKey('ground turmeric'), 'turmeric')
+  assert.equal(foodMatchKey('ground black pepper'), 'black pepper')
+  assert.equal(foodMatchKey('Passata'), 'passata')
+  for (const name of ['ground beef', 'ground ginger', 'ground coriander', 'bay leaf', 'clove']) {
+    assert.equal(foodMatchKey(name), name)
+  }
+})
+
+test('a note offers alternatives only after "or"', () => {
+  assert.deepEqual(noteAlternatives('1 can, or passata'), ['passata'])
+  assert.deepEqual(noteAlternatives('or olive oil or butter'), ['olive oil', 'butter'])
+  assert.deepEqual(noteAlternatives('or coconut milk, or half and half*'), ['coconut milk', 'half and half'])
+  assert.deepEqual(noteAlternatives('or breadcrumbs of your choice'), ['breadcrumbs'])
+  assert.deepEqual(noteAlternatives('1 red or orange, chopped'), [])
+  assert.deepEqual(noteAlternatives(null), [])
+})
