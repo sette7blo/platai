@@ -284,3 +284,24 @@ test('the routes', () => withGroceries(async ({ routes }) => {
   assert.equal((await call(routes, 'GET', '/api/groceries/generate')).status, 405)
   assert.equal((await call(routes, 'GET', '/api/grocery')).handled, false)
 }))
+
+test('the pantry covers a food under another name or a line offered instead', () => withGroceries(({ service, pantryService, recipeService, mealPlanService }) => {
+  recipeService.createRecipe({
+    name: 'Butter Chicken',
+    servings: 4,
+    ingredients: ['5 cloves garlic', '1 tsp ground turmeric', '1 can tomato sauce (or passata)', '1 tbsp ghee (or olive oil or butter)', '1 tsp ground ginger', '2 cups rice']
+  })
+  mealPlanService.createEntry({ date: '2026-03-05', slot: 'dinner', recipe: 'butter-chicken', servings: 4 })
+  pantryService.addItem({ food: 'garlic clove' })
+  pantryService.addItem({ food: 'turmeric', quantity: 400, unit: 'g' })
+  pantryService.addItem({ food: 'Passata' })
+  pantryService.addItem({ food: 'ginger' })
+  const food = byFood(service.generate().lines)
+  assert.equal(food.garlic, undefined)
+  assert.equal(food['ground turmeric'], undefined)
+  assert.equal(food['tomato sauce'], undefined)
+  // Fresh ginger is not ground ginger; ghee's alternatives are not in.
+  assert.ok(food['ground ginger'])
+  assert.ok(food.ghee)
+  assert.ok(food.rice)
+}))

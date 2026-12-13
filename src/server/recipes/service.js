@@ -209,6 +209,7 @@ export function createRecipeService(db, { ingredientService, pantryService = nul
         quantity: line.quantity,
         quantityMax: line.quantity_max,
         unit: line.unit,
+        note: line.note ?? null,
         optional: line.optional === 1
       }))
       result.set(slug, { id: Number(row.id), servings: row.servings, lines })

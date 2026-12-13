@@ -2,7 +2,7 @@
 import { createPantryRepository } from '../db/repositories/pantry.js'
 import { parseIngredientLine } from '../ingredients/parse.js'
 import { canConvert, convert, getUnit } from '../ingredients/units.js'
-import { foodCoreName, normalizeFoodName } from '../ingredients/food-names.js'
+import { foodCoreName, foodMatchKey, normalizeFoodName } from '../ingredients/food-names.js'
 import { inTransaction } from '../db/transaction.js'
 import { httpError } from '../shared/http.js'
 import {
@@ -96,9 +96,33 @@ export function createPantryService(db, { ingredientService }) {
     return { item: toItem(row), created: false }
   }
 
-  // Every food with an item, whatever its amount: "can make now" is presence.
+  // The item for a food: its own, else one whose food has the same match key
+  // ("garlic clove" for garlic), else one for a name the recipe offers
+  // instead ("or passata").
+  function findItemRow(foodId, alternatives = []) {
+    const own = items.getByFoodId(foodId)
+    if (own) return own
+    const names = [ingredientService.getFood(foodId)?.name, ...alternatives].filter(Boolean)
+    if (!names.length) return null
+    const byKey = new Map()
+    for (const row of items.list({ terms: [] })) {
+      const key = foodMatchKey(row.food)
+      if (!byKey.has(key)) byKey.set(key, row)
+    }
+    for (const name of names) {
+      const row = byKey.get(foodMatchKey(name))
+      if (row) return row
+    }
+    return null
+  }
+
+  // Every food the pantry has, whatever its amount: "can make now" is
+  // presence. A food counts under any name with the same match key.
   function listFoodIds() {
-    return items.listFoodIds()
+    const ids = items.listFoodIds()
+    const keys = new Set(items.list({ terms: [] }).map((row) => foodMatchKey(row.food)))
+    const alike = ingredientService.listFoods().filter((food) => keys.has(foodMatchKey(food.name))).map((food) => food.id)
+    return [...new Set([...ids, ...alike])]
   }
 
   // Takes a cooked amount out of the pantry. Returns what changed, or null
@@ -106,7 +130,7 @@ export function createPantryService(db, { ingredientService }) {
   // without an amount, or amounts that do not compare. An item that reaches
   // zero is removed (left: null).
   function useStock({ foodId, quantity = null, unit = null }) {
-    const item = items.getByFoodId(foodId)
+    const item = findItemRow(foodId)
     if (!item || item.staple === 1 || item.quantity === null || quantity === null) return null
     if (!comparable(unit, item.unit) || !measured(unit)) return null
     const take = unit === null ? quantity : convert(quantity, unit, item.unit)
@@ -244,8 +268,8 @@ export function createPantryService(db, { ingredientService }) {
   // { covered: 'full' | 'partial' | 'none', remaining }. `remaining` is what
   // is still to buy, in the need's unit: the whole need when nothing is
   // there, null when nothing is left to buy or the need has no amount.
-  function coverage({ foodId, quantity = null, unit = null }) {
-    const row = items.getByFoodId(foodId)
+  function coverage({ foodId, quantity = null, unit = null, alternatives = [] }) {
+    const row = findItemRow(foodId, alternatives)
     if (!row) {
       return { covered: 'none', remaining: quantity === null ? null : { quantity, unit } }
     }

@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 
 import { createGroceryRepository } from '../db/repositories/groceries.js'
-import { foodCoreName, pluralFoodName } from '../ingredients/food-names.js'
+import { foodCoreName, noteAlternatives, pluralFoodName } from '../ingredients/food-names.js'
 import { parseIngredientLine } from '../ingredients/parse.js'
 import { addDays, startOfWeek } from '../meal-plan/week.js'
 import { httpError } from '../shared/http.js'
@@ -99,6 +99,9 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     const planned = entries.filter((entry) => entry.recipe !== null)
     const recipes = recipeService.getIngredientLines(planned.map((entry) => entry.recipe.slug))
     const parts = []
+    // Foods a line offers instead ("or passata"), by food: any of them in the
+    // pantry covers it.
+    const alternatives = new Map()
     for (const entry of planned) {
       const recipe = recipes.get(entry.recipe.slug)
       if (!recipe) continue
@@ -106,6 +109,8 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
       const source = { entryId: entry.id, recipeId: recipe.id, date: entry.date }
       for (const line of recipe.lines) {
         if (line.optional || line.foodId === null) continue
+        const offered = noteAlternatives(line.note)
+        if (offered.length) alternatives.set(line.foodId, [...(alternatives.get(line.foodId) ?? []), ...offered])
         const amount = line.quantityMax ?? line.quantity
         const quantity = amount === null ? null : amount * factor
         parts.push({ foodId: line.foodId, foodText: line.foodText, quantity, unit: quantity === null ? null : line.unit, source })
@@ -113,7 +118,7 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     }
     const groups = []
     for (const group of mergeParts(parts)) {
-      const cover = pantryService.coverage({ foodId: group.foodId, quantity: group.quantity, unit: group.unit })
+      const cover = pantryService.coverage({ foodId: group.foodId, quantity: group.quantity, unit: group.unit, alternatives: alternatives.get(group.foodId) ?? [] })
       if (cover.covered === 'full') continue
       if (cover.covered === 'partial') groups.push({ ...group, quantity: cover.remaining.quantity })
       else groups.push(group)
