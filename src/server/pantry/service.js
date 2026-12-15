@@ -253,21 +253,24 @@ export function createPantryService(db, { ingredientService }) {
   }
 
   // How far the pantry covers a need, for the grocery list:
-  // { covered: 'full' | 'partial' | 'none', remaining }. `remaining` is what
-  // is still to buy, in the need's unit: the whole need when nothing is
-  // there, null when nothing is left to buy or the need has no amount.
+  // { covered: 'full' | 'partial' | 'none', remaining, itemId, staple, have }.
+  // `remaining` is what is still to buy, in the need's unit: the whole need
+  // when nothing is there, null when nothing is left to buy or the need has
+  // no amount. `itemId` and `staple` name the item that covers it; `have` is
+  // its amount in the need's unit when the cover is partial.
   function coverage({ foodId, quantity = null, unit = null, alternatives = [] }) {
     const row = findItemRow(foodId, alternatives)
     if (!row) {
-      return { covered: 'none', remaining: quantity === null ? null : { quantity, unit } }
+      return { covered: 'none', remaining: quantity === null ? null : { quantity, unit }, itemId: null, staple: false, have: null }
     }
-    const full = { covered: 'full', remaining: null }
+    const item = { itemId: Number(row.id), staple: row.staple === 1 }
+    const full = { covered: 'full', remaining: null, ...item, have: null }
     if (row.staple === 1 || row.quantity === null || quantity === null) return full
     if (!comparable(row.unit, unit) || !measured(unit)) return full
-    const have = unit === null ? row.quantity : convert(row.quantity, row.unit, unit)
+    const have = round(unit === null ? row.quantity : convert(row.quantity, row.unit, unit))
     const missing = round(quantity - have)
     if (missing <= 0) return full
-    return { covered: 'partial', remaining: { quantity: missing, unit } }
+    return { covered: 'partial', remaining: { quantity: missing, unit }, ...item, have: { quantity: have, unit } }
   }
 
   return { listItems, getItem, addItem, addItems, matchFoods, updateItem, removeItem, removeItems, clearItems, addStock, listFoodIds, coverage, reassignFood }

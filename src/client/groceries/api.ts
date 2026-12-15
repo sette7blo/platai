@@ -18,6 +18,10 @@ export interface GroceryLine {
   checked: boolean
   manual: boolean
   sources: GrocerySource[]
+  // Assumed to be in the pantry: checked here means "have it".
+  pantry: boolean
+  // What the pantry has of a line it covers in part, as display text.
+  pantryHas: string | null
 }
 
 export interface GroceryRange {
@@ -45,6 +49,15 @@ export async function addGroceryLine(text: string): Promise<GroceryLine> {
 
 export async function updateGroceryLine(id: number, changes: { checked?: boolean, text?: string }): Promise<GroceryLine> {
   return (await request<{ line: GroceryLine }>(`/api/groceries/${id}`, { method: 'PATCH', body: changes })).line
+}
+
+// "Need it": the pantry item goes and its lines are to buy.
+export function needGroceryLine(id: number): Promise<GroceryList> {
+  return request(`/api/groceries/${id}/need`, { method: 'POST', body: {} })
+}
+
+export function confirmPantry(): Promise<{ confirmed: number }> {
+  return request('/api/groceries/confirm-pantry', { method: 'POST', body: {} })
 }
 
 export function deleteGroceryLine(id: number): Promise<void> {

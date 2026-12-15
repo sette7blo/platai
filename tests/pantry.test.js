@@ -164,6 +164,11 @@ test('matchFoods finds an item under another name for the same thing', () => wit
 }))
 
 test('coverage answers every case', () => withPantry(({ service, ingredientService }) => {
+  // What the list needs to know first; who covers it is checked below.
+  const cover = (need) => {
+    const { covered, remaining } = service.coverage(need)
+    return { covered, remaining }
+  }
   const id = (name) => ingredientService.findOrCreateFood(name).id
   service.addItem({ food: 'flour', quantity: 1, unit: 'kg' })
   service.addItem({ food: 'salt', quantity: 10, unit: 'g', staple: true })
@@ -172,31 +177,38 @@ test('coverage answers every case', () => withPantry(({ service, ingredientServi
   service.addItem({ food: 'milk', quantity: 1, unit: 'cup' })
 
   // Nothing there: the whole need is left to buy.
-  assert.deepEqual(service.coverage({ foodId: id('butter'), quantity: 200, unit: 'g' }),
+  assert.deepEqual(cover({ foodId: id('butter'), quantity: 200, unit: 'g' }),
     { covered: 'none', remaining: { quantity: 200, unit: 'g' } })
-  assert.deepEqual(service.coverage({ foodId: id('butter') }), { covered: 'none', remaining: null })
+  assert.deepEqual(cover({ foodId: id('butter') }), { covered: 'none', remaining: null })
 
   const full = { covered: 'full', remaining: null }
   // Staples and "have some" cover any amount.
-  assert.deepEqual(service.coverage({ foodId: id('salt'), quantity: 2, unit: 'kg' }), full)
-  assert.deepEqual(service.coverage({ foodId: id('oil'), quantity: 3, unit: 'cup' }), full)
+  assert.deepEqual(cover({ foodId: id('salt'), quantity: 2, unit: 'kg' }), full)
+  assert.deepEqual(cover({ foodId: id('oil'), quantity: 3, unit: 'cup' }), full)
   // A need without an amount is covered by any item.
-  assert.deepEqual(service.coverage({ foodId: id('flour') }), full)
+  assert.deepEqual(cover({ foodId: id('flour') }), full)
   // Same dimension: compared converted.
-  assert.deepEqual(service.coverage({ foodId: id('flour'), quantity: 800, unit: 'g' }), full)
-  assert.deepEqual(service.coverage({ foodId: id('flour'), quantity: 1, unit: 'kg' }), full)
-  assert.deepEqual(service.coverage({ foodId: id('flour'), quantity: 1500, unit: 'g' }),
+  assert.deepEqual(cover({ foodId: id('flour'), quantity: 800, unit: 'g' }), full)
+  assert.deepEqual(cover({ foodId: id('flour'), quantity: 1, unit: 'kg' }), full)
+  assert.deepEqual(cover({ foodId: id('flour'), quantity: 1500, unit: 'g' }),
     { covered: 'partial', remaining: { quantity: 500, unit: 'g' } })
-  assert.deepEqual(service.coverage({ foodId: id('milk'), quantity: 2, unit: 'cup' }),
+  assert.deepEqual(cover({ foodId: id('milk'), quantity: 2, unit: 'cup' }),
     { covered: 'partial', remaining: { quantity: 1, unit: 'cup' } })
   // Counts compare with counts.
-  assert.deepEqual(service.coverage({ foodId: id('egg'), quantity: 3 }),
+  assert.deepEqual(cover({ foodId: id('egg'), quantity: 3 }),
     { covered: 'partial', remaining: { quantity: 1, unit: null } })
-  assert.deepEqual(service.coverage({ foodId: id('egg'), quantity: 2 }), full)
+  assert.deepEqual(cover({ foodId: id('egg'), quantity: 2 }), full)
   // Different dimensions count as "have some".
-  assert.deepEqual(service.coverage({ foodId: id('flour'), quantity: 3, unit: 'cup' }), full)
-  assert.deepEqual(service.coverage({ foodId: id('egg'), quantity: 100, unit: 'g' }), full)
-  assert.deepEqual(service.coverage({ foodId: id('flour'), quantity: 1, unit: 'pinch' }), full)
+  assert.deepEqual(cover({ foodId: id('flour'), quantity: 3, unit: 'cup' }), full)
+  assert.deepEqual(cover({ foodId: id('egg'), quantity: 100, unit: 'g' }), full)
+  assert.deepEqual(cover({ foodId: id('flour'), quantity: 1, unit: 'pinch' }), full)
+
+  // The item that covers, whether it is a staple, and what a partial has.
+  const flour = service.listItems().find((item) => item.food === 'flour')
+  assert.deepEqual(service.coverage({ foodId: id('flour'), quantity: 1500, unit: 'g' }),
+    { covered: 'partial', remaining: { quantity: 500, unit: 'g' }, itemId: flour.id, staple: false, have: { quantity: 1000, unit: 'g' } })
+  assert.equal(service.coverage({ foodId: id('salt'), quantity: 2, unit: 'kg' }).staple, true)
+  assert.deepEqual(service.coverage({ foodId: id('butter') }), { covered: 'none', remaining: null, itemId: null, staple: false, have: null })
 }))
 
 test('updates change quantity, unit, note and staple', () => withPantry(({ service }) => {

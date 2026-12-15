@@ -1,6 +1,7 @@
 import { readJsonBody, sendJson } from '../shared/http.js'
 
 const LINE_PATH = /^\/api\/groceries\/(\d+)$/
+const NEED_PATH = /^\/api\/groceries\/(\d+)\/need$/
 
 function methodNotAllowed(res) {
   sendJson(res, 405, { error: 'Method not allowed' })
@@ -36,6 +37,19 @@ export function createGroceryRoutes(groceryService) {
     if (url.pathname === '/api/groceries/clear') {
       if (req.method !== 'POST') return methodNotAllowed(res)
       sendJson(res, 200, groceryService.clearAll())
+      return true
+    }
+
+    if (url.pathname === '/api/groceries/confirm-pantry') {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 200, groceryService.confirmPantry())
+      return true
+    }
+
+    const need = NEED_PATH.exec(url.pathname)
+    if (need) {
+      if (req.method !== 'POST') return methodNotAllowed(res)
+      sendJson(res, 200, groceryService.needLine(Number(need[1])))
       return true
     }
 

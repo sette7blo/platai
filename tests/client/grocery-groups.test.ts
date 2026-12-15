@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import type { GroceryLine } from '../../src/client/groceries/api.js'
-import { groupLines, isStale, lineText, sourceNames } from '../../src/client/groceries/groups.js'
+import { detailText, groupLines, isStale, lineText, pantryLines, sourceNames } from '../../src/client/groceries/groups.js'
 
 let nextId = 1
 function line(food: string | null, category: string, changes: Partial<GroceryLine> = {}): GroceryLine {
   return {
     id: nextId++, foodId: food ? 1 : null, food, category, quantity: 1, unit: null, display: '1',
-    text: food ?? '', checked: false, manual: false, sources: [], ...changes
+    text: food ?? '', checked: false, manual: false, sources: [], pantry: false, pantryHas: null, ...changes
   }
 }
 
@@ -48,4 +48,23 @@ test('a generated line is stale when none of its plan entries is planned any mor
   assert.equal(isStale(line('egg', 'dairy', { sources: [source(1), source(2)] }), planned), false)
   assert.equal(isStale(line('egg', 'dairy', { sources: [source(2)], manual: true }), planned), false)
   assert.equal(isStale(line(null, 'other', { sources: [] }), planned), false)
+})
+
+test('pantry lines have their own section, unchecked first', () => {
+  const lines = [
+    line('egg', 'dairy', { pantry: true, checked: true }),
+    line('milk', 'dairy'),
+    line('garlic', 'produce', { pantry: true }),
+    line('rice', 'pantry', { pantry: true })
+  ]
+  assert.deepEqual(groupLines(lines).flatMap((group) => group.items.map((item) => item.food)), ['milk'])
+  assert.deepEqual(pantryLines(lines).map((item) => item.food), ['garlic', 'rice', 'egg'])
+  assert.deepEqual(pantryLines(lines, (item) => item.food === 'garlic').map((item) => item.food), ['egg', 'rice', 'garlic'])
+})
+
+test('the detail line says what the pantry has, then the recipes', () => {
+  assert.equal(detailText(line('flour', 'pantry', { pantryHas: '1 cup' }), ['Pancakes', 'Bread']), 'Pantry has 1 cup \u00b7 Pancakes, Bread')
+  assert.equal(detailText(line('flour', 'pantry'), ['Pancakes']), 'Pancakes')
+  assert.equal(detailText(line('flour', 'pantry', { pantryHas: '1 cup' }), []), 'Pantry has 1 cup')
+  assert.equal(detailText(line('flour', 'pantry'), []), '')
 })

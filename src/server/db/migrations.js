@@ -331,6 +331,20 @@ export const MIGRATIONS = [
       // Cooking no longer takes amounts from the pantry; its setting goes.
       db.prepare('DELETE FROM settings WHERE key = ?').run('profile.removeUsedFromPantry')
     }
+  },
+  {
+    version: 15,
+    name: 'grocery lines from the pantry',
+    up(db) {
+      // A generated line the pantry covers stays on the list, to be checked
+      // before shopping: pantry_item_id is the item assumed to cover it (no
+      // foreign key: the item may go first). pantry_quantity is what the
+      // pantry has of a partly covered line, in the line's unit.
+      db.exec(`
+        ALTER TABLE grocery_lines ADD COLUMN pantry_item_id INTEGER;
+        ALTER TABLE grocery_lines ADD COLUMN pantry_quantity REAL;
+      `)
+    }
   }
 ]
 

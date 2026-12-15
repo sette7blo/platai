@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+- The grocery list no longer hides what the pantry covers. Those lines go to a folded "From the pantry" section with a count to check: tick what is there, Need it puts a line on the list and takes the item out of the pantry, All good ticks them all. A line the pantry covers in part says what it has ("Pantry has 200 g"). Staples stay hidden, and Share sends only what is to buy. New endpoints `POST /api/groceries/:id/need` and `POST /api/groceries/confirm-pantry`; lines carry `pantry` and `pantryHas`. Migration 15.
+
 ### Removed
 - Cooking no longer takes the used amounts out of the pantry, and the "Remove used amounts from pantry when cooked" setting is gone: the pantry was rarely logged closely enough for the result to be right. `POST /api/recipes/:slug/cooked` and `POST /api/plan/:id/cooked` no longer answer a `pantry` field, and `usePantry` sent to them is ignored. Migration 14 drops the stored setting.
 

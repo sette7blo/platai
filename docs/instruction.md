@@ -346,7 +346,11 @@ Today shows, for the current date in the profile time zone:
   merged by food. Amounts in the same dimension are summed and shown in the
   profile unit system; amounts that cannot be combined stay as separate lines
   under the same food.
-- Pantry coverage is subtracted (section 10). Optional ingredients are left out.
+- Pantry coverage is applied (section 10). A line the pantry covers is not
+  dropped: it goes to "From the pantry" (11.2), since the pantry is often
+  out of date. A line covered in part is the rest to buy and says what the
+  pantry has ("Pantry has 200 g"). Lines a staple covers are left out.
+  Optional ingredients are left out.
 - Each line remembers which recipes and dates it came from.
 
 ## 11.2 The list
@@ -357,7 +361,13 @@ Today shows, for the current date in the profile time zone:
 - Regenerating keeps manual lines and checked state for lines that still apply,
   and never duplicates.
 - "Clear checked" removes checked lines.
-- There is one current list. A list can be exported as plain text for sharing.
+- "From the pantry", folded above the categories with the count still to
+  check, lists what the pantry should have. Ticking a line means "have it";
+  "Need it" puts the line on the list to buy and removes the pantry item, so
+  the check keeps the pantry honest; "All good" ticks them all. Ticking a
+  line here never adds to the pantry.
+- There is one current list. A list can be exported as plain text for
+  sharing; the export holds only what is to buy.
 
 ---
 

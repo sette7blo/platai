@@ -28,6 +28,15 @@
 .groceries-line--checked .groceries-name { color: var(--color-muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .groceries-line--checked .groceries-sources { opacity: 0.7; }
 
+.groceries-nothing { margin: 0; color: var(--color-muted); }
+
+/* From the pantry: a folded section to check before shopping. */
+.groceries-pantry .disclosure-body { gap: 0; padding: 0; }
+.groceries-pantry-hint { margin: 0; padding: 12px var(--space-4); color: var(--color-muted); font-size: var(--text-caption); }
+.groceries-pantry .groceries-lines { border: 0; border-top: var(--border-subtle); border-radius: 0; }
+.groceries-pantry-actions { display: flex; justify-content: flex-end; padding: 12px var(--space-4); border-top: var(--border-subtle); }
+.groceries-need { flex: none; margin-right: 10px; }
+
 .groceries-footer { display: flex; justify-content: center; margin-top: var(--space-5); }
 
 .groceries-range { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }

@@ -1,6 +1,6 @@
 import { inTransaction } from '../transaction.js'
 
-const COLUMNS = 'id, food_id, quantity, unit, text, category, checked, manual, merge_key, sources, updated_at'
+const COLUMNS = 'id, food_id, quantity, unit, text, category, checked, manual, merge_key, sources, pantry_item_id, pantry_quantity, updated_at'
 
 export function createGroceryRepository(db) {
   // Nests inside a transaction already open (merging foods).
@@ -19,22 +19,37 @@ export function createGroceryRepository(db) {
     return Number(db.prepare('SELECT COUNT(*) AS n FROM grocery_lines').get().n)
   }
 
-  function insert({ foodId, quantity, unit, text, category, checked = false, manual, mergeKey, sources = [] }) {
+  function insert({ foodId, quantity, unit, text, category, checked = false, manual, mergeKey, sources = [], pantryItemId = null, pantryQuantity = null }) {
     const result = db.prepare(`
-      INSERT INTO grocery_lines (food_id, quantity, unit, text, category, checked, manual, merge_key, sources)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(foodId, quantity, unit, text, category, checked ? 1 : 0, manual ? 1 : 0, mergeKey, JSON.stringify(sources))
+      INSERT INTO grocery_lines (food_id, quantity, unit, text, category, checked, manual, merge_key, sources, pantry_item_id, pantry_quantity)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(foodId, quantity, unit, text, category, checked ? 1 : 0, manual ? 1 : 0, mergeKey, JSON.stringify(sources), pantryItemId, pantryQuantity)
     return getById(Number(result.lastInsertRowid))
   }
 
-  function update(id, { foodId, quantity, unit, text, category, checked, manual, mergeKey }) {
+  function update(id, { foodId, quantity, unit, text, category, checked, manual, mergeKey, pantryItemId = null, pantryQuantity = null }) {
     db.prepare(`
       UPDATE grocery_lines
       SET food_id = ?, quantity = ?, unit = ?, text = ?, category = ?, checked = ?, manual = ?, merge_key = ?,
-          updated_at = datetime('now')
+          pantry_item_id = ?, pantry_quantity = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).run(foodId, quantity, unit, text, category, checked ? 1 : 0, manual ? 1 : 0, mergeKey, id)
+    `).run(foodId, quantity, unit, text, category, checked ? 1 : 0, manual ? 1 : 0, mergeKey, pantryItemId, pantryQuantity, id)
     return getById(id)
+  }
+
+  // "Need it": every line the pantry item was assumed to cover is to buy.
+  function releasePantryItem(itemId) {
+    return Number(db.prepare(`
+      UPDATE grocery_lines SET pantry_item_id = NULL, pantry_quantity = NULL, checked = 0, updated_at = datetime('now')
+      WHERE pantry_item_id = ?
+    `).run(itemId).changes)
+  }
+
+  function confirmPantry() {
+    return Number(db.prepare(`
+      UPDATE grocery_lines SET checked = 1, updated_at = datetime('now')
+      WHERE pantry_item_id IS NOT NULL AND checked = 0
+    `).run().changes)
   }
 
   function listByFood(foodId) {
@@ -82,5 +97,5 @@ export function createGroceryRepository(db) {
     `).run(from, to)
   }
 
-  return { transaction, getById, list, listByFood, count, insert, update, relink, remove, removeChecked, removeAll, removeGenerated, getRange, setRange }
+  return { transaction, getById, list, listByFood, count, insert, update, releasePantryItem, confirmPantry, relink, remove, removeChecked, removeAll, removeGenerated, getRange, setRange }
 }
