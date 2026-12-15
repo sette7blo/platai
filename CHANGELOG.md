@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Removed
+- Cooking no longer takes the used amounts out of the pantry, and the "Remove used amounts from pantry when cooked" setting is gone: the pantry was rarely logged closely enough for the result to be right. `POST /api/recipes/:slug/cooked` and `POST /api/plan/:id/cooked` no longer answer a `pantry` field, and `usePantry` sent to them is ignored. Migration 14 drops the stored setting.
+
 ### Fixed
 - The pantry now counts a food under another name for the same thing: "garlic clove" covers garlic and "turmeric" covers ground turmeric, on the grocery list, when cooking and in "can make now". A recipe line such as "tomato sauce (or passata)" is left off the grocery list when the pantry has passata.
 - Adding to the pantry no longer creates a second item for a food it already holds under another name: checking off garlic adds to "garlic clove", and a pantry photo line for cumin starts unticked when "ground cumin" is there.

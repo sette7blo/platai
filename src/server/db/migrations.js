@@ -323,6 +323,14 @@ export const MIGRATIONS = [
       // recipe go with the next media sweep.
       db.exec('DROP TABLE inbox')
     }
+  },
+  {
+    version: 14,
+    name: 'no cook deductions',
+    up(db) {
+      // Cooking no longer takes amounts from the pantry; its setting goes.
+      db.prepare('DELETE FROM settings WHERE key = ?').run('profile.removeUsedFromPantry')
+    }
   }
 ]
 

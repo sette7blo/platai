@@ -53,7 +53,7 @@ test('a fresh profile returns every default', () => withProfile(({ service }) =>
   assert.deepEqual(service.getProfile(), DEFAULT_PROFILE)
   assert.deepEqual(Object.keys(DEFAULT_PROFILE).sort(), [
     'addCheckedGroceriesToPantry', 'defaultServings', 'displayName', 'mealSlots',
-    'removeUsedFromPantry', 'timeZone', 'unitSystem', 'weekStart'
+    'timeZone', 'unitSystem', 'weekStart'
   ])
   assert.equal(service.getTimeZone(), 'UTC')
   assert.equal(service.getUnitSystem(), 'original')
@@ -89,7 +89,8 @@ test('each field is validated', () => withProfile(({ service }) => {
   rejects(service, { defaultServings: 51 }, 'defaultServings')
   rejects(service, { defaultServings: '2' }, 'defaultServings')
   rejects(service, { addCheckedGroceriesToPantry: 'yes' }, 'addCheckedGroceriesToPantry')
-  rejects(service, { removeUsedFromPantry: 'sometimes' }, 'removeUsedFromPantry')
+  // The cooking deduction setting is gone: sending it changes nothing.
+  assert.equal(service.updateProfile({ removeUsedFromPantry: 'always' }).removeUsedFromPantry, undefined)
 
   const slot = (key, label = 'Slot', hidden = false) => ({ key, label, hidden })
   rejects(service, { mealSlots: [] }, 'mealSlots')
@@ -108,14 +109,12 @@ test('valid values are stored', () => withProfile(({ service }) => {
     timeZone: 'Europe/Rome',
     defaultServings: 3.5,
     addCheckedGroceriesToPantry: false,
-    removeUsedFromPantry: 'always',
     mealSlots: [{ key: 'brunch', label: 'Brunch' }, { key: 'late-dinner', label: 'Late dinner', hidden: true }]
   })
   assert.equal(profile.timeZone, 'Europe/Rome')
   assert.equal(service.getTimeZone(), 'Europe/Rome')
   assert.equal(profile.defaultServings, 3.5)
   assert.equal(profile.addCheckedGroceriesToPantry, false)
-  assert.equal(profile.removeUsedFromPantry, 'always')
   assert.deepEqual(profile.mealSlots, [
     { key: 'brunch', label: 'Brunch', hidden: false },
     { key: 'late-dinner', label: 'Late dinner', hidden: true }

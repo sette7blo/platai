@@ -42,14 +42,15 @@ test('settings rows summarize the profile in one line', async () => {
   const profile = {
     displayName: 'Home', timeZone: 'UTC', unitSystem: 'us' as const, weekStart: 'sunday' as const, defaultServings: 4,
     mealSlots: [{ key: 'breakfast', label: 'Breakfast', hidden: true }, { key: 'dinner', label: 'Dinner', hidden: false }],
-    addCheckedGroceriesToPantry: false, removeUsedFromPantry: 'never' as const
+    addCheckedGroceriesToPantry: false
   }
   assert.equal(householdSummary(profile), 'Home · US units · weeks start Sunday · 4 servings')
   assert.equal(householdSummary({ ...profile, displayName: '', unitSystem: 'metric' }), 'Metric · weeks start Sunday · 4 servings')
   assert.equal(householdSummary({ ...profile, displayName: '', unitSystem: 'original' }), 'Units as written · weeks start Sunday · 4 servings')
   assert.equal(slotsSummary(profile), 'Dinner')
   assert.equal(slotsSummary({ ...profile, mealSlots: [] }), 'No visible meals')
-  assert.equal(pantrySummary(profile), 'Filled by hand, keeps amounts when cooking')
+  assert.equal(pantrySummary(profile), 'Filled by hand')
+  assert.equal(pantrySummary({ ...profile, addCheckedGroceriesToPantry: true }), 'Fills from checked groceries')
 })
 
 test('the appearance row names the chosen theme', async () => {

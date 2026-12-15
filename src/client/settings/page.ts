@@ -38,8 +38,7 @@ export function slotsSummary(profile: Profile): string {
 }
 
 export function pantrySummary(profile: Profile): string {
-  const remove = { ask: 'asks before removing used amounts', always: 'removes used amounts', never: 'keeps amounts when cooking' }[profile.removeUsedFromPantry]
-  return `${profile.addCheckedGroceriesToPantry ? 'Fills from groceries' : 'Filled by hand'}, ${remove}`
+  return profile.addCheckedGroceriesToPantry ? 'Fills from checked groceries' : 'Filled by hand'
 }
 
 const APPEARANCE: Array<[ThemePreference, string]> = [['system', 'Match the device'], ['light', 'Light'], ['dark', 'Dark']]

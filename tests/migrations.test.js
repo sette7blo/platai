@@ -74,3 +74,16 @@ test('migration 9 moves lines from foods with preparation words to the plain foo
   assert.deepEqual(lines.map((row) => [row.name, row.food_text]), [['garlic', 'minced garlic'], ['Egg', 'Large Eggs'], ['ground beef', 'ground beef']])
   assert.deepEqual(db.prepare('SELECT name, category FROM foods ORDER BY name').all().map((row) => [row.name, row.category]), [['Egg', 'dairy'], ['garlic', 'produce'], ['ground beef', 'meat']])
 })
+
+test('migration 14 drops the cooking deduction setting and keeps the others', () => {
+  const db = new DatabaseSync(':memory:')
+  quiet(() => runMigrations(db, MIGRATIONS.filter((migration) => migration.version < 14)))
+  db.exec(`
+    INSERT INTO settings (key, value) VALUES
+      ('profile.removeUsedFromPantry', '"always"'),
+      ('profile.addCheckedGroceriesToPantry', 'false');
+  `)
+  quiet(() => runMigrations(db))
+  const keys = db.prepare("SELECT key FROM settings WHERE key LIKE 'profile.%' ORDER BY key").all().map((row) => row.key)
+  assert.deepEqual(keys, ['profile.addCheckedGroceriesToPantry'])
+})

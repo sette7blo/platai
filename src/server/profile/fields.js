@@ -16,8 +16,7 @@ export const DEFAULT_PROFILE = {
   weekStart: 'monday',
   defaultServings: 2,
   mealSlots: DEFAULT_MEAL_SLOTS,
-  addCheckedGroceriesToPantry: true,
-  removeUsedFromPantry: 'ask'
+  addCheckedGroceriesToPantry: true
 }
 
 const SLOT_KEY = /^[a-z0-9-]{1,30}$/
@@ -89,8 +88,7 @@ const NORMALIZERS = {
     return Math.round(value * 100) / 100
   },
   mealSlots,
-  addCheckedGroceriesToPantry: (value) => boolean(value, 'addCheckedGroceriesToPantry'),
-  removeUsedFromPantry: (value) => oneOf(value, 'removeUsedFromPantry', ['ask', 'always', 'never'])
+  addCheckedGroceriesToPantry: (value) => boolean(value, 'addCheckedGroceriesToPantry')
 }
 
 // Returns the normalized known fields of an update; unknown fields are ignored.
