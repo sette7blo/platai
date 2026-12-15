@@ -80,12 +80,14 @@ export function createPantryService(db, { ingredientService }) {
     return toItem(requireItem(id))
   }
 
-  // Adds stock for a food: grocery check-off and POST /api/pantry. Amounts
-  // that compare are summed in the item's unit; otherwise the item becomes
-  // "have some", since the total is no longer known.
+  // Adds stock for a food: grocery check-off and POST /api/pantry. It goes to
+  // the food's item, else to one under another name for the same thing
+  // ("garlic" into "garlic clove"). Amounts that compare are summed in the
+  // item's unit; otherwise the item becomes "have some", since the total is
+  // no longer known.
   function addStock({ foodId, quantity = null, unit = null }) {
     requireFood(foodId)
-    const current = items.getByFoodId(foodId)
+    const current = findItemRow(foodId)
     if (!current) {
       if (items.count() >= MAX_ITEMS) throw httpError(`The pantry holds at most ${MAX_ITEMS} items`, 400)
       return { item: toItem(items.insert({ foodId, quantity, unit, note: null, staple: false })), created: true }
@@ -219,12 +221,17 @@ export function createPantryService(db, { ingredientService }) {
   }
 
   // Each name as the food catalog writes it, with its pantry item if there is
-  // one. Nothing is created.
+  // one, under that name or another with the same match key. Nothing is
+  // created.
   function matchFoods(names) {
-    const byFood = new Map(items.list({ terms: [] }).map((row) => [row.food.toLowerCase(), toItem(row)]))
+    const byKey = new Map()
+    for (const row of items.list({ terms: [] })) {
+      const key = foodMatchKey(row.food)
+      if (!byKey.has(key)) byKey.set(key, toItem(row))
+    }
     return names.map((name) => {
       const food = foodCoreName(name)
-      return { food, item: byFood.get(food.toLowerCase()) ?? null }
+      return { food, item: byKey.get(foodMatchKey(food)) ?? null }
     })
   }
 

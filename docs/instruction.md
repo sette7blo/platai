@@ -317,7 +317,9 @@ Today shows, for the current date in the profile time zone:
   a trailing piece word is ignored ("garlic clove" covers garlic) and so is
   "ground" before a dried spice ("turmeric" covers ground turmeric; not
   ginger, coriander, mustard or chili). This holds for the grocery list,
-  cooking from the pantry and "can make now". No food is renamed or merged.
+  cooking from the pantry and "can make now". Stock added for such a food
+  (by hand, from a photo or by checking off a grocery item) goes to that item
+  instead of a second one. No food is renamed or merged.
 - On the grocery list, an ingredient whose note offers another food ("tomato
   sauce (or passata)") is covered when the pantry has that food.
 - Checking off a grocery item can add it to the pantry (a profile setting,
