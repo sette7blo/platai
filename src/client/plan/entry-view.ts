@@ -1,5 +1,4 @@
 import { el, icon } from '../shared/dom.js'
-import { askUsePantry, getPantrySetting, pantryText } from '../shared/cook-pantry.js'
 import { ApiError } from '../shared/http.js'
 import { ICONS } from '../shared/icons.js'
 import { openSheet } from '../shared/sheet.js'
@@ -86,11 +85,10 @@ function openEntryActions(entry: PlanEntry, context: EntryContext): void {
     }, true))
 }
 
-// Marks an entry cooked, taking from the pantry as the profile says (asking
-// when it is "ask"), and returns the line to show.
+// Marks an entry cooked and returns the line to show.
 async function cookEntry(entry: PlanEntry): Promise<string> {
-  const { pantry } = await markCooked(entry.id, askUsePantry(await getPantrySetting()))
-  return `Marked cooked. ${pantryText(pantry)}`.trim()
+  await markCooked(entry.id)
+  return 'Marked cooked.'
 }
 
 export function planEntryCard(entry: PlanEntry, context: EntryContext): HTMLElement {

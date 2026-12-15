@@ -268,8 +268,8 @@ size limits, no private network addresses unless allowed).
 ## 8.3 Cooked
 
 - Marking an entry cooked records a cook log entry (recipe, date, servings,
-  optional note and rating) and, if the user chooses, removes the used amounts
-  from the pantry.
+  optional note and rating). It never changes the pantry: amounts there are
+  too rough to subtract from, so the grocery list asks instead (section 11).
 - A recipe can also be marked cooked without a plan entry.
 
 ## 8.4 Suggestions
@@ -372,7 +372,6 @@ Today shows, for the current date in the profile time zone:
 | Default servings for new plan entries | 2 |
 | Meal slots | breakfast, lunch, dinner, snack |
 | Add checked groceries to pantry | on |
-| Remove used amounts from pantry when cooked | ask |
 
 Settings also shows: API keys (create, name, revoke; the key is shown once), AI
 status (enabled or not, and which capabilities), backup and restore, and the

@@ -1,4 +1,3 @@
-import type { CookPantry } from '../shared/cook-pantry.js'
 import { request } from '../shared/http.js'
 import type { UnitSystem } from './units-table.js'
 
@@ -105,7 +104,6 @@ export interface CookedInput {
   servings?: number
   note?: string
   rating?: number
-  usePantry?: boolean
 }
 
 export interface CookLogEntry {
@@ -116,6 +114,6 @@ export interface CookLogEntry {
   rating: number | null
 }
 
-export function logCooked(slug: string, input: CookedInput): Promise<{ entry: CookLogEntry, pantry: CookPantry }> {
+export function logCooked(slug: string, input: CookedInput): Promise<{ entry: CookLogEntry }> {
   return request(`/api/recipes/${encodeURIComponent(slug)}/cooked`, { method: 'POST', body: input })
 }

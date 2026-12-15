@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted; amended 2026-12-15 (#153): cooking no longer takes amounts from the
+pantry. Recipes only read it, for "can make now".
 
 ## Context
 
@@ -45,3 +46,13 @@ pantry error is reported with the cook and never undoes or blocks it.
 - The library can filter by the pantry in SQL with the pantry's food ids.
 - A pantry change can now affect recipes; the pantry service contract
   (`useStock`, `listFoodIds`, `coverage`) is what recipes may call.
+
+## Amendment (2026-12-15)
+
+Cooking deductions are removed. A household does not log the pantry closely
+enough for subtracted amounts to stay right: what is there varies and not
+everything goes in, so each cook left the pantry more wrong. The
+`removeUsedFromPantry` setting, `usePantry` on the cooked endpoints and
+`useStock` are gone (migration 14 drops the stored setting). The pantry is
+kept honest instead by a quick check on the grocery list. `recipes` keeps its
+dependency on `pantry` for `listFoodIds()` only.

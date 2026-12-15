@@ -14,7 +14,6 @@ export interface Profile {
   defaultServings: number
   mealSlots: MealSlot[]
   addCheckedGroceriesToPantry: boolean
-  removeUsedFromPantry: 'ask' | 'always' | 'never'
 }
 
 export interface ApiKey {

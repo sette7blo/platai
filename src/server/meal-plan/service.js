@@ -120,8 +120,7 @@ export function createMealPlanService(db, { recipeService, profileService, pantr
     if (row.cook_log_id !== null) throw httpError('This entry is already marked cooked', 409)
     const ref = recipeService.getRecipeRefs([row.recipe_id]).get(Number(row.recipe_id))
     const today = profileService.today()
-    const usePantry = recipeService.readUsePantry(input.usePantry)
-    const result = inTransaction(db, () => {
+    return inTransaction(db, () => {
       const log = recipeService.logCooked(ref.slug, {
         date: row.date > today ? today : row.date,
         servings: row.servings,
@@ -131,8 +130,6 @@ export function createMealPlanService(db, { recipeService, profileService, pantr
       repository.setCookLog(id, log.id)
       return { entry: getEntry(id), cookLog: log }
     })
-    // After the cook is saved: the pantry never undoes it.
-    return { ...result, pantry: recipeService.takeFromPantry(ref.slug, row.servings, usePantry) }
   }
 
   function deleteEntry(id) {

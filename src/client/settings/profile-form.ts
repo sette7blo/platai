@@ -90,9 +90,6 @@ export function profileForm(initial: Profile, onSaved: (profile: Profile) => voi
   const groceriesStatus = statusLine()
   groceries.addEventListener('change', () => void save({ addCheckedGroceriesToPantry: groceries.checked }, groceriesStatus))
 
-  const pantry = select([['ask', 'Ask each time'], ['always', 'Always'], ['never', 'Never']], profile.removeUsedFromPantry)
-  const pantryField = field('Remove used amounts from the pantry when cooked', pantry)
-  pantry.addEventListener('change', () => void save({ removeUsedFromPantry: pantry.value as Profile['removeUsedFromPantry'] }, pantryField.status))
 
   return {
     household: el('div', { class: 'settings-fields' },
@@ -108,8 +105,7 @@ export function profileForm(initial: Profile, onSaved: (profile: Profile) => voi
     pantry: el('div', { class: 'settings-fields' },
       el('div', { class: 'field' },
         el('label', { class: 'check' }, groceries, el('span', { text: 'Add checked groceries to the pantry' })),
-        groceriesStatus.element),
-      pantryField.element)
+        groceriesStatus.element))
   }
 }
 
