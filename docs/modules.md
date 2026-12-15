@@ -230,8 +230,9 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Service contract for groceries: `addStock({ foodId, quantity, unit })`
   (adds to the food's item, else to one with the same match key; sums amounts
   that convert, otherwise "have some") and
-  `coverage({ foodId, quantity, unit })` -> `{ covered: 'full' | 'partial' |
-  'none', remaining }`. A quantity without a unit is a count; units like
+  `coverage({ foodId, quantity, unit, alternatives })` -> `{ covered: 'full' |
+  'partial' | 'none', remaining, itemId, staple, have }` (`have`: the item's
+  amount in the need's unit when partial). A quantity without a unit is a count; units like
   pinch say nothing about the amount and count as "have some".
 - Recipes may read this feature (ADR 005): `listFoodIds()` feeds the
   library's "can make now".
@@ -244,16 +245,25 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
 - Files: `service.js`, `merge.js` (pure merging and amount display),
   `validation.js`, `routes.js`; repository `db/repositories/groceries.js`
   (`grocery_lines` and the one-row `grocery_list` with the last range,
-  migration 11).
+  migration 11; `pantry_item_id` and `pantry_quantity`, migration 15).
 - Endpoints: `GET /api/groceries` -> `{ lines, range }` (by shopping
   category, then food; each line has `display` in the profile unit system);
   `POST /api/groceries/generate` `{ from?, to? }` (default today to the end
   of the profile week, at most 62 days); `POST /api/groceries` `{ text }`
   (manual line); `PATCH|DELETE /api/groceries/:id`;
   `POST /api/groceries/clear-checked`; `POST /api/groceries/clear` (every
-  line and the range); `GET /api/groceries/export.txt`.
+  line and the range); `GET /api/groceries/export.txt` (lines to buy only);
+  `POST /api/groceries/:id/need` -> `{ lines, range }` (a line from the
+  pantry: the covering item is removed from the pantry and every line it
+  covered becomes an unchecked line to buy; `400` for any other line);
+  `POST /api/groceries/confirm-pantry` -> `{ confirmed }` (checks every line
+  from the pantry).
+- Lines carry `pantry` (a generated line the pantry is assumed to cover; its
+  check means "have it") and `pantryHas` (what the pantry has of a line it
+  covers in part, as display text, else null). Lines a staple covers are
+  left out.
 - Uses `recipeService.getIngredientLines(slugs)`, `mealPlanService.listEntries`,
-  `pantryService.coverage` and `addStock`.
+  `pantryService.coverage`, `addStock` and `removeItems`.
 - `merge_key` is the food and how its amounts combine (weight, volume, count,
   one count unit, or "some"); generated lines never share one (unique index),
   and a manual line with the same key replaces the generated one. With the
@@ -263,8 +273,10 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   preparation words (`stripDescriptors`; a plural when any recipe used one),
   in `text`, and shows it while its core name is still the catalog food;
   counted lines follow their count.
-- Checking a line adds it to the pantry when the profile says so, so
-  regenerating drops what was bought.
+- Checking a line to buy adds it to the pantry when the profile says so, so
+  regenerating moves what was bought to the pantry section; checking a line
+  from the pantry never adds stock. Editing a line from the pantry makes it
+  a manual line to buy.
 
 ### backup
 
@@ -420,6 +432,11 @@ with backoff (1 s doubling to 30 s) while the page is open and at once when
 the connection or the page comes back, and shows "Not saved" until it is.
 A generated line whose plan entries are all gone from the plan shows "No
 longer planned" and the page offers to make the list again (`isStale`).
+Lines from the pantry are in a folded "From the pantry" section above the
+categories (`pantryLines`), with the count still to check: the box means
+"have it", Need it moves a line to the list and out of the pantry, All good
+checks them all. A line the pantry covers in part says "Pantry has ..."
+(`detailText`). Share leaves the pantry section out.
 
 Recipes (`src/client/recipes/`): library (filters kept in the URL) and the
 recipe page. Share on the recipe page (`recipe-share.ts`) sends the recipe as

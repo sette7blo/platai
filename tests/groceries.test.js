@@ -77,7 +77,7 @@ async function call(routes, method, pathname, body) {
 
 test('the migration adds the grocery tables', () => withGroceries(({ db }) => {
   const columns = db.prepare('PRAGMA table_info(grocery_lines)').all().map((column) => column.name)
-  assert.deepEqual(columns, ['id', 'food_id', 'quantity', 'unit', 'text', 'category', 'checked', 'manual', 'merge_key', 'sources', 'created_at', 'updated_at'])
+  assert.deepEqual(columns, ['id', 'food_id', 'quantity', 'unit', 'text', 'category', 'checked', 'manual', 'merge_key', 'sources', 'created_at', 'updated_at', 'pantry_item_id', 'pantry_quantity'])
   const insert = db.prepare("INSERT INTO grocery_lines (text, merge_key, manual) VALUES ('x', 'k', ?)")
   insert.run(0)
   assert.throws(() => insert.run(0), /UNIQUE/)
@@ -131,17 +131,69 @@ test('the range defaults to the rest of the week and is checked', () => withGroc
   assert.throws(() => service.generate({ from: 'tomorrow' }), (error) => error.statusCode === 400 && /from/.test(error.message))
 }))
 
-test('the pantry covers lines fully or in part, and staples never appear', () => withGroceries(({ service, pantryService }) => {
+test('covered lines come from the pantry, partial ones say what it has, staples never appear', () => withGroceries(({ service, pantryService }) => {
   pantryService.addItem({ food: 'flour', quantity: 1, unit: 'cup' })
   pantryService.addItem({ food: 'salt', staple: true })
-  pantryService.addItem({ food: 'egg' })
+  const egg = pantryService.addItem({ food: 'egg' }).item
   pantryService.addItem({ food: 'tomato', quantity: 5, unit: 'can' })
   const food = byFood(service.generate().lines)
-  assert.equal(food.flour.display, '1 1/2 cups')
+  assert.deepEqual([food.flour.display, food.flour.pantry, food.flour.pantryHas], ['1 1/2 cups', false, '1 cup'])
   assert.equal(food.salt, undefined)
-  assert.equal(food.eggs, undefined)
-  assert.equal(food.tomatoes, undefined)
-  assert.ok(food.sugar)
+  assert.deepEqual([food.eggs.display, food.eggs.pantry, food.eggs.pantryHas, food.eggs.checked], ['5', true, null, false])
+  assert.equal(food.tomatoes.pantry, true)
+  assert.deepEqual([food.sugar.pantry, food.sugar.pantryHas], [false, null])
+  assert.equal(egg.id > 0, true)
+}))
+
+test('need it takes the item out of the pantry and puts its lines on the list', () => withGroceries(({ service, pantryService }) => {
+  pantryService.addItem({ food: 'egg' })
+  const flour = pantryService.addItem({ food: 'flour', quantity: 1, unit: 'cup' }).item
+  const food = byFood(service.generate().lines)
+  const { lines } = service.needLine(food.eggs.id)
+  const eggs = byFood(lines).eggs
+  assert.deepEqual([eggs.pantry, eggs.checked, eggs.display], [false, false, '5'])
+  assert.equal(pantryService.listItems().some((item) => item.food === 'egg'), false)
+  // A line to buy cannot be needed; the other pantry item is untouched.
+  assert.throws(() => service.needLine(food.sugar.id), (error) => error.statusCode === 400)
+  assert.equal(pantryService.getItem(flour.id).quantity, 1)
+  // Regenerating keeps it to buy: the pantry no longer has it.
+  assert.equal(byFood(service.generate().lines).eggs.pantry, false)
+}))
+
+test('need it works when the pantry item is already gone', () => withGroceries(({ service, pantryService }) => {
+  const egg = pantryService.addItem({ food: 'egg' }).item
+  const line = byFood(service.generate().lines).eggs
+  pantryService.removeItem(egg.id)
+  assert.equal(byFood(service.needLine(line.id).lines).eggs.pantry, false)
+}))
+
+test('all good confirms the pantry lines, and checking one adds nothing to the pantry', () => withGroceries(({ service, pantryService }) => {
+  pantryService.addItem({ food: 'egg', quantity: 1 })
+  pantryService.addItem({ food: 'tomato' })
+  const food = byFood(service.generate().lines)
+  // One egg covers part: eggs stay to buy.
+  assert.equal(food.eggs.pantry, false)
+  service.updateLine(food.tomatoes.id, { checked: true })
+  assert.equal(pantryService.listItems().find((item) => item.food === 'tomato').quantity, null)
+  service.updateLine(food.tomatoes.id, { checked: false })
+  assert.deepEqual(service.confirmPantry(), { confirmed: 1 })
+  assert.deepEqual(service.confirmPantry(), { confirmed: 0 })
+  const after = byFood(service.listLines().lines)
+  assert.equal(after.tomatoes.checked, true)
+  assert.equal(after.sugar.checked, false)
+  // Regenerating keeps the check.
+  assert.equal(byFood(service.generate().lines).tomatoes.checked, true)
+}))
+
+test('editing a pantry line makes it a line to buy; the export leaves pantry lines out', () => withGroceries(({ service, pantryService }) => {
+  pantryService.addItem({ food: 'egg' })
+  pantryService.addItem({ food: 'tomato' })
+  const food = byFood(service.generate().lines)
+  assert.doesNotMatch(service.exportText(), /egg|tomato/)
+  const edited = service.updateLine(food.eggs.id, { text: '6 eggs' })
+  assert.deepEqual([edited.pantry, edited.manual], [false, true])
+  assert.match(service.exportText(), /6 eggs/)
+  assert.doesNotMatch(service.exportText(), /tomato/)
 }))
 
 test('regenerating keeps checks and manual lines and never duplicates', () => withGroceries(({ service, profileService }) => {
@@ -165,7 +217,8 @@ test('regenerating keeps checks and manual lines and never duplicates', () => wi
 test('a checked line that went into the pantry is covered on regenerating', () => withGroceries(({ service }) => {
   const first = byFood(service.generate().lines)
   service.updateLine(first.tomatoes.id, { checked: true })
-  assert.equal(byFood(service.generate().lines).tomatoes, undefined)
+  const tomatoes = byFood(service.generate().lines).tomatoes
+  assert.deepEqual([tomatoes.pantry, tomatoes.checked], [true, true])
 }))
 
 test('manual lines are parsed; unparsed text is kept', () => withGroceries(({ service }) => {
@@ -285,6 +338,19 @@ test('the routes', () => withGroceries(async ({ routes }) => {
   assert.equal((await call(routes, 'GET', '/api/grocery')).handled, false)
 }))
 
+test('the need and confirm-pantry routes', () => withGroceries(async ({ service, pantryService, routes }) => {
+  pantryService.addItem({ food: 'egg' })
+  pantryService.addItem({ food: 'tomato' })
+  const food = byFood(service.generate().lines)
+  const confirmed = await call(routes, 'POST', '/api/groceries/confirm-pantry', {})
+  assert.deepEqual([confirmed.status, JSON.parse(confirmed.res.body)], [200, { confirmed: 2 }])
+  const needed = await call(routes, 'POST', `/api/groceries/${food.eggs.id}/need`, {})
+  assert.equal(needed.status, 200)
+  assert.equal(byFood(JSON.parse(needed.res.body).lines).eggs.pantry, false)
+  assert.equal((await call(routes, 'GET', `/api/groceries/${food.eggs.id}/need`)).status, 405)
+  assert.equal((await call(routes, 'GET', '/api/groceries/confirm-pantry')).status, 405)
+}))
+
 test('the pantry covers a food under another name or a line offered instead', () => withGroceries(({ service, pantryService, recipeService, mealPlanService }) => {
   recipeService.createRecipe({
     name: 'Butter Chicken',
@@ -297,11 +363,11 @@ test('the pantry covers a food under another name or a line offered instead', ()
   pantryService.addItem({ food: 'Passata' })
   pantryService.addItem({ food: 'ginger' })
   const food = byFood(service.generate().lines)
-  assert.equal(food.garlic, undefined)
-  assert.equal(food['ground turmeric'], undefined)
-  assert.equal(food['tomato sauce'], undefined)
+  assert.equal(food.garlic.pantry, true)
+  assert.equal(food['ground turmeric'].pantry, true)
+  assert.equal(food['tomato sauce'].pantry, true)
   // Fresh ginger is not ground ginger; ghee's alternatives are not in.
-  assert.ok(food['ground ginger'])
-  assert.ok(food.ghee)
-  assert.ok(food.rice)
+  assert.equal(food['ground ginger'].pantry, false)
+  assert.equal(food.ghee.pantry, false)
+  assert.equal(food.rice.pantry, false)
 }))

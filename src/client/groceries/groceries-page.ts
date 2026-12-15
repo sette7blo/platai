@@ -6,9 +6,10 @@ import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { getPlanProfile, listPlan, type PlanProfile } from '../plan/api.js'
 import { addDays, formatDay, startOfWeek, todayIn } from '../plan/week.js'
-import { addGroceryLine, clearCheckedGroceries, clearGroceries, exportGroceries, getGroceries, updateGroceryLine, type GroceryLine, type GroceryList } from './api.js'
+import { addGroceryLine, clearCheckedGroceries, clearGroceries, confirmPantry, exportGroceries, getGroceries, needGroceryLine, updateGroceryLine, type GroceryLine, type GroceryList } from './api.js'
 import { createCheckQueue } from './check-queue.js'
-import { groupLines, isStale, lineText, sourceNames } from './groups.js'
+import { detailText, groupLines, isStale, lineText, pantryLines, sourceNames } from './groups.js'
+import { disclosure } from '../shared/disclosure.js'
 import { openGenerateSheet, openLineSheet } from './sheets.js'
 import { shareText } from '../shared/share-text.js'
 
@@ -32,6 +33,8 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
   let names = new Map<number, string>()
   // Plan entries in the list's range, once loaded: lines for others are stale.
   let planned: Set<number> | null = null
+  // The pantry section stays as the user left it across redraws.
+  let pantryOpen = false
   const notice = el('div', { class: 'groceries-notice' })
   const status = el('div', { role: 'status', class: 'groceries-status' })
   const body = el('div', { class: 'groceries-groups' }, listSkeleton())
@@ -74,20 +77,64 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
       queue.set(line.id, box.checked)
     })
     const stale = planned !== null && isStale(line, planned)
-    const recipes = stale ? ['No longer planned'] : sourceNames(line, names)
+    const detail = detailText(line, stale ? ['No longer planned'] : sourceNames(line, names))
     const state = queue.state(line.id)
+    return el('li', { class: `groceries-line${checked ? ' groceries-line--checked' : ''}` },
+      el('label', { class: 'groceries-check' }, box,
+        el('span', { class: 'groceries-text' },
+          el('span', { class: 'groceries-name', text: lineText(line) }),
+          detail ? el('span', { class: `groceries-sources${stale ? ' groceries-sources--stale' : ''}`, text: detail }) : null),
+        state === 'unsaved' ? el('span', { class: 'pill pill--warning groceries-unsaved', text: 'Not saved' }) : null),
+      line.pantry ? needButton(line) : editButton(line))
+  }
+
+  function editButton(line: GroceryLine): HTMLElement {
     const menu = el('button', { type: 'button', class: 'icon-button groceries-menu', 'aria-label': `Edit ${lineText(line)}` }, icon(ICONS.edit, 18))
     menu.addEventListener('click', () => openLineSheet(line, (message) => {
       say(message)
       void load()
     }))
-    return el('li', { class: `groceries-line${checked ? ' groceries-line--checked' : ''}` },
-      el('label', { class: 'groceries-check' }, box,
-        el('span', { class: 'groceries-text' },
-          el('span', { class: 'groceries-name', text: lineText(line) }),
-          recipes.length ? el('span', { class: `groceries-sources${stale ? ' groceries-sources--stale' : ''}`, text: recipes.join(', ') }) : null),
-        state === 'unsaved' ? el('span', { class: 'pill pill--warning groceries-unsaved', text: 'Not saved' }) : null),
-      menu)
+    return menu
+  }
+
+  // "Need it": not in the pantry after all, so it goes on the list to buy.
+  function needButton(line: GroceryLine): HTMLElement {
+    const button = el('button', { type: 'button', class: 'button button--small groceries-need', text: 'Need it', 'aria-label': `Need ${lineText(line)}` })
+    button.addEventListener('click', async () => {
+      button.disabled = true
+      try {
+        list = await needGroceryLine(line.id)
+        say(`${line.food ?? line.text} is on the list and out of the pantry.`)
+        draw()
+      } catch (problem) {
+        say(problem instanceof ApiError ? problem.message : 'It could not be moved to the list.', 'error')
+        button.disabled = false
+      }
+    })
+    return button
+  }
+
+  // What the pantry should have, for a quick look before shopping: tick what
+  // is there, "Need it" for what is not.
+  function pantrySection(lines: GroceryLine[]): HTMLElement {
+    const open = lines.filter((line) => !isChecked(line)).length
+    const section = disclosure('pantry', 'From the pantry', open ? `${open} to check` : 'All checked', { open: pantryOpen })
+    section.element.classList.add('groceries-pantry')
+    section.element.addEventListener('toggle', () => { pantryOpen = (section.element as HTMLDetailsElement).open })
+    const allGood = actionButton('All good', async () => {
+      try {
+        const { confirmed } = await confirmPantry()
+        say(confirmed ? 'The pantry has everything.' : '')
+        await load()
+      } catch (problem) {
+        say(problem instanceof ApiError ? problem.message : 'The pantry lines could not be checked.', 'error')
+      }
+    })
+    section.body.replaceChildren(
+      el('p', { class: 'groceries-pantry-hint', text: 'The pantry should have these. Tick what is there; Need it puts the rest on the list.' }),
+      el('ul', { class: 'groceries-lines' }, ...lines.map(lineRow)),
+      open ? el('div', { class: 'groceries-pantry-actions' }, allGood) : '')
+    return section.element
   }
 
   function draw(): void {
@@ -96,7 +143,8 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
     eyebrow.textContent = range ? rangeText(range.from, range.to) : ''
     // Shown only when there is something to clear or share.
     clear.hidden = !list.lines.some(isChecked)
-    share.hidden = !list.lines.length
+    const toBuy = list.lines.filter((line) => !line.pantry)
+    share.hidden = !toBuy.length
     clearAll.hidden = !list.lines.length
     const current = planned
     const stale = current !== null && list.lines.some((line) => isStale(line, current))
@@ -114,15 +162,19 @@ export function renderGroceriesPage(main: HTMLElement, context: PageContext): ()
         : pageEmpty({
           eyebrow: 'Groceries',
           title: 'No grocery list yet',
-          description: 'Make one from the meals you planned this week. What the pantry has is left out.',
+          description: 'Make one from the meals you planned this week. What the pantry should have is set apart for a quick check.',
           action: { label: 'Make the list', onClick: generate },
           compact: true
         }))
       return
     }
-    body.replaceChildren(...groupLines(list.lines, isChecked).map((group) => el('section', { class: 'groceries-group', 'aria-label': group.label },
-      el('h2', { class: 'groceries-group-title', text: group.label }),
-      el('ul', { class: 'groceries-lines' }, ...group.items.map(lineRow)))))
+    const fromPantry = pantryLines(list.lines, isChecked)
+    body.replaceChildren(
+      fromPantry.length ? pantrySection(fromPantry) : '',
+      toBuy.length ? '' : el('p', { class: 'groceries-nothing', text: 'Nothing to buy: the pantry should cover it all.' }),
+      ...groupLines(list.lines, isChecked).map((group) => el('section', { class: 'groceries-group', 'aria-label': group.label },
+        el('h2', { class: 'groceries-group-title', text: group.label }),
+        el('ul', { class: 'groceries-lines' }, ...group.items.map(lineRow)))))
   }
 
   // Recipe names for each line's sources, from the plan of the list's range.

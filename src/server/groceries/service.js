@@ -1,5 +1,6 @@
-// The grocery list: generated from the meal plan, minus the pantry, plus
-// lines added by hand. instruction.md section 11.
+// The grocery list: generated from the meal plan, with what the pantry is
+// assumed to cover set apart for a check, plus lines added by hand.
+// instruction.md section 11.
 import fs from 'node:fs'
 
 import { createGroceryRepository } from '../db/repositories/groceries.js'
@@ -55,7 +56,9 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
       text: row.text,
       checked: row.checked === 1,
       manual: row.manual === 1,
-      sources: JSON.parse(row.sources)
+      sources: JSON.parse(row.sources),
+      pantry: row.pantry_item_id !== null,
+      pantryHas: row.pantry_quantity === null ? null : formatAmount(row.pantry_quantity, row.unit, unitSystem)
     }
   }
 
@@ -92,8 +95,10 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return { from: start, to: end }
   }
 
-  // The plan's recipes, scaled to their servings, merged by food, minus what
-  // the pantry covers. Optional lines and lines without a food are left out.
+  // The plan's recipes, scaled to their servings, merged by food. A food the
+  // pantry covers keeps the item assumed to cover it, unless that is a staple
+  // (left out); a partly covered one is the rest to buy, with what the
+  // pantry has. Optional lines and lines without a food are left out.
   function plannedGroups(range) {
     const { entries } = mealPlanService.listEntries(range)
     const planned = entries.filter((entry) => entry.recipe !== null)
@@ -119,8 +124,9 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     const groups = []
     for (const group of mergeParts(parts)) {
       const cover = pantryService.coverage({ foodId: group.foodId, quantity: group.quantity, unit: group.unit, alternatives: alternatives.get(group.foodId) ?? [] })
-      if (cover.covered === 'full') continue
-      if (cover.covered === 'partial') groups.push({ ...group, quantity: cover.remaining.quantity })
+      if (cover.covered === 'full' && cover.staple) continue
+      if (cover.covered === 'full') groups.push({ ...group, pantryItemId: cover.itemId })
+      else if (cover.covered === 'partial') groups.push({ ...group, quantity: cover.remaining.quantity, pantryQuantity: cover.have.quantity })
       else groups.push(group)
     }
     return groups
@@ -149,7 +155,9 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
           checked: checked.has(group.key),
           manual: false,
           mergeKey: group.key,
-          sources: group.sources
+          sources: group.sources,
+          pantryItemId: group.pantryItemId ?? null,
+          pantryQuantity: group.pantryQuantity ?? null
         })
       }
       lines.setRange(range.from, range.to)
@@ -175,8 +183,9 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return getLine(Number(lines.insert({ ...fields, checked: false, manual: true }).id))
   }
 
-  // Checking a line with a food can add it to the pantry; unchecking leaves
-  // the pantry alone. Editing a generated line makes it manual.
+  // Checking a line with a food can add it to the pantry, unless the pantry
+  // is what covers it; unchecking leaves the pantry alone. Editing a
+  // generated line makes it a manual line to buy.
   function updateLine(id, changes) {
     const row = requireRow(id)
     let next = {
@@ -187,7 +196,9 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
       category: row.category,
       checked: row.checked === 1,
       manual: row.manual === 1,
-      mergeKey: row.merge_key
+      mergeKey: row.merge_key,
+      pantryItemId: row.pantry_item_id === null ? null : Number(row.pantry_item_id),
+      pantryQuantity: row.pantry_quantity
     }
     const edited = changes.text !== undefined || changes.quantity !== undefined || changes.unit !== undefined
     if (changes.text !== undefined) next = { ...next, ...parseText(readText(changes.text)) }
@@ -197,10 +208,12 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     if (edited) {
       checkAmount(next.quantity, next.unit)
       next.manual = true
+      next.pantryItemId = null
+      next.pantryQuantity = null
       if (next.foodId !== null) next.mergeKey = mergeKey(next.foodId, next.quantity, next.unit)
     }
     const nowChecked = changes.checked === undefined ? next.checked : readChecked(changes.checked)
-    const stock = nowChecked && !next.checked && next.foodId !== null && profileService.getProfile().addCheckedGroceriesToPantry
+    const stock = nowChecked && !next.checked && next.foodId !== null && next.pantryItemId === null && profileService.getProfile().addCheckedGroceriesToPantry
     next.checked = nowChecked
     lines.transaction(() => {
       lines.update(id, next)
@@ -235,6 +248,24 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     }
   }
 
+  // "Need it" on a line from the pantry: the item is not there after all. It
+  // leaves the pantry, and every line it was assumed to cover is to buy.
+  function needLine(id) {
+    const row = requireRow(id)
+    if (row.pantry_item_id === null) throw httpError('Only a line from the pantry can be needed', 400)
+    const itemId = Number(row.pantry_item_id)
+    lines.transaction(() => {
+      pantryService.removeItems({ ids: [itemId] })
+      lines.releasePantryItem(itemId)
+    })
+    return listLines()
+  }
+
+  // "All good": every line from the pantry is there.
+  function confirmPantry() {
+    return { confirmed: lines.confirmPantry() }
+  }
+
   function removeLine(id) {
     requireRow(id)
     lines.remove(id)
@@ -249,11 +280,12 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return { removed: lines.transaction(() => lines.removeAll()) }
   }
 
-  // Unchecked lines as plain text, grouped under category headings.
+  // Unchecked lines to buy as plain text, grouped under category headings.
+  // Lines from the pantry stay out: the export is for the shop.
   function exportText() {
     const sections = []
     for (const line of currentLines()) {
-      if (line.checked) continue
+      if (line.checked || line.pantry) continue
       const label = CATEGORY_LABELS.get(line.category) ?? 'Other'
       if (sections.at(-1)?.label !== label) sections.push({ label, items: [] })
       // A line typed by hand reads as it was typed.
@@ -263,5 +295,5 @@ export function createGroceryService(db, { mealPlanService, recipeService, pantr
     return sections.map((section) => `${section.label}\n${section.items.join('\n')}`).join('\n\n') + (sections.length ? '\n' : '')
   }
 
-  return { listLines, getLine, generate, addLine, updateLine, removeLine, clearChecked, clearAll, exportText, reassignFood }
+  return { listLines, getLine, generate, addLine, updateLine, needLine, confirmPantry, removeLine, clearChecked, clearAll, exportText, reassignFood }
 }
