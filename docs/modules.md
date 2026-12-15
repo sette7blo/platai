@@ -230,9 +230,11 @@ Endpoint: `GET /api/capabilities` -> `{ ai, aiVision }`.
   both -> `{ removed }`; `POST /api/pantry/batch` `{ items: [{ text } | {
   food, ... }] }` (1 to 100, all or none) -> `201 { items, created }`.
 - `matchFoods(names)` -> `[{ food, item }]`: each name as the catalog writes
-  it, with its pantry item or null; nothing is created (chef's pantry photo).
+  it, with its pantry item (by match key) or null; nothing is created (chef's
+  pantry photo).
 - Service contract for groceries: `addStock({ foodId, quantity, unit })`
-  (sums amounts that convert, otherwise "have some") and
+  (adds to the food's item, else to one with the same match key; sums amounts
+  that convert, otherwise "have some") and
   `coverage({ foodId, quantity, unit })` -> `{ covered: 'full' | 'partial' |
   'none', remaining }`. A quantity without a unit is a count; units like
   pinch say nothing about the amount and count as "have some".

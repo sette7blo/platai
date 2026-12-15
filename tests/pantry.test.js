@@ -129,6 +129,40 @@ test('addStock merges amounts or falls back to have some', () => withPantry(({ s
   assert.throws(() => service.addStock({ foodId: 9999 }), (error) => error.statusCode === 404)
 }))
 
+test('stock joins the item under another name for the same thing', () => withPantry(async ({ service, ingredientService, routes }) => {
+  const clove = service.addItem({ food: 'garlic clove', quantity: 3 }).item
+  const cumin = service.addItem({ food: 'ground cumin' }).item
+
+  const garlic = ingredientService.findOrCreateFood('garlic')
+  const joined = service.addStock({ foodId: garlic.id, quantity: 2 })
+  assert.equal(joined.created, false)
+  assert.deepEqual([joined.item.id, joined.item.food, joined.item.quantity], [clove.id, 'garlic clove', 5])
+
+  const added = response()
+  await routes.handle(request('POST', { text: 'cumin' }), added, url('/api/pantry'))
+  assert.equal(added.statusCode, 200)
+  assert.deepEqual([JSON.parse(added.body).item.id, JSON.parse(added.body).item.food], [cumin.id, 'ground cumin'])
+
+  const batch = service.addItems({ items: [{ text: '1 garlic' }, { text: 'garlic salt' }] })
+  assert.equal(batch.created, 1)
+  assert.equal(batch.items[0].id, clove.id)
+
+  // Different foods stay apart, whatever words they share.
+  for (const name of ['garlic salt', 'garlic powder', 'bay leaf', 'ground beef']) {
+    assert.equal(service.addItem({ food: name }).created, name !== 'garlic salt')
+  }
+  assert.deepEqual(service.listItems().map((item) => item.food).sort(),
+    ['bay leaf', 'garlic clove', 'garlic powder', 'garlic salt', 'ground beef', 'ground cumin'])
+}))
+
+test('matchFoods finds an item under another name for the same thing', () => withPantry(({ service }) => {
+  const clove = service.addItem({ food: 'garlic clove' }).item
+  const turmeric = service.addItem({ food: 'turmeric', quantity: 400, unit: 'g' }).item
+  const matched = service.matchFoods(['Garlic', 'ground turmeric', 'Garlic Salt', 'minced garlic'])
+  assert.deepEqual(matched.map((entry) => [entry.food, entry.item?.id ?? null]),
+    [['Garlic', clove.id], ['ground turmeric', turmeric.id], ['Garlic Salt', null], ['garlic', clove.id]])
+}))
+
 test('coverage answers every case', () => withPantry(({ service, ingredientService }) => {
   const id = (name) => ingredientService.findOrCreateFood(name).id
   service.addItem({ food: 'flour', quantity: 1, unit: 'kg' })
